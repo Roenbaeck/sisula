@@ -444,7 +444,7 @@
         expect(document.querySelectorAll('#generate li').length === 5 && document.querySelectorAll('#generate li[data-action]').length === 5, 'the Generate menu holds more than commands');
         // the settings that the menus held
         var ids = ['database', 'naming', 'temporalization', 'metadataUsage', 'businessViews', 'knotAliases', 'triggers', 'naturalKeyAttributes', 'equivalence', 'decisiveness', 'entityIntegrity', 'partitioning',
-            'changingSuffix', 'encapsulation', 'defaultIdentity', 'defaultNow', 'restatability', 'assertiveness', 'damping', 'stiffness', 'calculations'];
+            'changingSuffix', 'encapsulation', 'defaultIdentity', 'defaultNow', 'restatability', 'assertiveness', 'damping', 'stiffness', 'anchorMass', 'edgeCharge'];
         ids.forEach(function (id) { expect(document.querySelector('#modelSettings #' + id), 'the setting ' + id + ' is not in the dialog'); });
         expect(document.querySelectorAll('#modelSettings .fields li').length >= 52, 'only ' + document.querySelectorAll('#modelSettings .fields li').length + ' settings');
         // every setting says what it is for, in words that show
@@ -1222,6 +1222,37 @@
         record('settings.keys', keys);
         expect(Defaults.naming === 'original' || document.getElementById('naming').value === 'original', 'the naming was not restored');
         Settings.setNaming('improved');
+    });
+
+    test('the layout has one way of calculating, and the masses and charges are settings that are kept and reset', async function () {
+        expect(typeof LayoutEngine.layout === 'function' && !('simpleLayout' in LayoutEngine) && !('complexLayout' in LayoutEngine), 'there is more than one layout function');
+        expect(!document.getElementById('calculations'), 'the dialog still offers a choice of calculations');
+        // a layout setting used to put the simple calculations back, whatever was chosen
+        var layout = LayoutEngine.layout;
+        Settings.setDamping(5); Settings.setStiffness(2);
+        expect(LayoutEngine.layout === layout, 'changing a layout setting changed the layout function');
+        record('layout.defaults', Settings.massAndCharge.map(function (kind) {
+            var type = NodeType[kind.toUpperCase()];
+            return kind + ' ' + NodeType.mass[type] + '/' + NodeType.charge[type] + ' field ' + document.getElementById(kind + 'Mass').value + '/' + document.getElementById(kind + 'Charge').value;
+        }).join('; '));
+        // a field reaches the engine through its setting, and the setting is stored and read back
+        var store = {}, storage = { setItem: function (k, v) { store[k] = String(v); }, getItem: function (k) { return k in store ? store[k] : null; }, removeItem: function (k) { delete store[k]; }, clear: function () { store = {}; } };
+        var field = document.getElementById('edgeCharge');
+        field.value = '6.5';
+        Wiring.setting(field);
+        Settings.setMass('3.5', 'ANCHOR');
+        expect(NodeType.charge[NodeType.EDGE] === 6.5 && NodeType.mass[NodeType.ANCHOR] === 3.5, 'the settings did not reach the engine: ' + NodeType.charge[NodeType.EDGE] + ', ' + NodeType.mass[NodeType.ANCHOR]);
+        Settings.storeSettings(storage);
+        Settings.setCharge('1', 'EDGE'); Settings.setMass('1', 'ANCHOR');
+        Settings.loadSettings(storage);
+        expect(NodeType.charge[NodeType.EDGE] === 6.5 && NodeType.mass[NodeType.ANCHOR] === 3.5, 'the stored masses and charges were not read back');
+        expect(document.getElementById('edgeCharge').value === '6.5' && document.getElementById('anchorMass').value === '3.5', 'the fields do not show what was read back');
+        // reset goes back to the defaults, in the engine and in the fields
+        Settings.resetSettings(false);
+        var off = NodeType.mass.filter(function (m, i) { return m !== NodeType.defaultMass[i]; }).length + NodeType.charge.filter(function (c, i) { return c !== NodeType.defaultCharge[i]; }).length;
+        expect(off === 0, off + ' masses and charges are not their defaults after a reset');
+        expect(document.getElementById('edgeCharge').value === String(NodeType.defaultCharge[NodeType.EDGE]), 'the field shows ' + document.getElementById('edgeCharge').value + ' after a reset');
+        expect(LayoutEngine.layout === layout, 'the reset changed the layout function');
     });
 
     test('changing the target database and temporalization changes what the page offers', async function () {
