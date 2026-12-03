@@ -20,7 +20,7 @@
     "layout.defaults":  "anchor 5/1 field 5/1; attribute 7.5/1 field 7.5/1; tie 12.5/1 field 12.5/1; knot 12.5/1 field 12.5/1; edge 5/4 field 5/4",
     "layout.desktop":  "bar 40, panel side",
     "layout.phone":  "bar 80, panel sheet",
-    "layout.settling":  "start 0.1-0.1 stop 0.1 staticFriction true coolingAfter 1500 rate 0.99",
+    "layout.settling":  "start 0.1-0.1 stop 0.1 staticFriction true coolingAfter 1500 rate 0.99 fuzziness 0 longRange 0.25 damping 0.92",
     "layout.speedLimit":  30,
     "layout.tablet":  "bar 40, panel sheet",
     "menus":  "File:12 Layout:10 Generate:5 Help:2",
