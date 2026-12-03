@@ -85,6 +85,23 @@
         record('roastery.xml', fingerprint());
     });
 
+    test('an identifier whose route no key has is left out with a warning, and the rest of the model loads', async function () {
+        var original = window.__MODELS['example.xml'], xml = original.replace('<identifier route="2nd"/>', '<identifier route="9th"/>');
+        expect(xml !== original, 'the example has no identifier with the route 2nd');
+        var warnings = [], warn = console.warn;
+        console.warn = function () { warnings.push(Array.prototype.join.call(arguments, ' ')); };
+        try { await load(xml); } finally { console.warn = warn; }
+        var loaded = counts();
+        await load(original);
+        var whole = counts();
+        // the same model, but for the identifier and the edges that connected it
+        function parse(c) { var m = {}; c.split(',').forEach(function (p) { var kv = p.split('='); m[kv[0]] = Number(kv[1]); }); return m; }
+        var a = parse(loaded), b = parse(whole);
+        var same = Object.keys(b).every(function (kind) { return kind === 'Identifier' || kind === 'Edge' || a[kind] === b[kind]; });
+        expect(same && a.Identifier === b.Identifier - 1 && a.Edge < b.Edge, 'the model has ' + loaded + ', the whole example ' + whole);
+        expect(warnings.some(function (w) { return /route missing/.test(w); }), 'no warning that the identifier was skipped');
+    });
+
     test('saving and loading again gives the same model', async function () {
         await load(window.__MODELS['example.xml']);
         var before = xmlOf();
@@ -1253,6 +1270,48 @@
         expect(off === 0, off + ' masses and charges are not their defaults after a reset');
         expect(document.getElementById('edgeCharge').value === String(NodeType.defaultCharge[NodeType.EDGE]), 'the field shows ' + document.getElementById('edgeCharge').value + ' after a reset');
         expect(LayoutEngine.layout === layout, 'the reset changed the layout function');
+        // the speed limit: a node thrown with a huge velocity moves one normal distance at the most in a step (a pixel more
+        // when it lands on another node and is nudged aside)
+        await load(window.__MODELS['example.xml']);
+        DrawingEngine.stop();
+        var node = Model.visibleNodes.filter(function (n) { return n.type === NodeType.ANCHOR && !n.fixed; })[0];
+        expect(node, 'no anchor that is free to move');
+        var x0 = node.xPosition, y0 = node.yPosition;
+        node.xVelocity = 1e6; node.yVelocity = -1e6; node.moving = true;
+        LayoutEngine.layout(Model.visibleNodes);
+        var moved = Math.sqrt((node.xPosition - x0) * (node.xPosition - x0) + (node.yPosition - y0) * (node.yPosition - y0));
+        expect(moved <= LayoutEngine.speedLimit + 1 && moved > LayoutEngine.speedLimit / 2, 'the node moved ' + moved + ' px in one step, the limit is ' + LayoutEngine.speedLimit);
+        record('layout.speedLimit', LayoutEngine.speedLimit);
+        record('layout.settling', 'start ' + LayoutEngine.minimumStartingVelocity + '-' + LayoutEngine.maximumStartingVelocity + ' stop ' + LayoutEngine.stoppingVelocity +
+            ' staticFriction ' + LayoutEngine.staticFriction + ' coolingAfter ' + LayoutEngine.coolingAfter + ' rate ' + LayoutEngine.coolingRate);
+        // static friction: a stopped node does not start with speed that built up while it stood still
+        await load(window.__MODELS['example.xml']);
+        DrawingEngine.stop();
+        node = Model.visibleNodes.filter(function (n) { return n.type === NodeType.ANCHOR && !n.fixed; })[0];
+        x0 = node.xPosition; y0 = node.yPosition;
+        node.moving = false; node.xVelocity = 25; node.yVelocity = 0;
+        LayoutEngine.layout(Model.visibleNodes);
+        moved = Math.sqrt((node.xPosition - x0) * (node.xPosition - x0) + (node.yPosition - y0) * (node.yPosition - y0));
+        expect(moved < 5, 'a stopped node lurched ' + moved + ' px with the speed it had while it stood still');
+        // when every node is fixed nothing moves, and that is equilibrium (0 is not less than 0, which kept the engine running)
+        Model.visibleNodes.forEach(function (n) { n.fixed = true; });
+        LayoutEngine.layout(Model.visibleNodes);
+        var allFixed = LayoutEngine.equilibrium;
+        Model.visibleNodes.forEach(function (n) { n.fixed = false; });
+        expect(allFixed === true, 'with every node fixed the layout is not in equilibrium');
+        // cooling ends a layout that does not settle, and starting the layout again warms it up
+        await load(window.__MODELS['example.xml']);
+        DrawingEngine.stop();
+        var coolingAfter = LayoutEngine.coolingAfter, steps = 0;
+        LayoutEngine.coolingAfter = 5;
+        Model.visibleNodes.forEach(function (n, i) { if (!n.fixed) { n.xPosition += (i % 7) * 40 - 120; n.yPosition += (i % 5) * 40 - 80; n.moving = true; } });
+        LayoutEngine.equilibrium = false; LayoutEngine.reheat();
+        while (!LayoutEngine.equilibrium && steps < 2000) { LayoutEngine.layout(Model.visibleNodes); steps++; }
+        LayoutEngine.coolingAfter = coolingAfter;
+        expect(LayoutEngine.equilibrium && steps < 1000, 'with cooling after 5 steps the layout had not stopped after ' + steps + ' steps');
+        LayoutEngine.unsettledSteps = 999;
+        DrawingEngine.start(true); DrawingEngine.stop();
+        expect(LayoutEngine.unsettledSteps === 0, 'starting the layout did not warm it up again');
     });
 
     test('changing the target database and temporalization changes what the page offers', async function () {
