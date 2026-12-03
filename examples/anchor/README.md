@@ -143,7 +143,7 @@ the directive, the scripts that prepare the schema and the templates from that (
 There are 13 Snowflake models for each of uni, bi and crt: the models below, named `<name>-bi` and
 `<name>-crt` for the other two, which differ from the uni ones only in that setting. The original sisulets of bi and crt failed with a syntax
 error in four of them when this was begun, so the golden files for those two exist because eight
-places were corrected first; the defects that remain are listed in Anchor's `HANDOVER-sisula-port.md`.
+places were corrected first; the defects that remain were listed in Anchor's handover (`git show df55962:HANDOVER-sisula-port.md` there); what is still open is in Anchor's `docs/GENERATORS.md`.
 
 | Model | Reaches |
 |---|---|
@@ -247,7 +247,7 @@ C# implementation:
 Reproduced as they are, since the output must match. They are worth fixing in Anchor, after
 which the golden files and templates change together. (Defects that made the generated SQL
 invalid have been fixed, in the original sisulets and the templates together; they are listed in
-Anchor's `HANDOVER-sisula-port.md`. These remain.)
+Anchor's handover, `git show df55962:HANDOVER-sisula-port.md` there. These remain.)
 
 - `tie.isKnotted()` in `Helpers.js` returns `!!this['knotRole']`, but `knotRole` is set to `{}`
   for every tie, so every tie is knotted. Ties without a knot role get the header comment
