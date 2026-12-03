@@ -1283,7 +1283,8 @@
         expect(moved <= LayoutEngine.speedLimit + 1 && moved > LayoutEngine.speedLimit / 2, 'the node moved ' + moved + ' px in one step, the limit is ' + LayoutEngine.speedLimit);
         record('layout.speedLimit', LayoutEngine.speedLimit);
         record('layout.settling', 'start ' + LayoutEngine.minimumStartingVelocity + '-' + LayoutEngine.maximumStartingVelocity + ' stop ' + LayoutEngine.stoppingVelocity +
-            ' staticFriction ' + LayoutEngine.staticFriction + ' coolingAfter ' + LayoutEngine.coolingAfter + ' rate ' + LayoutEngine.coolingRate);
+            ' staticFriction ' + LayoutEngine.staticFriction + ' coolingAfter ' + LayoutEngine.coolingAfter + ' rate ' + LayoutEngine.coolingRate +
+            ' fuzziness ' + LayoutEngine.fuzziness + ' longRange ' + LayoutEngine.longRangeEffect + ' damping ' + LayoutEngine.damping);
         // static friction: a stopped node does not start with speed that built up while it stood still
         await load(window.__MODELS['example.xml']);
         DrawingEngine.stop();
@@ -1312,6 +1313,63 @@
         LayoutEngine.unsettledSteps = 999;
         DrawingEngine.start(true); DrawingEngine.stop();
         expect(LayoutEngine.unsettledSteps === 0, 'starting the layout did not warm it up again');
+    });
+
+    test('many attributes on one anchor do not make the graph drift away, and one more settles soon', async function () {
+        // 30 attributes added quickly to one anchor (a few steps of layout between them), then one more: the push between a crowded
+        // partition and the others once did not balance, so the whole graph swam towards the crowd, and the ring of attributes
+        // kept turning around its anchor until the layout cooled
+        await load(window.__MODELS['example.xml']);
+        DrawingEngine.stop();
+        function settleNow() {
+            var steps = 0;
+            LayoutEngine.equilibrium = false; LayoutEngine.reheat();
+            while (steps < 3000) { LayoutEngine.layout(Model.visibleNodes); steps++; if (LayoutEngine.equilibrium) break; }
+            return steps;
+        }
+        function centre() {
+            var P = Model.visibleNodes.filter(function (n) { return n.type !== NodeType.EDGE; }), x = 0, y = 0;
+            P.forEach(function (n) { x += n.xPosition; y += n.yPosition; });
+            return { x: x / P.length, y: y / P.length };
+        }
+        settleNow();
+        // where the modeler puts a new attribute goes round and round; the same start every time (other starts settle too,
+        // most of them, but how quickly varies)
+        Model.lastAngle = 0;
+        var anchor = ofType(NodeType.ANCHOR)[0];
+        for (var i = 0; i < 30; i++) {
+            Model.addAttribute([anchor]); DrawingEngine.stop();
+            for (var s = 0; s < 20; s++) LayoutEngine.layout(Model.visibleNodes);
+        }
+        var settled30 = settleNow(), c1 = centre();
+        Model.addAttribute([anchor]); DrawingEngine.stop();
+        var settled1 = settleNow(), c2 = centre();
+        var drift = Math.sqrt((c2.x - c1.x) * (c2.x - c1.x) + (c2.y - c1.y) * (c2.y - c1.y));
+        await load(window.__MODELS['example.xml']);
+        expect(settled30 < 1000, 'the 30 attributes took ' + settled30 + ' steps to settle');
+        expect(settled1 < 1000 && drift < 100, 'one more attribute took ' + settled1 + ' steps to settle, and the graph moved ' + Math.round(drift) + ' px');
+    });
+
+    test('a paused layout stays paused when the view is moved, and the button says so', async function () {
+        await load(window.__MODELS['example.xml']);
+        // stir the model so that the layout has something to do for a while
+        Model.visibleNodes.forEach(function (n, i) { if (!n.fixed) { n.xPosition += (i % 7) * 30 - 90; n.yPosition += (i % 5) * 30 - 60; } });
+        ControlButtons.invalidateLayout(); DrawingEngine.start(true);
+        var button = document.getElementById('playpause');
+        expect(DrawingEngine.running && button.className === 'playing', 'the layout is not running: running ' + DrawingEngine.running + ', button ' + button.className);
+        button.click();
+        expect(DrawingEngine.paused && !DrawingEngine.running && button.className === 'pausing', 'pressing the button did not pause the layout');
+        var positions = function () { return Model.visibleNodes.map(function (n) { return n.xPosition.toFixed(3) + ',' + n.yPosition.toFixed(3); }).join(';'); };
+        var before = positions();
+        // moving the view asks for a redraw, which once ran the layout again behind the button's back
+        // (the frame that it asks for is run here, rather than waited for: headless Edge does not always deliver one in time)
+        DrawingEngine.start(false);
+        DrawingEngine.engine();
+        expect(positions() === before, 'the nodes moved while the layout was paused');
+        expect(button.className === 'pausing' && !DrawingEngine.running, 'the pause did not hold: button ' + button.className + ', running ' + DrawingEngine.running + (window.__errs.length ? ', errors: ' + window.__errs.join(' | ') : ''));
+        button.click();
+        expect(!DrawingEngine.paused && DrawingEngine.running && button.className === 'playing', 'pressing the button again did not run the layout');
+        await settle();
     });
 
     test('changing the target database and temporalization changes what the page offers', async function () {
