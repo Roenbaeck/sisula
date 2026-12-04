@@ -139,7 +139,7 @@ $harness = @'
             try {
                 Actions._applyLoadedModel(new DOMParser().parseFromString(MODEL, 'text/xml'), false);
                 if (MODE === 'features') {
-                    var combinations = [['SQLServer', 'uni'], ['SQLServer', 'bi'], ['SQLServer', 'crt'], ['Snowflake', 'uni'], ['Snowflake', 'bi'], ['Snowflake', 'crt'], ['Oracle', 'uni'], ['StarRocks', 'uni']];
+                    var combinations = [['SQLServer', 'uni'], ['SQLServer', 'bi'], ['SQLServer', 'crt'], ['Snowflake', 'uni'], ['Snowflake', 'bi'], ['Snowflake', 'crt'], ['Oracle', 'uni'], ['StarRocks', 'uni'], ['StarRocks', 'bi'], ['StarRocks', 'crt']];
                     Settings.setEquivalence('true');
                     var attribute = null, knot = null;
                     for (var i = 0; i < Model.components.length; i++) {

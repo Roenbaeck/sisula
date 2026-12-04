@@ -1,0 +1,2 @@
+# shell scripts run in bash on Linux (starrocks-tests/*.sh, in a codespace), where a CR at the end of a line breaks them
+*.sh text eol=lf

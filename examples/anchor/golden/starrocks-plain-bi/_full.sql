@@ -1,0 +1,10267 @@
+-- DATABASES ----------------------------------------------------------------------------------------------------------
+--
+-- StarRocks has no schemas: a name is catalog, database, table. Each capsule of the model is a database, made before
+-- anything is made in it.
+--
+-- Table pruning, which leaves out the joins of a perspective that a query does not use, is off by default. Turn it on for
+-- every session (or SET both in the session that queries). Both are needed: the first leaves out the joins of a
+-- historized attribute and of a knot, the second those of a static attribute that has a knot.
+--
+--   SET GLOBAL enable_rbo_table_prune = true;
+--   SET GLOBAL enable_cbo_table_prune = true;
+--
+CREATE DATABASE IF NOT EXISTS `public`;
+-- KNOTS --------------------------------------------------------------------------------------------------------------
+--
+-- Knots are used to store finite sets of values, normally used to describe states
+-- of entities (through knotted attributes) or relationships (through knotted ties).
+-- Knots have their own surrogate identities and are therefore immutable.
+-- Values can be added to the set over time though.
+-- Knots should have values that are mutually exclusive and exhaustive.
+--
+-- StarRocks has no sequences: an identity is given by the load. A knot is a Primary Key table, so an identity is stored once
+-- (a row with an identity that is there already replaces it). That a value is there once is declared, which tells the
+-- optimizer, but not enforced: the load adds only values that are not there, and ic_<knot> finds a value stored twice.
+-- A knot is small, so it has one bucket, and the optimizer sends it whole to each backend that joins it. A checksum is
+-- computed from the value (a generated column, which StarRocks makes nullable).
+--
+-- Knot table ---------------------------------------------------------------------------------------------------------
+-- PAT_ParentalType table
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PAT_ParentalType` (
+    `PAT_ID` smallint NOT NULL,
+    `PAT_ParentalType` varchar(168) NOT NULL COMMENT 'Kind of parent-child relationship between two actors, such as biological or adoptive parent.'
+)
+PRIMARY KEY (`PAT_ID`)
+COMMENT 'Kind of parent-child relationship between two actors, such as biological or adoptive parent.'
+DISTRIBUTED BY HASH(`PAT_ID`) BUCKETS 1
+PROPERTIES (
+    "unique_constraints" = "PAT_ParentalType"
+);
+-- Knot table ---------------------------------------------------------------------------------------------------------
+-- GEN_Gender table
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`GEN_Gender` (
+    `GEN_ID` smallint NOT NULL,
+    `GEN_Gender` varchar(168) NOT NULL COMMENT 'Gender of an actor.'
+)
+PRIMARY KEY (`GEN_ID`)
+COMMENT 'Gender of an actor.'
+DISTRIBUTED BY HASH(`GEN_ID`) BUCKETS 1
+PROPERTIES (
+    "unique_constraints" = "GEN_Gender"
+);
+-- Knot table ---------------------------------------------------------------------------------------------------------
+-- PLV_ProfessionalLevel table
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PLV_ProfessionalLevel` (
+    `PLV_ID` smallint NOT NULL,
+    `PLV_ProfessionalLevel` varchar(1048576) NOT NULL COMMENT 'Professional level of an actor, describing experience and seniority, such as amateur, trained or professional.',
+    `PLV_Checksum` bigint AS xx_hash3_64(CAST(`PLV_ProfessionalLevel` AS VARCHAR))
+)
+PRIMARY KEY (`PLV_ID`)
+COMMENT 'Professional level of an actor, describing experience and seniority, such as amateur, trained or professional.'
+DISTRIBUTED BY HASH(`PLV_ID`) BUCKETS 1
+PROPERTIES (
+    "unique_constraints" = "PLV_Checksum"
+);
+-- Knot table ---------------------------------------------------------------------------------------------------------
+-- UTL_Utilization table
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`UTL_Utilization` (
+    `UTL_ID` smallint NOT NULL,
+    `UTL_Utilization` smallint NOT NULL COMMENT 'Utilization expressed as a percentage (0-100) of the capacity of a stage that is in use.'
+)
+PRIMARY KEY (`UTL_ID`)
+COMMENT 'Utilization expressed as a percentage (0-100) of the capacity of a stage that is in use.'
+DISTRIBUTED BY HASH(`UTL_ID`) BUCKETS 1
+PROPERTIES (
+    "unique_constraints" = "UTL_Utilization"
+);
+-- Knot table ---------------------------------------------------------------------------------------------------------
+-- ONG_Ongoing table
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ONG_Ongoing` (
+    `ONG_ID` smallint NOT NULL,
+    `ONG_Ongoing` varchar(12) NOT NULL COMMENT 'Yes or No flag indicating whether a relationship is still ongoing or has ended.'
+)
+PRIMARY KEY (`ONG_ID`)
+COMMENT 'Yes or No flag indicating whether a relationship is still ongoing or has ended.'
+DISTRIBUTED BY HASH(`ONG_ID`) BUCKETS 1
+PROPERTIES (
+    "unique_constraints" = "ONG_Ongoing"
+);
+-- Knot table ---------------------------------------------------------------------------------------------------------
+-- RAT_Rating table
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`RAT_Rating` (
+    `RAT_ID` smallint NOT NULL,
+    `RAT_Rating` varchar(168) NOT NULL COMMENT 'Rating of how well an actor performs a part in a program, such as good, mediocre or bad.'
+)
+PRIMARY KEY (`RAT_ID`)
+COMMENT 'Rating of how well an actor performs a part in a program, such as good, mediocre or bad.'
+DISTRIBUTED BY HASH(`RAT_ID`) BUCKETS 1
+PROPERTIES (
+    "unique_constraints" = "RAT_Rating"
+);
+-- Knot table ---------------------------------------------------------------------------------------------------------
+-- ETY_EventType table
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ETY_EventType` (
+    `ETY_ID` smallint NOT NULL,
+    `ETY_EventType` varchar(168) NOT NULL COMMENT 'Type of event, such as premiere, regular performance, rehearsal or gala.'
+)
+PRIMARY KEY (`ETY_ID`)
+COMMENT 'Type of event, such as premiere, regular performance, rehearsal or gala.'
+DISTRIBUTED BY HASH(`ETY_ID`) BUCKETS 1
+PROPERTIES (
+    "unique_constraints" = "ETY_EventType"
+);
+-- ANCHORS ------------------------------------------------------------------------------------------------------------
+--
+-- Anchors are used to store the identities of entities.
+-- Anchors are immutable.
+--
+-- StarRocks has no sequences: the load gives an identity to every new entity. An anchor is hashed on its identity into
+-- buckets, and its attributes, and the ties placed with it, are in its colocation group: the same identity is in the same
+-- bucket, on the same backend, in all of them, so they are joined where they are.
+--
+-- Anchor table -------------------------------------------------------------------------------------------------------
+-- PN_Person table (with 0 attributes)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PN_Person` (
+    `PN_ID` int NOT NULL
+)
+PRIMARY KEY (`PN_ID`)
+COMMENT 'A person. Persons who perform are also registered as actors.'
+DISTRIBUTED BY HASH(`PN_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "PN_Person"
+);
+-- Anchor table -------------------------------------------------------------------------------------------------------
+-- ST_Stage table (with 4 attributes)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_Stage` (
+    `ST_ID` int NOT NULL
+)
+PRIMARY KEY (`ST_ID`)
+COMMENT 'A stage or venue where programs are played and events are held.'
+DISTRIBUTED BY HASH(`ST_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "ST_Stage"
+);
+-- Anchor table -------------------------------------------------------------------------------------------------------
+-- AC_Actor table (with 3 attributes)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_Actor` (
+    `AC_ID` int NOT NULL
+)
+PRIMARY KEY (`AC_ID`)
+COMMENT 'An actor, a person who performs parts in programs and is cast in events.'
+DISTRIBUTED BY HASH(`AC_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor"
+);
+-- Anchor table -------------------------------------------------------------------------------------------------------
+-- PR_Program table (with 2 attributes)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PR_Program` (
+    `PR_ID` int NOT NULL
+)
+PRIMARY KEY (`PR_ID`)
+COMMENT 'A program, such as a play, show or concert, that can be played on stages.'
+DISTRIBUTED BY HASH(`PR_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "PR_Program"
+);
+-- NEXUSES ------------------------------------------------------------------------------------------------------------
+--
+-- Nexuses are used to store identities for event-like entities.
+-- Nexuses are immutable.
+--
+-- StarRocks has no sequences: the load gives an identity to every new event. A nexus is hashed on its identity, and its
+-- attributes are in its colocation group, as an anchor's are. The references of its roles are declared, not enforced:
+-- ic_<nexus> finds a role that refers to nothing.
+--
+-- Nexus table --------------------------------------------------------------------------------------------------------
+-- EV_Event table (with 3 attributes and 3 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_Event` (
+    `EV_ID` int NOT NULL,
+    `ST_ID_wasHeldAt` int NOT NULL COMMENT 'The stage at which the event was held.',
+    `PR_ID_wasPlayed` int NOT NULL COMMENT 'The program that was played at the event.',
+    `ETY_ID_of` smallint NOT NULL COMMENT 'The type of the event.'
+)
+PRIMARY KEY (`EV_ID`)
+COMMENT 'An event, a single performance of a program held at a stage at a specific date and time.'
+DISTRIBUTED BY HASH(`EV_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "EV_Event",
+    "foreign_key_constraints" = "(ST_ID_wasHeldAt) REFERENCES public.ST_Stage(ST_ID);(PR_ID_wasPlayed) REFERENCES public.PR_Program(PR_ID);(ETY_ID_of) REFERENCES public.ETY_EventType(ETY_ID)"
+);
+-- ATTRIBUTES ---------------------------------------------------------------------------------------------------------
+--
+-- Attributes are mutable properties on anchors or nexuses.
+-- Attributes have four flavors: static, historized, knotted static, and knotted historized.
+--
+-- In a bitemporal model an attribute is two tables. The posit table holds what is said, under an identity of the posit's
+-- own: the value (a reference to a knot, if the attribute is knotted) of an anchor or nexus, and the changing time if the
+-- attribute is historized. The annex table holds when that was said, the positing time, and how reliable it is: 1 for
+-- asserted and 0 for retracted. StarRocks has no sequences, so the identity of a posit is given by the load, as every
+-- identity is.
+--
+-- Both are Primary Key tables: a row with a key that is there already replaces it. The posit table is hashed on the
+-- identity of the anchor or nexus into its buckets, in the same colocation group, so that it is joined to it where it is;
+-- since a Primary Key table is distributed by key columns, its key is that identity and then the posit's. The posit's
+-- identity is unique alone, which is declared, and the annex refers to it. The annex is hashed on the posit's identity, in
+-- no group. Keys and references are declared, not enforced: the integrity checks find what breaks them. A checksum is
+-- computed from the value (a generated column, which StarRocks makes nullable).
+--
+-- Static attribute posit table ---------------------------------------------------------------------------------------
+-- EV_DAT_Event_Date_Posit table (on EV_Event)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_DAT_Event_Date_Posit` (
+    `EV_ID` int NOT NULL,
+    `EV_DAT_ID` int NOT NULL,
+    `EV_DAT_Event_Date` datetime NOT NULL COMMENT 'Date and time when the event took place.'
+)
+PRIMARY KEY (`EV_ID`, `EV_DAT_ID`)
+DISTRIBUTED BY HASH(`EV_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "EV_Event",
+    "unique_constraints" = "EV_DAT_ID",
+    "foreign_key_constraints" = "(EV_ID) REFERENCES public.EV_Event(EV_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- EV_DAT_Event_Date_Annex table (of EV_DAT_Event_Date_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_DAT_Event_Date_Annex` (
+    `EV_DAT_ID` int NOT NULL,
+    `EV_DAT_PositedAt` datetime NOT NULL,
+    `EV_DAT_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`EV_DAT_ID`, `EV_DAT_PositedAt`)
+DISTRIBUTED BY HASH(`EV_DAT_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(EV_DAT_ID) REFERENCES public.EV_DAT_Event_Date_Posit(EV_DAT_ID)"
+);
+-- Static attribute posit table ---------------------------------------------------------------------------------------
+-- EV_AUD_Event_Audience_Posit table (on EV_Event)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_AUD_Event_Audience_Posit` (
+    `EV_ID` int NOT NULL,
+    `EV_AUD_ID` int NOT NULL,
+    `EV_AUD_Event_Audience` int NOT NULL COMMENT 'Number of people in the audience at the event.'
+)
+PRIMARY KEY (`EV_ID`, `EV_AUD_ID`)
+DISTRIBUTED BY HASH(`EV_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "EV_Event",
+    "unique_constraints" = "EV_AUD_ID",
+    "foreign_key_constraints" = "(EV_ID) REFERENCES public.EV_Event(EV_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- EV_AUD_Event_Audience_Annex table (of EV_AUD_Event_Audience_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_AUD_Event_Audience_Annex` (
+    `EV_AUD_ID` int NOT NULL,
+    `EV_AUD_PositedAt` datetime NOT NULL,
+    `EV_AUD_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`EV_AUD_ID`, `EV_AUD_PositedAt`)
+DISTRIBUTED BY HASH(`EV_AUD_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(EV_AUD_ID) REFERENCES public.EV_AUD_Event_Audience_Posit(EV_AUD_ID)"
+);
+-- Static attribute posit table ---------------------------------------------------------------------------------------
+-- EV_REV_Event_Revenue_Posit table (on EV_Event)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_REV_Event_Revenue_Posit` (
+    `EV_ID` int NOT NULL,
+    `EV_REV_ID` int NOT NULL,
+    `EV_REV_Event_Revenue` decimal(19,4) NOT NULL COMMENT 'Revenue from ticket sales for the event.'
+)
+PRIMARY KEY (`EV_ID`, `EV_REV_ID`)
+DISTRIBUTED BY HASH(`EV_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "EV_Event",
+    "unique_constraints" = "EV_REV_ID",
+    "foreign_key_constraints" = "(EV_ID) REFERENCES public.EV_Event(EV_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- EV_REV_Event_Revenue_Annex table (of EV_REV_Event_Revenue_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_REV_Event_Revenue_Annex` (
+    `EV_REV_ID` int NOT NULL,
+    `EV_REV_PositedAt` datetime NOT NULL,
+    `EV_REV_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`EV_REV_ID`, `EV_REV_PositedAt`)
+DISTRIBUTED BY HASH(`EV_REV_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(EV_REV_ID) REFERENCES public.EV_REV_Event_Revenue_Posit(EV_REV_ID)"
+);
+-- Historized attribute posit table -----------------------------------------------------------------------------------
+-- ST_NAM_Stage_Name_Posit table (on ST_Stage)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_NAM_Stage_Name_Posit` (
+    `ST_ID` int NOT NULL,
+    `ST_NAM_ID` int NOT NULL,
+    `ST_NAM_ChangedAt` datetime NOT NULL,
+    `ST_NAM_Stage_Name` varchar(168) NOT NULL COMMENT 'Name of the stage. Historized, since a stage may be renamed over time.'
+)
+PRIMARY KEY (`ST_ID`, `ST_NAM_ID`)
+DISTRIBUTED BY HASH(`ST_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "ST_Stage",
+    "unique_constraints" = "ST_NAM_ID",
+    "foreign_key_constraints" = "(ST_ID) REFERENCES public.ST_Stage(ST_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- ST_NAM_Stage_Name_Annex table (of ST_NAM_Stage_Name_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_NAM_Stage_Name_Annex` (
+    `ST_NAM_ID` int NOT NULL,
+    `ST_NAM_PositedAt` datetime NOT NULL,
+    `ST_NAM_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`ST_NAM_ID`, `ST_NAM_PositedAt`)
+DISTRIBUTED BY HASH(`ST_NAM_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(ST_NAM_ID) REFERENCES public.ST_NAM_Stage_Name_Posit(ST_NAM_ID)"
+);
+-- Static attribute posit table ---------------------------------------------------------------------------------------
+-- ST_LOC_Stage_Location_Posit table (on ST_Stage)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_LOC_Stage_Location_Posit` (
+    `ST_ID` int NOT NULL,
+    `ST_LOC_ID` int NOT NULL,
+    `ST_LOC_Stage_Location` varchar(1048576) NOT NULL COMMENT 'Geographic location of the stage as a geography point.',
+    `ST_LOC_Checksum` bigint AS xx_hash3_64(CAST(`ST_LOC_Stage_Location` AS VARCHAR))
+)
+PRIMARY KEY (`ST_ID`, `ST_LOC_ID`)
+DISTRIBUTED BY HASH(`ST_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "ST_Stage",
+    "unique_constraints" = "ST_LOC_ID",
+    "foreign_key_constraints" = "(ST_ID) REFERENCES public.ST_Stage(ST_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- ST_LOC_Stage_Location_Annex table (of ST_LOC_Stage_Location_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_LOC_Stage_Location_Annex` (
+    `ST_LOC_ID` int NOT NULL,
+    `ST_LOC_PositedAt` datetime NOT NULL,
+    `ST_LOC_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`ST_LOC_ID`, `ST_LOC_PositedAt`)
+DISTRIBUTED BY HASH(`ST_LOC_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(ST_LOC_ID) REFERENCES public.ST_LOC_Stage_Location_Posit(ST_LOC_ID)"
+);
+-- Knotted historized attribute posit table ---------------------------------------------------------------------------
+-- ST_AVG_Stage_Average_Posit table (on ST_Stage)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_AVG_Stage_Average_Posit` (
+    `ST_ID` int NOT NULL,
+    `ST_AVG_ID` int NOT NULL,
+    `ST_AVG_ChangedAt` datetime NOT NULL,
+    `UTL_ID` smallint NOT NULL COMMENT 'Average utilization of the stage capacity, recalculated over time.'
+)
+PRIMARY KEY (`ST_ID`, `ST_AVG_ID`)
+DISTRIBUTED BY HASH(`ST_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "ST_Stage",
+    "unique_constraints" = "ST_AVG_ID",
+    "foreign_key_constraints" = "(ST_ID) REFERENCES public.ST_Stage(ST_ID);(UTL_ID) REFERENCES public.UTL_Utilization(UTL_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- ST_AVG_Stage_Average_Annex table (of ST_AVG_Stage_Average_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_AVG_Stage_Average_Annex` (
+    `ST_AVG_ID` int NOT NULL,
+    `ST_AVG_PositedAt` datetime NOT NULL,
+    `ST_AVG_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`ST_AVG_ID`, `ST_AVG_PositedAt`)
+DISTRIBUTED BY HASH(`ST_AVG_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(ST_AVG_ID) REFERENCES public.ST_AVG_Stage_Average_Posit(ST_AVG_ID)"
+);
+-- Knotted static attribute posit table -------------------------------------------------------------------------------
+-- ST_MIN_Stage_Minimum_Posit table (on ST_Stage)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_MIN_Stage_Minimum_Posit` (
+    `ST_ID` int NOT NULL,
+    `ST_MIN_ID` int NOT NULL,
+    `UTL_ID` smallint NOT NULL COMMENT 'Minimum utilization of the stage capacity required for a performance to take place.'
+)
+PRIMARY KEY (`ST_ID`, `ST_MIN_ID`)
+DISTRIBUTED BY HASH(`ST_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "ST_Stage",
+    "unique_constraints" = "ST_MIN_ID",
+    "foreign_key_constraints" = "(ST_ID) REFERENCES public.ST_Stage(ST_ID);(UTL_ID) REFERENCES public.UTL_Utilization(UTL_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- ST_MIN_Stage_Minimum_Annex table (of ST_MIN_Stage_Minimum_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_MIN_Stage_Minimum_Annex` (
+    `ST_MIN_ID` int NOT NULL,
+    `ST_MIN_PositedAt` datetime NOT NULL,
+    `ST_MIN_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`ST_MIN_ID`, `ST_MIN_PositedAt`)
+DISTRIBUTED BY HASH(`ST_MIN_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(ST_MIN_ID) REFERENCES public.ST_MIN_Stage_Minimum_Posit(ST_MIN_ID)"
+);
+-- Historized attribute posit table -----------------------------------------------------------------------------------
+-- AC_NAM_Actor_Name_Posit table (on AC_Actor)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_NAM_Actor_Name_Posit` (
+    `AC_ID` int NOT NULL,
+    `AC_NAM_ID` int NOT NULL,
+    `AC_NAM_ChangedAt` datetime NOT NULL,
+    `AC_NAM_Actor_Name` varchar(168) NOT NULL COMMENT 'Name of the actor, such as a stage name. Historized, since it may change over time.'
+)
+PRIMARY KEY (`AC_ID`, `AC_NAM_ID`)
+DISTRIBUTED BY HASH(`AC_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor",
+    "unique_constraints" = "AC_NAM_ID",
+    "foreign_key_constraints" = "(AC_ID) REFERENCES public.AC_Actor(AC_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- AC_NAM_Actor_Name_Annex table (of AC_NAM_Actor_Name_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_NAM_Actor_Name_Annex` (
+    `AC_NAM_ID` int NOT NULL,
+    `AC_NAM_PositedAt` datetime NOT NULL,
+    `AC_NAM_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`AC_NAM_ID`, `AC_NAM_PositedAt`)
+DISTRIBUTED BY HASH(`AC_NAM_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(AC_NAM_ID) REFERENCES public.AC_NAM_Actor_Name_Posit(AC_NAM_ID)"
+);
+-- Knotted static attribute posit table -------------------------------------------------------------------------------
+-- AC_GEN_Actor_Gender_Posit table (on AC_Actor)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_GEN_Actor_Gender_Posit` (
+    `AC_ID` int NOT NULL,
+    `AC_GEN_ID` int NOT NULL,
+    `GEN_ID` smallint NOT NULL COMMENT 'Gender of the actor.'
+)
+PRIMARY KEY (`AC_ID`, `AC_GEN_ID`)
+DISTRIBUTED BY HASH(`AC_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor",
+    "unique_constraints" = "AC_GEN_ID",
+    "foreign_key_constraints" = "(AC_ID) REFERENCES public.AC_Actor(AC_ID);(GEN_ID) REFERENCES public.GEN_Gender(GEN_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- AC_GEN_Actor_Gender_Annex table (of AC_GEN_Actor_Gender_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_GEN_Actor_Gender_Annex` (
+    `AC_GEN_ID` int NOT NULL,
+    `AC_GEN_PositedAt` datetime NOT NULL,
+    `AC_GEN_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`AC_GEN_ID`, `AC_GEN_PositedAt`)
+DISTRIBUTED BY HASH(`AC_GEN_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(AC_GEN_ID) REFERENCES public.AC_GEN_Actor_Gender_Posit(AC_GEN_ID)"
+);
+-- Knotted historized attribute posit table ---------------------------------------------------------------------------
+-- AC_PLV_Actor_ProfessionalLevel_Posit table (on AC_Actor)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` (
+    `AC_ID` int NOT NULL,
+    `AC_PLV_ID` int NOT NULL,
+    `AC_PLV_ChangedAt` datetime NOT NULL,
+    `PLV_ID` smallint NOT NULL COMMENT 'Professional level of the actor, which may change as the actor gains experience.'
+)
+PRIMARY KEY (`AC_ID`, `AC_PLV_ID`)
+DISTRIBUTED BY HASH(`AC_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor",
+    "unique_constraints" = "AC_PLV_ID",
+    "foreign_key_constraints" = "(AC_ID) REFERENCES public.AC_Actor(AC_ID);(PLV_ID) REFERENCES public.PLV_ProfessionalLevel(PLV_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- AC_PLV_Actor_ProfessionalLevel_Annex table (of AC_PLV_Actor_ProfessionalLevel_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_PLV_Actor_ProfessionalLevel_Annex` (
+    `AC_PLV_ID` int NOT NULL,
+    `AC_PLV_PositedAt` datetime NOT NULL,
+    `AC_PLV_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`AC_PLV_ID`, `AC_PLV_PositedAt`)
+DISTRIBUTED BY HASH(`AC_PLV_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(AC_PLV_ID) REFERENCES public.AC_PLV_Actor_ProfessionalLevel_Posit(AC_PLV_ID)"
+);
+-- Static attribute posit table ---------------------------------------------------------------------------------------
+-- PR_NAM_Program_Name_Posit table (on PR_Program)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PR_NAM_Program_Name_Posit` (
+    `PR_ID` int NOT NULL,
+    `PR_NAM_ID` int NOT NULL,
+    `PR_NAM_Program_Name` varchar(168) NOT NULL COMMENT 'Name or title of the program.'
+)
+PRIMARY KEY (`PR_ID`, `PR_NAM_ID`)
+DISTRIBUTED BY HASH(`PR_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "PR_Program",
+    "unique_constraints" = "PR_NAM_ID",
+    "foreign_key_constraints" = "(PR_ID) REFERENCES public.PR_Program(PR_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- PR_NAM_Program_Name_Annex table (of PR_NAM_Program_Name_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PR_NAM_Program_Name_Annex` (
+    `PR_NAM_ID` int NOT NULL,
+    `PR_NAM_PositedAt` datetime NOT NULL,
+    `PR_NAM_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`PR_NAM_ID`, `PR_NAM_PositedAt`)
+DISTRIBUTED BY HASH(`PR_NAM_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(PR_NAM_ID) REFERENCES public.PR_NAM_Program_Name_Posit(PR_NAM_ID)"
+);
+-- Historized attribute posit table -----------------------------------------------------------------------------------
+-- PR_LEN_Program_Length_Posit table (on PR_Program)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PR_LEN_Program_Length_Posit` (
+    `PR_ID` int NOT NULL,
+    `PR_LEN_ID` int NOT NULL,
+    `PR_LEN_ChangedAt` date NOT NULL,
+    `PR_LEN_Program_Length` varchar(21) NOT NULL COMMENT 'Running time of the program. Historized, since the program may be shortened or extended over time.'
+)
+PRIMARY KEY (`PR_ID`, `PR_LEN_ID`)
+DISTRIBUTED BY HASH(`PR_ID`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "PR_Program",
+    "unique_constraints" = "PR_LEN_ID",
+    "foreign_key_constraints" = "(PR_ID) REFERENCES public.PR_Program(PR_ID)"
+);
+-- Attribute annex table ----------------------------------------------------------------------------------------------
+-- PR_LEN_Program_Length_Annex table (of PR_LEN_Program_Length_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PR_LEN_Program_Length_Annex` (
+    `PR_LEN_ID` int NOT NULL,
+    `PR_LEN_PositedAt` datetime NOT NULL,
+    `PR_LEN_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`PR_LEN_ID`, `PR_LEN_PositedAt`)
+DISTRIBUTED BY HASH(`PR_LEN_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(PR_LEN_ID) REFERENCES public.PR_LEN_Program_Length_Posit(PR_LEN_ID)"
+);
+-- ATTRIBUTE ASSEMBLED VIEWS ------------------------------------------------------------------------------------------
+--
+-- The assembled view of an attribute combines its posit and annex tables: every annex row, with its posit. It has the
+-- name that the attribute table has in uni-temporal modeling.
+--
+CREATE OR REPLACE VIEW `public`.`EV_DAT_Event_Date` AS
+SELECT
+    p.`EV_DAT_ID`,
+    p.`EV_ID`,
+    p.`EV_DAT_Event_Date`,
+    a.`EV_DAT_PositedAt`,
+    a.`EV_DAT_Reliability`
+FROM
+    `public`.`EV_DAT_Event_Date_Posit` p
+JOIN
+    `public`.`EV_DAT_Event_Date_Annex` a
+ON
+    a.`EV_DAT_ID` = p.`EV_DAT_ID`
+;
+CREATE OR REPLACE VIEW `public`.`EV_AUD_Event_Audience` AS
+SELECT
+    p.`EV_AUD_ID`,
+    p.`EV_ID`,
+    p.`EV_AUD_Event_Audience`,
+    a.`EV_AUD_PositedAt`,
+    a.`EV_AUD_Reliability`
+FROM
+    `public`.`EV_AUD_Event_Audience_Posit` p
+JOIN
+    `public`.`EV_AUD_Event_Audience_Annex` a
+ON
+    a.`EV_AUD_ID` = p.`EV_AUD_ID`
+;
+CREATE OR REPLACE VIEW `public`.`EV_REV_Event_Revenue` AS
+SELECT
+    p.`EV_REV_ID`,
+    p.`EV_ID`,
+    p.`EV_REV_Event_Revenue`,
+    a.`EV_REV_PositedAt`,
+    a.`EV_REV_Reliability`
+FROM
+    `public`.`EV_REV_Event_Revenue_Posit` p
+JOIN
+    `public`.`EV_REV_Event_Revenue_Annex` a
+ON
+    a.`EV_REV_ID` = p.`EV_REV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`ST_NAM_Stage_Name` AS
+SELECT
+    p.`ST_NAM_ID`,
+    p.`ST_ID`,
+    p.`ST_NAM_Stage_Name`,
+    p.`ST_NAM_ChangedAt`,
+    a.`ST_NAM_PositedAt`,
+    a.`ST_NAM_Reliability`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit` p
+JOIN
+    `public`.`ST_NAM_Stage_Name_Annex` a
+ON
+    a.`ST_NAM_ID` = p.`ST_NAM_ID`
+;
+CREATE OR REPLACE VIEW `public`.`ST_LOC_Stage_Location` AS
+SELECT
+    p.`ST_LOC_ID`,
+    p.`ST_ID`,
+    p.`ST_LOC_Checksum`,
+    p.`ST_LOC_Stage_Location`,
+    a.`ST_LOC_PositedAt`,
+    a.`ST_LOC_Reliability`
+FROM
+    `public`.`ST_LOC_Stage_Location_Posit` p
+JOIN
+    `public`.`ST_LOC_Stage_Location_Annex` a
+ON
+    a.`ST_LOC_ID` = p.`ST_LOC_ID`
+;
+CREATE OR REPLACE VIEW `public`.`ST_AVG_Stage_Average` AS
+SELECT
+    p.`ST_AVG_ID`,
+    p.`ST_ID`,
+    p.`UTL_ID`,
+    p.`ST_AVG_ChangedAt`,
+    a.`ST_AVG_PositedAt`,
+    a.`ST_AVG_Reliability`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit` p
+JOIN
+    `public`.`ST_AVG_Stage_Average_Annex` a
+ON
+    a.`ST_AVG_ID` = p.`ST_AVG_ID`
+;
+CREATE OR REPLACE VIEW `public`.`ST_MIN_Stage_Minimum` AS
+SELECT
+    p.`ST_MIN_ID`,
+    p.`ST_ID`,
+    p.`UTL_ID`,
+    a.`ST_MIN_PositedAt`,
+    a.`ST_MIN_Reliability`
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Posit` p
+JOIN
+    `public`.`ST_MIN_Stage_Minimum_Annex` a
+ON
+    a.`ST_MIN_ID` = p.`ST_MIN_ID`
+;
+CREATE OR REPLACE VIEW `public`.`AC_NAM_Actor_Name` AS
+SELECT
+    p.`AC_NAM_ID`,
+    p.`AC_ID`,
+    p.`AC_NAM_Actor_Name`,
+    p.`AC_NAM_ChangedAt`,
+    a.`AC_NAM_PositedAt`,
+    a.`AC_NAM_Reliability`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit` p
+JOIN
+    `public`.`AC_NAM_Actor_Name_Annex` a
+ON
+    a.`AC_NAM_ID` = p.`AC_NAM_ID`
+;
+CREATE OR REPLACE VIEW `public`.`AC_GEN_Actor_Gender` AS
+SELECT
+    p.`AC_GEN_ID`,
+    p.`AC_ID`,
+    p.`GEN_ID`,
+    a.`AC_GEN_PositedAt`,
+    a.`AC_GEN_Reliability`
+FROM
+    `public`.`AC_GEN_Actor_Gender_Posit` p
+JOIN
+    `public`.`AC_GEN_Actor_Gender_Annex` a
+ON
+    a.`AC_GEN_ID` = p.`AC_GEN_ID`
+;
+CREATE OR REPLACE VIEW `public`.`AC_PLV_Actor_ProfessionalLevel` AS
+SELECT
+    p.`AC_PLV_ID`,
+    p.`AC_ID`,
+    p.`PLV_ID`,
+    p.`AC_PLV_ChangedAt`,
+    a.`AC_PLV_PositedAt`,
+    a.`AC_PLV_Reliability`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+JOIN
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Annex` a
+ON
+    a.`AC_PLV_ID` = p.`AC_PLV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`PR_NAM_Program_Name` AS
+SELECT
+    p.`PR_NAM_ID`,
+    p.`PR_ID`,
+    p.`PR_NAM_Program_Name`,
+    a.`PR_NAM_PositedAt`,
+    a.`PR_NAM_Reliability`
+FROM
+    `public`.`PR_NAM_Program_Name_Posit` p
+JOIN
+    `public`.`PR_NAM_Program_Name_Annex` a
+ON
+    a.`PR_NAM_ID` = p.`PR_NAM_ID`
+;
+CREATE OR REPLACE VIEW `public`.`PR_LEN_Program_Length` AS
+SELECT
+    p.`PR_LEN_ID`,
+    p.`PR_ID`,
+    p.`PR_LEN_Program_Length`,
+    p.`PR_LEN_ChangedAt`,
+    a.`PR_LEN_PositedAt`,
+    a.`PR_LEN_Reliability`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit` p
+JOIN
+    `public`.`PR_LEN_Program_Length_Annex` a
+ON
+    a.`PR_LEN_ID` = p.`PR_LEN_ID`
+;
+-- ATTRIBUTE REWINDERS AND FORWARDERS ---------------------------------------------------------------------------------
+--
+-- A rewinder rewinds an attribute to a changing and a positing time: r<posit table> has the posits up to
+-- @changingTimepoint, r<annex table> the annex rows up to @positingTimepoint, and r<attribute> each posit up to
+-- @changingTimepoint with the latest of its annex rows up to @positingTimepoint, which says whether it was asserted or
+-- retracted then. A forwarder (f) has the posits after @changingTimepoint instead. They are views that read the times
+-- from the session that queries them, since StarRocks has no function that returns a table:
+--
+--   SET @changingTimepoint = '2024-06-01', @positingTimepoint = '2024-07-01';
+--   SELECT * FROM rAC_NAM_Actor_Name;
+--
+-- A static attribute has no changing time, so its r<attribute> reads only @positingTimepoint, and it has no forwarder.
+-- The latest annex row of a posit is found with a GROUP BY of the posit and max_by() of the positing time.
+--
+CREATE OR REPLACE VIEW `public`.`rEV_DAT_Event_Date_Annex` AS
+SELECT
+    `EV_DAT_ID`,
+    `EV_DAT_PositedAt`,
+    `EV_DAT_Reliability`
+FROM
+    `public`.`EV_DAT_Event_Date_Annex`
+WHERE
+    `EV_DAT_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rEV_DAT_Event_Date` AS
+SELECT
+    p.`EV_DAT_ID`,
+    a.`EV_DAT_PositedAt`,
+    a.`EV_DAT_Reliability`,
+    p.`EV_ID`,
+    p.`EV_DAT_Event_Date`
+FROM
+    `public`.`EV_DAT_Event_Date_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `EV_DAT_ID`,
+        max(`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+        max_by(`EV_DAT_Reliability`, `EV_DAT_PositedAt`) AS `EV_DAT_Reliability`
+    FROM
+        `public`.`EV_DAT_Event_Date_Annex`
+    WHERE
+        `EV_DAT_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `EV_DAT_ID`
+) a
+ON
+    a.`EV_DAT_ID` = p.`EV_DAT_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rEV_AUD_Event_Audience_Annex` AS
+SELECT
+    `EV_AUD_ID`,
+    `EV_AUD_PositedAt`,
+    `EV_AUD_Reliability`
+FROM
+    `public`.`EV_AUD_Event_Audience_Annex`
+WHERE
+    `EV_AUD_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rEV_AUD_Event_Audience` AS
+SELECT
+    p.`EV_AUD_ID`,
+    a.`EV_AUD_PositedAt`,
+    a.`EV_AUD_Reliability`,
+    p.`EV_ID`,
+    p.`EV_AUD_Event_Audience`
+FROM
+    `public`.`EV_AUD_Event_Audience_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `EV_AUD_ID`,
+        max(`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+        max_by(`EV_AUD_Reliability`, `EV_AUD_PositedAt`) AS `EV_AUD_Reliability`
+    FROM
+        `public`.`EV_AUD_Event_Audience_Annex`
+    WHERE
+        `EV_AUD_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `EV_AUD_ID`
+) a
+ON
+    a.`EV_AUD_ID` = p.`EV_AUD_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rEV_REV_Event_Revenue_Annex` AS
+SELECT
+    `EV_REV_ID`,
+    `EV_REV_PositedAt`,
+    `EV_REV_Reliability`
+FROM
+    `public`.`EV_REV_Event_Revenue_Annex`
+WHERE
+    `EV_REV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rEV_REV_Event_Revenue` AS
+SELECT
+    p.`EV_REV_ID`,
+    a.`EV_REV_PositedAt`,
+    a.`EV_REV_Reliability`,
+    p.`EV_ID`,
+    p.`EV_REV_Event_Revenue`
+FROM
+    `public`.`EV_REV_Event_Revenue_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `EV_REV_ID`,
+        max(`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+        max_by(`EV_REV_Reliability`, `EV_REV_PositedAt`) AS `EV_REV_Reliability`
+    FROM
+        `public`.`EV_REV_Event_Revenue_Annex`
+    WHERE
+        `EV_REV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `EV_REV_ID`
+) a
+ON
+    a.`EV_REV_ID` = p.`EV_REV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rST_NAM_Stage_Name_Posit` AS
+SELECT
+    `ST_NAM_ID`,
+    `ST_ID`,
+    `ST_NAM_Stage_Name`,
+    `ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit`
+WHERE
+    `ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_NAM_Stage_Name_Posit` AS
+SELECT
+    `ST_NAM_ID`,
+    `ST_ID`,
+    `ST_NAM_Stage_Name`,
+    `ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit`
+WHERE
+    `ST_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_NAM_Stage_Name_Annex` AS
+SELECT
+    `ST_NAM_ID`,
+    `ST_NAM_PositedAt`,
+    `ST_NAM_Reliability`
+FROM
+    `public`.`ST_NAM_Stage_Name_Annex`
+WHERE
+    `ST_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_NAM_Stage_Name` AS
+SELECT
+    p.`ST_NAM_ID`,
+    a.`ST_NAM_PositedAt`,
+    a.`ST_NAM_Reliability`,
+    p.`ST_ID`,
+    p.`ST_NAM_Stage_Name`,
+    p.`ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_NAM_ID`,
+        max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+        max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`
+    FROM
+        `public`.`ST_NAM_Stage_Name_Annex`
+    WHERE
+        `ST_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_NAM_ID`
+) a
+ON
+    a.`ST_NAM_ID` = p.`ST_NAM_ID`
+WHERE
+    p.`ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_NAM_Stage_Name` AS
+SELECT
+    p.`ST_NAM_ID`,
+    a.`ST_NAM_PositedAt`,
+    a.`ST_NAM_Reliability`,
+    p.`ST_ID`,
+    p.`ST_NAM_Stage_Name`,
+    p.`ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_NAM_ID`,
+        max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+        max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`
+    FROM
+        `public`.`ST_NAM_Stage_Name_Annex`
+    WHERE
+        `ST_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_NAM_ID`
+) a
+ON
+    a.`ST_NAM_ID` = p.`ST_NAM_ID`
+WHERE
+    p.`ST_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_LOC_Stage_Location_Annex` AS
+SELECT
+    `ST_LOC_ID`,
+    `ST_LOC_PositedAt`,
+    `ST_LOC_Reliability`
+FROM
+    `public`.`ST_LOC_Stage_Location_Annex`
+WHERE
+    `ST_LOC_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_LOC_Stage_Location` AS
+SELECT
+    p.`ST_LOC_ID`,
+    a.`ST_LOC_PositedAt`,
+    a.`ST_LOC_Reliability`,
+    p.`ST_ID`,
+    p.`ST_LOC_Checksum`,
+    p.`ST_LOC_Stage_Location`
+FROM
+    `public`.`ST_LOC_Stage_Location_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_LOC_ID`,
+        max(`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+        max_by(`ST_LOC_Reliability`, `ST_LOC_PositedAt`) AS `ST_LOC_Reliability`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Annex`
+    WHERE
+        `ST_LOC_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_LOC_ID`
+) a
+ON
+    a.`ST_LOC_ID` = p.`ST_LOC_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rST_AVG_Stage_Average_Posit` AS
+SELECT
+    `ST_AVG_ID`,
+    `ST_ID`,
+    `UTL_ID`,
+    `ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit`
+WHERE
+    `ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_AVG_Stage_Average_Posit` AS
+SELECT
+    `ST_AVG_ID`,
+    `ST_ID`,
+    `UTL_ID`,
+    `ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit`
+WHERE
+    `ST_AVG_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_AVG_Stage_Average_Annex` AS
+SELECT
+    `ST_AVG_ID`,
+    `ST_AVG_PositedAt`,
+    `ST_AVG_Reliability`
+FROM
+    `public`.`ST_AVG_Stage_Average_Annex`
+WHERE
+    `ST_AVG_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_AVG_Stage_Average` AS
+SELECT
+    p.`ST_AVG_ID`,
+    a.`ST_AVG_PositedAt`,
+    a.`ST_AVG_Reliability`,
+    p.`ST_ID`,
+    p.`UTL_ID`,
+    p.`ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_AVG_ID`,
+        max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+        max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`
+    FROM
+        `public`.`ST_AVG_Stage_Average_Annex`
+    WHERE
+        `ST_AVG_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_AVG_ID`
+) a
+ON
+    a.`ST_AVG_ID` = p.`ST_AVG_ID`
+WHERE
+    p.`ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_AVG_Stage_Average` AS
+SELECT
+    p.`ST_AVG_ID`,
+    a.`ST_AVG_PositedAt`,
+    a.`ST_AVG_Reliability`,
+    p.`ST_ID`,
+    p.`UTL_ID`,
+    p.`ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_AVG_ID`,
+        max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+        max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`
+    FROM
+        `public`.`ST_AVG_Stage_Average_Annex`
+    WHERE
+        `ST_AVG_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_AVG_ID`
+) a
+ON
+    a.`ST_AVG_ID` = p.`ST_AVG_ID`
+WHERE
+    p.`ST_AVG_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_MIN_Stage_Minimum_Annex` AS
+SELECT
+    `ST_MIN_ID`,
+    `ST_MIN_PositedAt`,
+    `ST_MIN_Reliability`
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Annex`
+WHERE
+    `ST_MIN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_MIN_Stage_Minimum` AS
+SELECT
+    p.`ST_MIN_ID`,
+    a.`ST_MIN_PositedAt`,
+    a.`ST_MIN_Reliability`,
+    p.`ST_ID`,
+    p.`UTL_ID`
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_MIN_ID`,
+        max(`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+        max_by(`ST_MIN_Reliability`, `ST_MIN_PositedAt`) AS `ST_MIN_Reliability`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Annex`
+    WHERE
+        `ST_MIN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_MIN_ID`
+) a
+ON
+    a.`ST_MIN_ID` = p.`ST_MIN_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rAC_NAM_Actor_Name_Posit` AS
+SELECT
+    `AC_NAM_ID`,
+    `AC_ID`,
+    `AC_NAM_Actor_Name`,
+    `AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit`
+WHERE
+    `AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_NAM_Actor_Name_Posit` AS
+SELECT
+    `AC_NAM_ID`,
+    `AC_ID`,
+    `AC_NAM_Actor_Name`,
+    `AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit`
+WHERE
+    `AC_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_NAM_Actor_Name_Annex` AS
+SELECT
+    `AC_NAM_ID`,
+    `AC_NAM_PositedAt`,
+    `AC_NAM_Reliability`
+FROM
+    `public`.`AC_NAM_Actor_Name_Annex`
+WHERE
+    `AC_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_NAM_Actor_Name` AS
+SELECT
+    p.`AC_NAM_ID`,
+    a.`AC_NAM_PositedAt`,
+    a.`AC_NAM_Reliability`,
+    p.`AC_ID`,
+    p.`AC_NAM_Actor_Name`,
+    p.`AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_NAM_ID`,
+        max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+        max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`
+    FROM
+        `public`.`AC_NAM_Actor_Name_Annex`
+    WHERE
+        `AC_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_NAM_ID`
+) a
+ON
+    a.`AC_NAM_ID` = p.`AC_NAM_ID`
+WHERE
+    p.`AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_NAM_Actor_Name` AS
+SELECT
+    p.`AC_NAM_ID`,
+    a.`AC_NAM_PositedAt`,
+    a.`AC_NAM_Reliability`,
+    p.`AC_ID`,
+    p.`AC_NAM_Actor_Name`,
+    p.`AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_NAM_ID`,
+        max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+        max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`
+    FROM
+        `public`.`AC_NAM_Actor_Name_Annex`
+    WHERE
+        `AC_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_NAM_ID`
+) a
+ON
+    a.`AC_NAM_ID` = p.`AC_NAM_ID`
+WHERE
+    p.`AC_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_GEN_Actor_Gender_Annex` AS
+SELECT
+    `AC_GEN_ID`,
+    `AC_GEN_PositedAt`,
+    `AC_GEN_Reliability`
+FROM
+    `public`.`AC_GEN_Actor_Gender_Annex`
+WHERE
+    `AC_GEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_GEN_Actor_Gender` AS
+SELECT
+    p.`AC_GEN_ID`,
+    a.`AC_GEN_PositedAt`,
+    a.`AC_GEN_Reliability`,
+    p.`AC_ID`,
+    p.`GEN_ID`
+FROM
+    `public`.`AC_GEN_Actor_Gender_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_GEN_ID`,
+        max(`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+        max_by(`AC_GEN_Reliability`, `AC_GEN_PositedAt`) AS `AC_GEN_Reliability`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Annex`
+    WHERE
+        `AC_GEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_GEN_ID`
+) a
+ON
+    a.`AC_GEN_ID` = p.`AC_GEN_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rAC_PLV_Actor_ProfessionalLevel_Posit` AS
+SELECT
+    `AC_PLV_ID`,
+    `AC_ID`,
+    `PLV_ID`,
+    `AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit`
+WHERE
+    `AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_PLV_Actor_ProfessionalLevel_Posit` AS
+SELECT
+    `AC_PLV_ID`,
+    `AC_ID`,
+    `PLV_ID`,
+    `AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit`
+WHERE
+    `AC_PLV_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_PLV_Actor_ProfessionalLevel_Annex` AS
+SELECT
+    `AC_PLV_ID`,
+    `AC_PLV_PositedAt`,
+    `AC_PLV_Reliability`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+WHERE
+    `AC_PLV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_PLV_Actor_ProfessionalLevel` AS
+SELECT
+    p.`AC_PLV_ID`,
+    a.`AC_PLV_PositedAt`,
+    a.`AC_PLV_Reliability`,
+    p.`AC_ID`,
+    p.`PLV_ID`,
+    p.`AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_PLV_ID`,
+        max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+        max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`
+    FROM
+        `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+    WHERE
+        `AC_PLV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_PLV_ID`
+) a
+ON
+    a.`AC_PLV_ID` = p.`AC_PLV_ID`
+WHERE
+    p.`AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_PLV_Actor_ProfessionalLevel` AS
+SELECT
+    p.`AC_PLV_ID`,
+    a.`AC_PLV_PositedAt`,
+    a.`AC_PLV_Reliability`,
+    p.`AC_ID`,
+    p.`PLV_ID`,
+    p.`AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_PLV_ID`,
+        max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+        max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`
+    FROM
+        `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+    WHERE
+        `AC_PLV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_PLV_ID`
+) a
+ON
+    a.`AC_PLV_ID` = p.`AC_PLV_ID`
+WHERE
+    p.`AC_PLV_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_NAM_Program_Name_Annex` AS
+SELECT
+    `PR_NAM_ID`,
+    `PR_NAM_PositedAt`,
+    `PR_NAM_Reliability`
+FROM
+    `public`.`PR_NAM_Program_Name_Annex`
+WHERE
+    `PR_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_NAM_Program_Name` AS
+SELECT
+    p.`PR_NAM_ID`,
+    a.`PR_NAM_PositedAt`,
+    a.`PR_NAM_Reliability`,
+    p.`PR_ID`,
+    p.`PR_NAM_Program_Name`
+FROM
+    `public`.`PR_NAM_Program_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `PR_NAM_ID`,
+        max(`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+        max_by(`PR_NAM_Reliability`, `PR_NAM_PositedAt`) AS `PR_NAM_Reliability`
+    FROM
+        `public`.`PR_NAM_Program_Name_Annex`
+    WHERE
+        `PR_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `PR_NAM_ID`
+) a
+ON
+    a.`PR_NAM_ID` = p.`PR_NAM_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rPR_LEN_Program_Length_Posit` AS
+SELECT
+    `PR_LEN_ID`,
+    `PR_ID`,
+    `PR_LEN_Program_Length`,
+    `PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit`
+WHERE
+    `PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
+;
+CREATE OR REPLACE VIEW `public`.`fPR_LEN_Program_Length_Posit` AS
+SELECT
+    `PR_LEN_ID`,
+    `PR_ID`,
+    `PR_LEN_Program_Length`,
+    `PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit`
+WHERE
+    `PR_LEN_ChangedAt` > CAST(@changingTimepoint AS date)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_LEN_Program_Length_Annex` AS
+SELECT
+    `PR_LEN_ID`,
+    `PR_LEN_PositedAt`,
+    `PR_LEN_Reliability`
+FROM
+    `public`.`PR_LEN_Program_Length_Annex`
+WHERE
+    `PR_LEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_LEN_Program_Length` AS
+SELECT
+    p.`PR_LEN_ID`,
+    a.`PR_LEN_PositedAt`,
+    a.`PR_LEN_Reliability`,
+    p.`PR_ID`,
+    p.`PR_LEN_Program_Length`,
+    p.`PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `PR_LEN_ID`,
+        max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+        max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`
+    FROM
+        `public`.`PR_LEN_Program_Length_Annex`
+    WHERE
+        `PR_LEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `PR_LEN_ID`
+) a
+ON
+    a.`PR_LEN_ID` = p.`PR_LEN_ID`
+WHERE
+    p.`PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
+;
+CREATE OR REPLACE VIEW `public`.`fPR_LEN_Program_Length` AS
+SELECT
+    p.`PR_LEN_ID`,
+    a.`PR_LEN_PositedAt`,
+    a.`PR_LEN_Reliability`,
+    p.`PR_ID`,
+    p.`PR_LEN_Program_Length`,
+    p.`PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `PR_LEN_ID`,
+        max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+        max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`
+    FROM
+        `public`.`PR_LEN_Program_Length_Annex`
+    WHERE
+        `PR_LEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `PR_LEN_ID`
+) a
+ON
+    a.`PR_LEN_ID` = p.`PR_LEN_ID`
+WHERE
+    p.`PR_LEN_ChangedAt` > CAST(@changingTimepoint AS date)
+;
+-- ANCHOR TEMPORAL PERSPECTIVES ----------------------------------------------------------------------------------------
+--
+-- Bitemporal anchor perspectives: time traveling (t), latest (l), point-in-time (p), now (n) and difference (d), all
+-- views. StarRocks has no function that returns a table, so a perspective that takes a time reads it from a user variable,
+-- which a view reads from the session that queries it, when it is queried:
+--
+--   SET @changingTimepoint = '2024-06-01', @positingTimepoint = '2024-07-01';
+--   SELECT * FROM tAC_Actor;                              what was known at the positing time about the changing time
+--   SELECT * FROM pAC_Actor;                              what is known now about the changing time
+--
+--   SET @intervalStart = '2024-01-01', @intervalEnd = '2024-12-31';
+--   SET @selection = 'NAM PLV';                           the mnemonics of the attributes whose changes to show (NULL: all)
+--   SELECT * FROM dAC_Actor;
+--
+-- A variable that is not set is NULL, and then a perspective that reads it has no value of a historized attribute (and of
+-- any attribute, for an unset @positingTimepoint), and a difference perspective no row. For each attribute a perspective
+-- shows the posit that is asserted (its latest annex row, up to the positing time, has the reliability 1) with the latest
+-- changing time (up to the changing time), and of those at that changing time, the one posited last. The latest, the
+-- point-in-time and the now perspective show what is known now: the latest up to no changing time, @changingTimepoint, or
+-- now. The difference perspective shows, for each change in the interval of a selected attribute, the anchor with what is
+-- known now to be in effect then.
+--
+-- The posit of an attribute is found with GROUP BYs and max_by(), the last of them on the anchor's identity, and its knot
+-- is joined inside it. StarRocks then knows that there is one row for each anchor, and leaves the join out of a query that
+-- does not use the attribute (table pruning, off by default: see the beginning of the script).
+--
+CREATE OR REPLACE VIEW `public`.`tST_Stage` AS
+SELECT
+    `ST`.`ST_ID`,
+    `NAM`.`ST_NAM_ID`,
+    `NAM`.`ST_NAM_ChangedAt`,
+    `NAM`.`ST_NAM_PositedAt`,
+    `NAM`.`ST_NAM_Reliability`,
+    `NAM`.`ST_NAM_Stage_Name`,
+    `LOC`.`ST_LOC_ID`,
+    `LOC`.`ST_LOC_PositedAt`,
+    `LOC`.`ST_LOC_Reliability`,
+    `LOC`.`ST_LOC_Checksum`,
+    `LOC`.`ST_LOC_Stage_Location`,
+    `AVG`.`ST_AVG_ID`,
+    `AVG`.`ST_AVG_ChangedAt`,
+    `AVG`.`ST_AVG_PositedAt`,
+    `AVG`.`ST_AVG_Reliability`,
+    `AVG`.`UTL_Utilization`,
+    `AVG`.`UTL_ID`,
+    `MIN`.`ST_MIN_ID`,
+    `MIN`.`ST_MIN_PositedAt`,
+    `MIN`.`ST_MIN_Reliability`,
+    `MIN`.`UTL_Utilization`,
+    `MIN`.`UTL_ID`
+FROM
+    `public`.`ST_Stage` `ST`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_NAM_ID`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_ID`,
+        max(v.`ST_NAM_ChangedAt`) AS `ST_NAM_ChangedAt`,
+        max_by(v.`ST_NAM_PositedAt`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_PositedAt`,
+        max_by(v.`ST_NAM_Reliability`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Reliability`,
+        max_by(v.`ST_NAM_Stage_Name`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Stage_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`,
+            max_by(p.`ST_NAM_ID`, a.`ST_NAM_PositedAt`) AS `ST_NAM_ID`,
+            max(a.`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+            max_by(a.`ST_NAM_Reliability`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Reliability`,
+            max_by(p.`ST_NAM_Stage_Name`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Stage_Name`
+        FROM
+            `public`.`ST_NAM_Stage_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_NAM_ID`,
+                max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+                max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`
+            FROM
+                `public`.`ST_NAM_Stage_Name_Annex`
+            WHERE
+                `ST_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `ST_NAM_ID`
+        ) a
+        ON
+            a.`ST_NAM_ID` = p.`ST_NAM_ID`
+        WHERE
+            a.`ST_NAM_Reliability` = 1
+        AND
+            p.`ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`ST_ID`
+) `NAM`
+ON
+    `NAM`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_LOC_ID`, a.`ST_LOC_PositedAt`) AS `ST_LOC_ID`,
+        max(a.`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+        max_by(a.`ST_LOC_Reliability`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Reliability`,
+        max_by(p.`ST_LOC_Checksum`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Checksum`,
+        max_by(p.`ST_LOC_Stage_Location`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Stage_Location`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_LOC_ID`,
+            max(`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+            max_by(`ST_LOC_Reliability`, `ST_LOC_PositedAt`) AS `ST_LOC_Reliability`
+        FROM
+            `public`.`ST_LOC_Stage_Location_Annex`
+        WHERE
+            `ST_LOC_PositedAt` <= CAST(@positingTimepoint AS datetime)
+        GROUP BY
+            `ST_LOC_ID`
+    ) a
+    ON
+        a.`ST_LOC_ID` = p.`ST_LOC_ID`
+    WHERE
+        a.`ST_LOC_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `LOC`
+ON
+    `LOC`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_AVG_ID`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_ID`,
+        max(v.`ST_AVG_ChangedAt`) AS `ST_AVG_ChangedAt`,
+        max_by(v.`ST_AVG_PositedAt`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_PositedAt`,
+        max_by(v.`ST_AVG_Reliability`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_Reliability`,
+        max_by(k.`UTL_Utilization`, v.`ST_AVG_ChangedAt`) AS `UTL_Utilization`,
+        max_by(v.`UTL_ID`, v.`ST_AVG_ChangedAt`) AS `UTL_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`,
+            max_by(p.`ST_AVG_ID`, a.`ST_AVG_PositedAt`) AS `ST_AVG_ID`,
+            max(a.`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+            max_by(a.`ST_AVG_Reliability`, a.`ST_AVG_PositedAt`) AS `ST_AVG_Reliability`,
+            max_by(p.`UTL_ID`, a.`ST_AVG_PositedAt`) AS `UTL_ID`
+        FROM
+            `public`.`ST_AVG_Stage_Average_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_AVG_ID`,
+                max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+                max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`
+            FROM
+                `public`.`ST_AVG_Stage_Average_Annex`
+            WHERE
+                `ST_AVG_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `ST_AVG_ID`
+        ) a
+        ON
+            a.`ST_AVG_ID` = p.`ST_AVG_ID`
+        WHERE
+            a.`ST_AVG_Reliability` = 1
+        AND
+            p.`ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = v.`UTL_ID`
+    GROUP BY
+        v.`ST_ID`
+) `AVG`
+ON
+    `AVG`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_MIN_ID`, a.`ST_MIN_PositedAt`) AS `ST_MIN_ID`,
+        max(a.`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+        max_by(a.`ST_MIN_Reliability`, a.`ST_MIN_PositedAt`) AS `ST_MIN_Reliability`,
+        max_by(k.`UTL_Utilization`, a.`ST_MIN_PositedAt`) AS `UTL_Utilization`,
+        max_by(p.`UTL_ID`, a.`ST_MIN_PositedAt`) AS `UTL_ID`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_MIN_ID`,
+            max(`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+            max_by(`ST_MIN_Reliability`, `ST_MIN_PositedAt`) AS `ST_MIN_Reliability`
+        FROM
+            `public`.`ST_MIN_Stage_Minimum_Annex`
+        WHERE
+            `ST_MIN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+        GROUP BY
+            `ST_MIN_ID`
+    ) a
+    ON
+        a.`ST_MIN_ID` = p.`ST_MIN_ID`
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = p.`UTL_ID`
+    WHERE
+        a.`ST_MIN_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `MIN`
+ON
+    `MIN`.`ST_ID` = `ST`.`ST_ID`
+;
+CREATE OR REPLACE VIEW `public`.`lST_Stage` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `ST`.`ST_ID`,
+    `NAM`.`ST_NAM_ID`,
+    `NAM`.`ST_NAM_ChangedAt`,
+    `NAM`.`ST_NAM_PositedAt`,
+    `NAM`.`ST_NAM_Reliability`,
+    `NAM`.`ST_NAM_Stage_Name`,
+    `LOC`.`ST_LOC_ID`,
+    `LOC`.`ST_LOC_PositedAt`,
+    `LOC`.`ST_LOC_Reliability`,
+    `LOC`.`ST_LOC_Checksum`,
+    `LOC`.`ST_LOC_Stage_Location`,
+    `AVG`.`ST_AVG_ID`,
+    `AVG`.`ST_AVG_ChangedAt`,
+    `AVG`.`ST_AVG_PositedAt`,
+    `AVG`.`ST_AVG_Reliability`,
+    `AVG`.`UTL_Utilization`,
+    `AVG`.`UTL_ID`,
+    `MIN`.`ST_MIN_ID`,
+    `MIN`.`ST_MIN_PositedAt`,
+    `MIN`.`ST_MIN_Reliability`,
+    `MIN`.`UTL_Utilization`,
+    `MIN`.`UTL_ID`
+FROM
+    `public`.`ST_Stage` `ST`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_NAM_ID`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_ID`,
+        max(v.`ST_NAM_ChangedAt`) AS `ST_NAM_ChangedAt`,
+        max_by(v.`ST_NAM_PositedAt`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_PositedAt`,
+        max_by(v.`ST_NAM_Reliability`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Reliability`,
+        max_by(v.`ST_NAM_Stage_Name`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Stage_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`,
+            max_by(p.`ST_NAM_ID`, a.`ST_NAM_PositedAt`) AS `ST_NAM_ID`,
+            max(a.`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+            max_by(a.`ST_NAM_Reliability`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Reliability`,
+            max_by(p.`ST_NAM_Stage_Name`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Stage_Name`
+        FROM
+            `public`.`ST_NAM_Stage_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_NAM_ID`,
+                max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+                max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`
+            FROM
+                `public`.`ST_NAM_Stage_Name_Annex`
+            GROUP BY
+                `ST_NAM_ID`
+        ) a
+        ON
+            a.`ST_NAM_ID` = p.`ST_NAM_ID`
+        WHERE
+            a.`ST_NAM_Reliability` = 1
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`ST_ID`
+) `NAM`
+ON
+    `NAM`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_LOC_ID`, a.`ST_LOC_PositedAt`) AS `ST_LOC_ID`,
+        max(a.`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+        max_by(a.`ST_LOC_Reliability`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Reliability`,
+        max_by(p.`ST_LOC_Checksum`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Checksum`,
+        max_by(p.`ST_LOC_Stage_Location`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Stage_Location`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_LOC_ID`,
+            max(`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+            max_by(`ST_LOC_Reliability`, `ST_LOC_PositedAt`) AS `ST_LOC_Reliability`
+        FROM
+            `public`.`ST_LOC_Stage_Location_Annex`
+        GROUP BY
+            `ST_LOC_ID`
+    ) a
+    ON
+        a.`ST_LOC_ID` = p.`ST_LOC_ID`
+    WHERE
+        a.`ST_LOC_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `LOC`
+ON
+    `LOC`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_AVG_ID`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_ID`,
+        max(v.`ST_AVG_ChangedAt`) AS `ST_AVG_ChangedAt`,
+        max_by(v.`ST_AVG_PositedAt`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_PositedAt`,
+        max_by(v.`ST_AVG_Reliability`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_Reliability`,
+        max_by(k.`UTL_Utilization`, v.`ST_AVG_ChangedAt`) AS `UTL_Utilization`,
+        max_by(v.`UTL_ID`, v.`ST_AVG_ChangedAt`) AS `UTL_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`,
+            max_by(p.`ST_AVG_ID`, a.`ST_AVG_PositedAt`) AS `ST_AVG_ID`,
+            max(a.`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+            max_by(a.`ST_AVG_Reliability`, a.`ST_AVG_PositedAt`) AS `ST_AVG_Reliability`,
+            max_by(p.`UTL_ID`, a.`ST_AVG_PositedAt`) AS `UTL_ID`
+        FROM
+            `public`.`ST_AVG_Stage_Average_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_AVG_ID`,
+                max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+                max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`
+            FROM
+                `public`.`ST_AVG_Stage_Average_Annex`
+            GROUP BY
+                `ST_AVG_ID`
+        ) a
+        ON
+            a.`ST_AVG_ID` = p.`ST_AVG_ID`
+        WHERE
+            a.`ST_AVG_Reliability` = 1
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = v.`UTL_ID`
+    GROUP BY
+        v.`ST_ID`
+) `AVG`
+ON
+    `AVG`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_MIN_ID`, a.`ST_MIN_PositedAt`) AS `ST_MIN_ID`,
+        max(a.`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+        max_by(a.`ST_MIN_Reliability`, a.`ST_MIN_PositedAt`) AS `ST_MIN_Reliability`,
+        max_by(k.`UTL_Utilization`, a.`ST_MIN_PositedAt`) AS `UTL_Utilization`,
+        max_by(p.`UTL_ID`, a.`ST_MIN_PositedAt`) AS `UTL_ID`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_MIN_ID`,
+            max(`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+            max_by(`ST_MIN_Reliability`, `ST_MIN_PositedAt`) AS `ST_MIN_Reliability`
+        FROM
+            `public`.`ST_MIN_Stage_Minimum_Annex`
+        GROUP BY
+            `ST_MIN_ID`
+    ) a
+    ON
+        a.`ST_MIN_ID` = p.`ST_MIN_ID`
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = p.`UTL_ID`
+    WHERE
+        a.`ST_MIN_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `MIN`
+ON
+    `MIN`.`ST_ID` = `ST`.`ST_ID`
+;
+CREATE OR REPLACE VIEW `public`.`pST_Stage` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `ST`.`ST_ID`,
+    `NAM`.`ST_NAM_ID`,
+    `NAM`.`ST_NAM_ChangedAt`,
+    `NAM`.`ST_NAM_PositedAt`,
+    `NAM`.`ST_NAM_Reliability`,
+    `NAM`.`ST_NAM_Stage_Name`,
+    `LOC`.`ST_LOC_ID`,
+    `LOC`.`ST_LOC_PositedAt`,
+    `LOC`.`ST_LOC_Reliability`,
+    `LOC`.`ST_LOC_Checksum`,
+    `LOC`.`ST_LOC_Stage_Location`,
+    `AVG`.`ST_AVG_ID`,
+    `AVG`.`ST_AVG_ChangedAt`,
+    `AVG`.`ST_AVG_PositedAt`,
+    `AVG`.`ST_AVG_Reliability`,
+    `AVG`.`UTL_Utilization`,
+    `AVG`.`UTL_ID`,
+    `MIN`.`ST_MIN_ID`,
+    `MIN`.`ST_MIN_PositedAt`,
+    `MIN`.`ST_MIN_Reliability`,
+    `MIN`.`UTL_Utilization`,
+    `MIN`.`UTL_ID`
+FROM
+    `public`.`ST_Stage` `ST`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_NAM_ID`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_ID`,
+        max(v.`ST_NAM_ChangedAt`) AS `ST_NAM_ChangedAt`,
+        max_by(v.`ST_NAM_PositedAt`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_PositedAt`,
+        max_by(v.`ST_NAM_Reliability`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Reliability`,
+        max_by(v.`ST_NAM_Stage_Name`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Stage_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`,
+            max_by(p.`ST_NAM_ID`, a.`ST_NAM_PositedAt`) AS `ST_NAM_ID`,
+            max(a.`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+            max_by(a.`ST_NAM_Reliability`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Reliability`,
+            max_by(p.`ST_NAM_Stage_Name`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Stage_Name`
+        FROM
+            `public`.`ST_NAM_Stage_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_NAM_ID`,
+                max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+                max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`
+            FROM
+                `public`.`ST_NAM_Stage_Name_Annex`
+            GROUP BY
+                `ST_NAM_ID`
+        ) a
+        ON
+            a.`ST_NAM_ID` = p.`ST_NAM_ID`
+        WHERE
+            a.`ST_NAM_Reliability` = 1
+        AND
+            p.`ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`ST_ID`
+) `NAM`
+ON
+    `NAM`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_LOC_ID`, a.`ST_LOC_PositedAt`) AS `ST_LOC_ID`,
+        max(a.`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+        max_by(a.`ST_LOC_Reliability`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Reliability`,
+        max_by(p.`ST_LOC_Checksum`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Checksum`,
+        max_by(p.`ST_LOC_Stage_Location`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Stage_Location`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_LOC_ID`,
+            max(`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+            max_by(`ST_LOC_Reliability`, `ST_LOC_PositedAt`) AS `ST_LOC_Reliability`
+        FROM
+            `public`.`ST_LOC_Stage_Location_Annex`
+        GROUP BY
+            `ST_LOC_ID`
+    ) a
+    ON
+        a.`ST_LOC_ID` = p.`ST_LOC_ID`
+    WHERE
+        a.`ST_LOC_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `LOC`
+ON
+    `LOC`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_AVG_ID`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_ID`,
+        max(v.`ST_AVG_ChangedAt`) AS `ST_AVG_ChangedAt`,
+        max_by(v.`ST_AVG_PositedAt`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_PositedAt`,
+        max_by(v.`ST_AVG_Reliability`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_Reliability`,
+        max_by(k.`UTL_Utilization`, v.`ST_AVG_ChangedAt`) AS `UTL_Utilization`,
+        max_by(v.`UTL_ID`, v.`ST_AVG_ChangedAt`) AS `UTL_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`,
+            max_by(p.`ST_AVG_ID`, a.`ST_AVG_PositedAt`) AS `ST_AVG_ID`,
+            max(a.`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+            max_by(a.`ST_AVG_Reliability`, a.`ST_AVG_PositedAt`) AS `ST_AVG_Reliability`,
+            max_by(p.`UTL_ID`, a.`ST_AVG_PositedAt`) AS `UTL_ID`
+        FROM
+            `public`.`ST_AVG_Stage_Average_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_AVG_ID`,
+                max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+                max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`
+            FROM
+                `public`.`ST_AVG_Stage_Average_Annex`
+            GROUP BY
+                `ST_AVG_ID`
+        ) a
+        ON
+            a.`ST_AVG_ID` = p.`ST_AVG_ID`
+        WHERE
+            a.`ST_AVG_Reliability` = 1
+        AND
+            p.`ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = v.`UTL_ID`
+    GROUP BY
+        v.`ST_ID`
+) `AVG`
+ON
+    `AVG`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_MIN_ID`, a.`ST_MIN_PositedAt`) AS `ST_MIN_ID`,
+        max(a.`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+        max_by(a.`ST_MIN_Reliability`, a.`ST_MIN_PositedAt`) AS `ST_MIN_Reliability`,
+        max_by(k.`UTL_Utilization`, a.`ST_MIN_PositedAt`) AS `UTL_Utilization`,
+        max_by(p.`UTL_ID`, a.`ST_MIN_PositedAt`) AS `UTL_ID`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_MIN_ID`,
+            max(`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+            max_by(`ST_MIN_Reliability`, `ST_MIN_PositedAt`) AS `ST_MIN_Reliability`
+        FROM
+            `public`.`ST_MIN_Stage_Minimum_Annex`
+        GROUP BY
+            `ST_MIN_ID`
+    ) a
+    ON
+        a.`ST_MIN_ID` = p.`ST_MIN_ID`
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = p.`UTL_ID`
+    WHERE
+        a.`ST_MIN_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `MIN`
+ON
+    `MIN`.`ST_ID` = `ST`.`ST_ID`
+;
+CREATE OR REPLACE VIEW `public`.`nST_Stage` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `ST`.`ST_ID`,
+    `NAM`.`ST_NAM_ID`,
+    `NAM`.`ST_NAM_ChangedAt`,
+    `NAM`.`ST_NAM_PositedAt`,
+    `NAM`.`ST_NAM_Reliability`,
+    `NAM`.`ST_NAM_Stage_Name`,
+    `LOC`.`ST_LOC_ID`,
+    `LOC`.`ST_LOC_PositedAt`,
+    `LOC`.`ST_LOC_Reliability`,
+    `LOC`.`ST_LOC_Checksum`,
+    `LOC`.`ST_LOC_Stage_Location`,
+    `AVG`.`ST_AVG_ID`,
+    `AVG`.`ST_AVG_ChangedAt`,
+    `AVG`.`ST_AVG_PositedAt`,
+    `AVG`.`ST_AVG_Reliability`,
+    `AVG`.`UTL_Utilization`,
+    `AVG`.`UTL_ID`,
+    `MIN`.`ST_MIN_ID`,
+    `MIN`.`ST_MIN_PositedAt`,
+    `MIN`.`ST_MIN_Reliability`,
+    `MIN`.`UTL_Utilization`,
+    `MIN`.`UTL_ID`
+FROM
+    `public`.`ST_Stage` `ST`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_NAM_ID`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_ID`,
+        max(v.`ST_NAM_ChangedAt`) AS `ST_NAM_ChangedAt`,
+        max_by(v.`ST_NAM_PositedAt`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_PositedAt`,
+        max_by(v.`ST_NAM_Reliability`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Reliability`,
+        max_by(v.`ST_NAM_Stage_Name`, v.`ST_NAM_ChangedAt`) AS `ST_NAM_Stage_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`,
+            max_by(p.`ST_NAM_ID`, a.`ST_NAM_PositedAt`) AS `ST_NAM_ID`,
+            max(a.`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+            max_by(a.`ST_NAM_Reliability`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Reliability`,
+            max_by(p.`ST_NAM_Stage_Name`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Stage_Name`
+        FROM
+            `public`.`ST_NAM_Stage_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_NAM_ID`,
+                max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+                max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`
+            FROM
+                `public`.`ST_NAM_Stage_Name_Annex`
+            GROUP BY
+                `ST_NAM_ID`
+        ) a
+        ON
+            a.`ST_NAM_ID` = p.`ST_NAM_ID`
+        WHERE
+            a.`ST_NAM_Reliability` = 1
+        AND
+            p.`ST_NAM_ChangedAt` <= CAST(utc_timestamp() AS datetime)
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`ST_ID`
+) `NAM`
+ON
+    `NAM`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_LOC_ID`, a.`ST_LOC_PositedAt`) AS `ST_LOC_ID`,
+        max(a.`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+        max_by(a.`ST_LOC_Reliability`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Reliability`,
+        max_by(p.`ST_LOC_Checksum`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Checksum`,
+        max_by(p.`ST_LOC_Stage_Location`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Stage_Location`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_LOC_ID`,
+            max(`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+            max_by(`ST_LOC_Reliability`, `ST_LOC_PositedAt`) AS `ST_LOC_Reliability`
+        FROM
+            `public`.`ST_LOC_Stage_Location_Annex`
+        GROUP BY
+            `ST_LOC_ID`
+    ) a
+    ON
+        a.`ST_LOC_ID` = p.`ST_LOC_ID`
+    WHERE
+        a.`ST_LOC_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `LOC`
+ON
+    `LOC`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`ST_ID`,
+        max_by(v.`ST_AVG_ID`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_ID`,
+        max(v.`ST_AVG_ChangedAt`) AS `ST_AVG_ChangedAt`,
+        max_by(v.`ST_AVG_PositedAt`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_PositedAt`,
+        max_by(v.`ST_AVG_Reliability`, v.`ST_AVG_ChangedAt`) AS `ST_AVG_Reliability`,
+        max_by(k.`UTL_Utilization`, v.`ST_AVG_ChangedAt`) AS `UTL_Utilization`,
+        max_by(v.`UTL_ID`, v.`ST_AVG_ChangedAt`) AS `UTL_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`,
+            max_by(p.`ST_AVG_ID`, a.`ST_AVG_PositedAt`) AS `ST_AVG_ID`,
+            max(a.`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+            max_by(a.`ST_AVG_Reliability`, a.`ST_AVG_PositedAt`) AS `ST_AVG_Reliability`,
+            max_by(p.`UTL_ID`, a.`ST_AVG_PositedAt`) AS `UTL_ID`
+        FROM
+            `public`.`ST_AVG_Stage_Average_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_AVG_ID`,
+                max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+                max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`
+            FROM
+                `public`.`ST_AVG_Stage_Average_Annex`
+            GROUP BY
+                `ST_AVG_ID`
+        ) a
+        ON
+            a.`ST_AVG_ID` = p.`ST_AVG_ID`
+        WHERE
+            a.`ST_AVG_Reliability` = 1
+        AND
+            p.`ST_AVG_ChangedAt` <= CAST(utc_timestamp() AS datetime)
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = v.`UTL_ID`
+    GROUP BY
+        v.`ST_ID`
+) `AVG`
+ON
+    `AVG`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_MIN_ID`, a.`ST_MIN_PositedAt`) AS `ST_MIN_ID`,
+        max(a.`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+        max_by(a.`ST_MIN_Reliability`, a.`ST_MIN_PositedAt`) AS `ST_MIN_Reliability`,
+        max_by(k.`UTL_Utilization`, a.`ST_MIN_PositedAt`) AS `UTL_Utilization`,
+        max_by(p.`UTL_ID`, a.`ST_MIN_PositedAt`) AS `UTL_ID`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_MIN_ID`,
+            max(`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+            max_by(`ST_MIN_Reliability`, `ST_MIN_PositedAt`) AS `ST_MIN_Reliability`
+        FROM
+            `public`.`ST_MIN_Stage_Minimum_Annex`
+        GROUP BY
+            `ST_MIN_ID`
+    ) a
+    ON
+        a.`ST_MIN_ID` = p.`ST_MIN_ID`
+    LEFT JOIN
+        `public`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = p.`UTL_ID`
+    WHERE
+        a.`ST_MIN_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `MIN`
+ON
+    `MIN`.`ST_ID` = `ST`.`ST_ID`
+;
+-- the difference perspective: each change in the interval, with what is known now to be in effect then, every posit
+-- joined with the changing time until which it holds, when the next one does
+CREATE OR REPLACE VIEW `public`.`dST_Stage` AS
+SELECT
+    timepoints.`inspectedTimepoint`,
+    timepoints.`mnemonic`,
+    `ST`.`ST_ID`,
+    `NAM`.`ST_NAM_ID`,
+    `NAM`.`ST_NAM_ChangedAt`,
+    `NAM`.`ST_NAM_PositedAt`,
+    `NAM`.`ST_NAM_Reliability`,
+    `NAM`.`ST_NAM_Stage_Name`,
+    `LOC`.`ST_LOC_ID`,
+    `LOC`.`ST_LOC_PositedAt`,
+    `LOC`.`ST_LOC_Reliability`,
+    `LOC`.`ST_LOC_Checksum`,
+    `LOC`.`ST_LOC_Stage_Location`,
+    `AVG`.`ST_AVG_ID`,
+    `AVG`.`ST_AVG_ChangedAt`,
+    `AVG`.`ST_AVG_PositedAt`,
+    `AVG`.`ST_AVG_Reliability`,
+    `kAVG`.`UTL_Utilization` AS `UTL_Utilization`,
+    `AVG`.`UTL_ID`,
+    `MIN`.`ST_MIN_ID`,
+    `MIN`.`ST_MIN_PositedAt`,
+    `MIN`.`ST_MIN_Reliability`,
+    `kMIN`.`UTL_Utilization` AS `UTL_Utilization`,
+    `MIN`.`UTL_ID`
+FROM (
+    SELECT DISTINCT
+        h.`ST_ID` AS `ST_ID`,
+        CAST(h.`ST_NAM_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'NAM' AS `mnemonic`
+    FROM
+        `public`.`ST_NAM_Stage_Name_Posit` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%NAM%')
+    AND
+        h.`ST_NAM_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+    UNION
+    SELECT DISTINCT
+        h.`ST_ID` AS `ST_ID`,
+        CAST(h.`ST_AVG_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'AVG' AS `mnemonic`
+    FROM
+        `public`.`ST_AVG_Stage_Average_Posit` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%AVG%')
+    AND
+        h.`ST_AVG_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+) timepoints
+JOIN
+    `public`.`ST_Stage` `ST`
+ON
+    `ST`.`ST_ID` = timepoints.`ST_ID`
+LEFT JOIN (
+    SELECT
+        v.*,
+        lead(v.`ST_NAM_ChangedAt`) OVER (
+            PARTITION BY v.`ST_ID`
+            ORDER BY v.`ST_NAM_ChangedAt`
+        ) AS `until`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`,
+            max_by(p.`ST_NAM_ID`, a.`ST_NAM_PositedAt`) AS `ST_NAM_ID`,
+            max(a.`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+            max_by(a.`ST_NAM_Reliability`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Reliability`,
+            max_by(p.`ST_NAM_Stage_Name`, a.`ST_NAM_PositedAt`) AS `ST_NAM_Stage_Name`
+        FROM
+            `public`.`ST_NAM_Stage_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_NAM_ID`,
+                max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+                max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`
+            FROM
+                `public`.`ST_NAM_Stage_Name_Annex`
+            GROUP BY
+                `ST_NAM_ID`
+        ) a
+        ON
+            a.`ST_NAM_ID` = p.`ST_NAM_ID`
+        WHERE
+            a.`ST_NAM_Reliability` = 1
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_NAM_ChangedAt`
+    ) v
+) `NAM`
+ON
+    `NAM`.`ST_ID` = `ST`.`ST_ID`
+AND
+    `NAM`.`ST_NAM_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `NAM`.`until` IS NULL
+OR
+    `NAM`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN (
+    -- the posit asserted for each anchor, the one posited last
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_LOC_ID`, a.`ST_LOC_PositedAt`) AS `ST_LOC_ID`,
+        max(a.`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+        max_by(a.`ST_LOC_Reliability`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Reliability`,
+        max_by(p.`ST_LOC_Checksum`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Checksum`,
+        max_by(p.`ST_LOC_Stage_Location`, a.`ST_LOC_PositedAt`) AS `ST_LOC_Stage_Location`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_LOC_ID`,
+            max(`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+            max_by(`ST_LOC_Reliability`, `ST_LOC_PositedAt`) AS `ST_LOC_Reliability`
+        FROM
+            `public`.`ST_LOC_Stage_Location_Annex`
+        GROUP BY
+            `ST_LOC_ID`
+    ) a
+    ON
+        a.`ST_LOC_ID` = p.`ST_LOC_ID`
+    WHERE
+        a.`ST_LOC_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `LOC`
+ON
+    `LOC`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    SELECT
+        v.*,
+        lead(v.`ST_AVG_ChangedAt`) OVER (
+            PARTITION BY v.`ST_ID`
+            ORDER BY v.`ST_AVG_ChangedAt`
+        ) AS `until`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`,
+            max_by(p.`ST_AVG_ID`, a.`ST_AVG_PositedAt`) AS `ST_AVG_ID`,
+            max(a.`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+            max_by(a.`ST_AVG_Reliability`, a.`ST_AVG_PositedAt`) AS `ST_AVG_Reliability`,
+            max_by(p.`UTL_ID`, a.`ST_AVG_PositedAt`) AS `UTL_ID`
+        FROM
+            `public`.`ST_AVG_Stage_Average_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `ST_AVG_ID`,
+                max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+                max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`
+            FROM
+                `public`.`ST_AVG_Stage_Average_Annex`
+            GROUP BY
+                `ST_AVG_ID`
+        ) a
+        ON
+            a.`ST_AVG_ID` = p.`ST_AVG_ID`
+        WHERE
+            a.`ST_AVG_Reliability` = 1
+        GROUP BY
+            p.`ST_ID`,
+            p.`ST_AVG_ChangedAt`
+    ) v
+) `AVG`
+ON
+    `AVG`.`ST_ID` = `ST`.`ST_ID`
+AND
+    `AVG`.`ST_AVG_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `AVG`.`until` IS NULL
+OR
+    `AVG`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN
+    `public`.`UTL_Utilization` `kAVG`
+ON
+    `kAVG`.`UTL_ID` = `AVG`.`UTL_ID`
+LEFT JOIN (
+    -- the posit asserted for each anchor, the one posited last
+    SELECT
+        p.`ST_ID`,
+        max_by(p.`ST_MIN_ID`, a.`ST_MIN_PositedAt`) AS `ST_MIN_ID`,
+        max(a.`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+        max_by(a.`ST_MIN_Reliability`, a.`ST_MIN_PositedAt`) AS `ST_MIN_Reliability`,
+        max_by(p.`UTL_ID`, a.`ST_MIN_PositedAt`) AS `UTL_ID`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `ST_MIN_ID`,
+            max(`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+            max_by(`ST_MIN_Reliability`, `ST_MIN_PositedAt`) AS `ST_MIN_Reliability`
+        FROM
+            `public`.`ST_MIN_Stage_Minimum_Annex`
+        GROUP BY
+            `ST_MIN_ID`
+    ) a
+    ON
+        a.`ST_MIN_ID` = p.`ST_MIN_ID`
+    WHERE
+        a.`ST_MIN_Reliability` = 1
+    GROUP BY
+        p.`ST_ID`
+) `MIN`
+ON
+    `MIN`.`ST_ID` = `ST`.`ST_ID`
+LEFT JOIN
+    `public`.`UTL_Utilization` `kMIN`
+ON
+    `kMIN`.`UTL_ID` = `MIN`.`UTL_ID`
+;
+CREATE OR REPLACE VIEW `public`.`tAC_Actor` AS
+SELECT
+    `AC`.`AC_ID`,
+    `NAM`.`AC_NAM_ID`,
+    `NAM`.`AC_NAM_ChangedAt`,
+    `NAM`.`AC_NAM_PositedAt`,
+    `NAM`.`AC_NAM_Reliability`,
+    `NAM`.`AC_NAM_Actor_Name`,
+    `GEN`.`AC_GEN_ID`,
+    `GEN`.`AC_GEN_PositedAt`,
+    `GEN`.`AC_GEN_Reliability`,
+    `GEN`.`GEN_Gender`,
+    `GEN`.`GEN_ID`,
+    `PLV`.`AC_PLV_ID`,
+    `PLV`.`AC_PLV_ChangedAt`,
+    `PLV`.`AC_PLV_PositedAt`,
+    `PLV`.`AC_PLV_Reliability`,
+    `PLV`.`PLV_Checksum`,
+    `PLV`.`PLV_ProfessionalLevel`,
+    `PLV`.`PLV_ID`
+FROM
+    `public`.`AC_Actor` `AC`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_NAM_ID`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_ID`,
+        max(v.`AC_NAM_ChangedAt`) AS `AC_NAM_ChangedAt`,
+        max_by(v.`AC_NAM_PositedAt`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_PositedAt`,
+        max_by(v.`AC_NAM_Reliability`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Reliability`,
+        max_by(v.`AC_NAM_Actor_Name`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Actor_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`,
+            max_by(p.`AC_NAM_ID`, a.`AC_NAM_PositedAt`) AS `AC_NAM_ID`,
+            max(a.`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+            max_by(a.`AC_NAM_Reliability`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Reliability`,
+            max_by(p.`AC_NAM_Actor_Name`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Actor_Name`
+        FROM
+            `public`.`AC_NAM_Actor_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_NAM_ID`,
+                max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+                max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`
+            FROM
+                `public`.`AC_NAM_Actor_Name_Annex`
+            WHERE
+                `AC_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `AC_NAM_ID`
+        ) a
+        ON
+            a.`AC_NAM_ID` = p.`AC_NAM_ID`
+        WHERE
+            a.`AC_NAM_Reliability` = 1
+        AND
+            p.`AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`AC_ID`
+) `NAM`
+ON
+    `NAM`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`AC_ID`,
+        max_by(p.`AC_GEN_ID`, a.`AC_GEN_PositedAt`) AS `AC_GEN_ID`,
+        max(a.`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+        max_by(a.`AC_GEN_Reliability`, a.`AC_GEN_PositedAt`) AS `AC_GEN_Reliability`,
+        max_by(k.`GEN_Gender`, a.`AC_GEN_PositedAt`) AS `GEN_Gender`,
+        max_by(p.`GEN_ID`, a.`AC_GEN_PositedAt`) AS `GEN_ID`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `AC_GEN_ID`,
+            max(`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+            max_by(`AC_GEN_Reliability`, `AC_GEN_PositedAt`) AS `AC_GEN_Reliability`
+        FROM
+            `public`.`AC_GEN_Actor_Gender_Annex`
+        WHERE
+            `AC_GEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+        GROUP BY
+            `AC_GEN_ID`
+    ) a
+    ON
+        a.`AC_GEN_ID` = p.`AC_GEN_ID`
+    LEFT JOIN
+        `public`.`GEN_Gender` k
+    ON
+        k.`GEN_ID` = p.`GEN_ID`
+    WHERE
+        a.`AC_GEN_Reliability` = 1
+    GROUP BY
+        p.`AC_ID`
+) `GEN`
+ON
+    `GEN`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_PLV_ID`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_ID`,
+        max(v.`AC_PLV_ChangedAt`) AS `AC_PLV_ChangedAt`,
+        max_by(v.`AC_PLV_PositedAt`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_PositedAt`,
+        max_by(v.`AC_PLV_Reliability`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_Reliability`,
+        max_by(k.`PLV_Checksum`, v.`AC_PLV_ChangedAt`) AS `PLV_Checksum`,
+        max_by(k.`PLV_ProfessionalLevel`, v.`AC_PLV_ChangedAt`) AS `PLV_ProfessionalLevel`,
+        max_by(v.`PLV_ID`, v.`AC_PLV_ChangedAt`) AS `PLV_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`,
+            max_by(p.`AC_PLV_ID`, a.`AC_PLV_PositedAt`) AS `AC_PLV_ID`,
+            max(a.`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+            max_by(a.`AC_PLV_Reliability`, a.`AC_PLV_PositedAt`) AS `AC_PLV_Reliability`,
+            max_by(p.`PLV_ID`, a.`AC_PLV_PositedAt`) AS `PLV_ID`
+        FROM
+            `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_PLV_ID`,
+                max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+                max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`
+            FROM
+                `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+            WHERE
+                `AC_PLV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `AC_PLV_ID`
+        ) a
+        ON
+            a.`AC_PLV_ID` = p.`AC_PLV_ID`
+        WHERE
+            a.`AC_PLV_Reliability` = 1
+        AND
+            p.`AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`PLV_ProfessionalLevel` k
+    ON
+        k.`PLV_ID` = v.`PLV_ID`
+    GROUP BY
+        v.`AC_ID`
+) `PLV`
+ON
+    `PLV`.`AC_ID` = `AC`.`AC_ID`
+;
+CREATE OR REPLACE VIEW `public`.`lAC_Actor` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `AC`.`AC_ID`,
+    `NAM`.`AC_NAM_ID`,
+    `NAM`.`AC_NAM_ChangedAt`,
+    `NAM`.`AC_NAM_PositedAt`,
+    `NAM`.`AC_NAM_Reliability`,
+    `NAM`.`AC_NAM_Actor_Name`,
+    `GEN`.`AC_GEN_ID`,
+    `GEN`.`AC_GEN_PositedAt`,
+    `GEN`.`AC_GEN_Reliability`,
+    `GEN`.`GEN_Gender`,
+    `GEN`.`GEN_ID`,
+    `PLV`.`AC_PLV_ID`,
+    `PLV`.`AC_PLV_ChangedAt`,
+    `PLV`.`AC_PLV_PositedAt`,
+    `PLV`.`AC_PLV_Reliability`,
+    `PLV`.`PLV_Checksum`,
+    `PLV`.`PLV_ProfessionalLevel`,
+    `PLV`.`PLV_ID`
+FROM
+    `public`.`AC_Actor` `AC`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_NAM_ID`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_ID`,
+        max(v.`AC_NAM_ChangedAt`) AS `AC_NAM_ChangedAt`,
+        max_by(v.`AC_NAM_PositedAt`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_PositedAt`,
+        max_by(v.`AC_NAM_Reliability`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Reliability`,
+        max_by(v.`AC_NAM_Actor_Name`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Actor_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`,
+            max_by(p.`AC_NAM_ID`, a.`AC_NAM_PositedAt`) AS `AC_NAM_ID`,
+            max(a.`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+            max_by(a.`AC_NAM_Reliability`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Reliability`,
+            max_by(p.`AC_NAM_Actor_Name`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Actor_Name`
+        FROM
+            `public`.`AC_NAM_Actor_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_NAM_ID`,
+                max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+                max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`
+            FROM
+                `public`.`AC_NAM_Actor_Name_Annex`
+            GROUP BY
+                `AC_NAM_ID`
+        ) a
+        ON
+            a.`AC_NAM_ID` = p.`AC_NAM_ID`
+        WHERE
+            a.`AC_NAM_Reliability` = 1
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`AC_ID`
+) `NAM`
+ON
+    `NAM`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`AC_ID`,
+        max_by(p.`AC_GEN_ID`, a.`AC_GEN_PositedAt`) AS `AC_GEN_ID`,
+        max(a.`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+        max_by(a.`AC_GEN_Reliability`, a.`AC_GEN_PositedAt`) AS `AC_GEN_Reliability`,
+        max_by(k.`GEN_Gender`, a.`AC_GEN_PositedAt`) AS `GEN_Gender`,
+        max_by(p.`GEN_ID`, a.`AC_GEN_PositedAt`) AS `GEN_ID`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `AC_GEN_ID`,
+            max(`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+            max_by(`AC_GEN_Reliability`, `AC_GEN_PositedAt`) AS `AC_GEN_Reliability`
+        FROM
+            `public`.`AC_GEN_Actor_Gender_Annex`
+        GROUP BY
+            `AC_GEN_ID`
+    ) a
+    ON
+        a.`AC_GEN_ID` = p.`AC_GEN_ID`
+    LEFT JOIN
+        `public`.`GEN_Gender` k
+    ON
+        k.`GEN_ID` = p.`GEN_ID`
+    WHERE
+        a.`AC_GEN_Reliability` = 1
+    GROUP BY
+        p.`AC_ID`
+) `GEN`
+ON
+    `GEN`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_PLV_ID`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_ID`,
+        max(v.`AC_PLV_ChangedAt`) AS `AC_PLV_ChangedAt`,
+        max_by(v.`AC_PLV_PositedAt`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_PositedAt`,
+        max_by(v.`AC_PLV_Reliability`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_Reliability`,
+        max_by(k.`PLV_Checksum`, v.`AC_PLV_ChangedAt`) AS `PLV_Checksum`,
+        max_by(k.`PLV_ProfessionalLevel`, v.`AC_PLV_ChangedAt`) AS `PLV_ProfessionalLevel`,
+        max_by(v.`PLV_ID`, v.`AC_PLV_ChangedAt`) AS `PLV_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`,
+            max_by(p.`AC_PLV_ID`, a.`AC_PLV_PositedAt`) AS `AC_PLV_ID`,
+            max(a.`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+            max_by(a.`AC_PLV_Reliability`, a.`AC_PLV_PositedAt`) AS `AC_PLV_Reliability`,
+            max_by(p.`PLV_ID`, a.`AC_PLV_PositedAt`) AS `PLV_ID`
+        FROM
+            `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_PLV_ID`,
+                max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+                max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`
+            FROM
+                `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+            GROUP BY
+                `AC_PLV_ID`
+        ) a
+        ON
+            a.`AC_PLV_ID` = p.`AC_PLV_ID`
+        WHERE
+            a.`AC_PLV_Reliability` = 1
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`PLV_ProfessionalLevel` k
+    ON
+        k.`PLV_ID` = v.`PLV_ID`
+    GROUP BY
+        v.`AC_ID`
+) `PLV`
+ON
+    `PLV`.`AC_ID` = `AC`.`AC_ID`
+;
+CREATE OR REPLACE VIEW `public`.`pAC_Actor` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `AC`.`AC_ID`,
+    `NAM`.`AC_NAM_ID`,
+    `NAM`.`AC_NAM_ChangedAt`,
+    `NAM`.`AC_NAM_PositedAt`,
+    `NAM`.`AC_NAM_Reliability`,
+    `NAM`.`AC_NAM_Actor_Name`,
+    `GEN`.`AC_GEN_ID`,
+    `GEN`.`AC_GEN_PositedAt`,
+    `GEN`.`AC_GEN_Reliability`,
+    `GEN`.`GEN_Gender`,
+    `GEN`.`GEN_ID`,
+    `PLV`.`AC_PLV_ID`,
+    `PLV`.`AC_PLV_ChangedAt`,
+    `PLV`.`AC_PLV_PositedAt`,
+    `PLV`.`AC_PLV_Reliability`,
+    `PLV`.`PLV_Checksum`,
+    `PLV`.`PLV_ProfessionalLevel`,
+    `PLV`.`PLV_ID`
+FROM
+    `public`.`AC_Actor` `AC`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_NAM_ID`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_ID`,
+        max(v.`AC_NAM_ChangedAt`) AS `AC_NAM_ChangedAt`,
+        max_by(v.`AC_NAM_PositedAt`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_PositedAt`,
+        max_by(v.`AC_NAM_Reliability`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Reliability`,
+        max_by(v.`AC_NAM_Actor_Name`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Actor_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`,
+            max_by(p.`AC_NAM_ID`, a.`AC_NAM_PositedAt`) AS `AC_NAM_ID`,
+            max(a.`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+            max_by(a.`AC_NAM_Reliability`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Reliability`,
+            max_by(p.`AC_NAM_Actor_Name`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Actor_Name`
+        FROM
+            `public`.`AC_NAM_Actor_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_NAM_ID`,
+                max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+                max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`
+            FROM
+                `public`.`AC_NAM_Actor_Name_Annex`
+            GROUP BY
+                `AC_NAM_ID`
+        ) a
+        ON
+            a.`AC_NAM_ID` = p.`AC_NAM_ID`
+        WHERE
+            a.`AC_NAM_Reliability` = 1
+        AND
+            p.`AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`AC_ID`
+) `NAM`
+ON
+    `NAM`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`AC_ID`,
+        max_by(p.`AC_GEN_ID`, a.`AC_GEN_PositedAt`) AS `AC_GEN_ID`,
+        max(a.`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+        max_by(a.`AC_GEN_Reliability`, a.`AC_GEN_PositedAt`) AS `AC_GEN_Reliability`,
+        max_by(k.`GEN_Gender`, a.`AC_GEN_PositedAt`) AS `GEN_Gender`,
+        max_by(p.`GEN_ID`, a.`AC_GEN_PositedAt`) AS `GEN_ID`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `AC_GEN_ID`,
+            max(`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+            max_by(`AC_GEN_Reliability`, `AC_GEN_PositedAt`) AS `AC_GEN_Reliability`
+        FROM
+            `public`.`AC_GEN_Actor_Gender_Annex`
+        GROUP BY
+            `AC_GEN_ID`
+    ) a
+    ON
+        a.`AC_GEN_ID` = p.`AC_GEN_ID`
+    LEFT JOIN
+        `public`.`GEN_Gender` k
+    ON
+        k.`GEN_ID` = p.`GEN_ID`
+    WHERE
+        a.`AC_GEN_Reliability` = 1
+    GROUP BY
+        p.`AC_ID`
+) `GEN`
+ON
+    `GEN`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_PLV_ID`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_ID`,
+        max(v.`AC_PLV_ChangedAt`) AS `AC_PLV_ChangedAt`,
+        max_by(v.`AC_PLV_PositedAt`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_PositedAt`,
+        max_by(v.`AC_PLV_Reliability`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_Reliability`,
+        max_by(k.`PLV_Checksum`, v.`AC_PLV_ChangedAt`) AS `PLV_Checksum`,
+        max_by(k.`PLV_ProfessionalLevel`, v.`AC_PLV_ChangedAt`) AS `PLV_ProfessionalLevel`,
+        max_by(v.`PLV_ID`, v.`AC_PLV_ChangedAt`) AS `PLV_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`,
+            max_by(p.`AC_PLV_ID`, a.`AC_PLV_PositedAt`) AS `AC_PLV_ID`,
+            max(a.`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+            max_by(a.`AC_PLV_Reliability`, a.`AC_PLV_PositedAt`) AS `AC_PLV_Reliability`,
+            max_by(p.`PLV_ID`, a.`AC_PLV_PositedAt`) AS `PLV_ID`
+        FROM
+            `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_PLV_ID`,
+                max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+                max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`
+            FROM
+                `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+            GROUP BY
+                `AC_PLV_ID`
+        ) a
+        ON
+            a.`AC_PLV_ID` = p.`AC_PLV_ID`
+        WHERE
+            a.`AC_PLV_Reliability` = 1
+        AND
+            p.`AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`PLV_ProfessionalLevel` k
+    ON
+        k.`PLV_ID` = v.`PLV_ID`
+    GROUP BY
+        v.`AC_ID`
+) `PLV`
+ON
+    `PLV`.`AC_ID` = `AC`.`AC_ID`
+;
+CREATE OR REPLACE VIEW `public`.`nAC_Actor` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `AC`.`AC_ID`,
+    `NAM`.`AC_NAM_ID`,
+    `NAM`.`AC_NAM_ChangedAt`,
+    `NAM`.`AC_NAM_PositedAt`,
+    `NAM`.`AC_NAM_Reliability`,
+    `NAM`.`AC_NAM_Actor_Name`,
+    `GEN`.`AC_GEN_ID`,
+    `GEN`.`AC_GEN_PositedAt`,
+    `GEN`.`AC_GEN_Reliability`,
+    `GEN`.`GEN_Gender`,
+    `GEN`.`GEN_ID`,
+    `PLV`.`AC_PLV_ID`,
+    `PLV`.`AC_PLV_ChangedAt`,
+    `PLV`.`AC_PLV_PositedAt`,
+    `PLV`.`AC_PLV_Reliability`,
+    `PLV`.`PLV_Checksum`,
+    `PLV`.`PLV_ProfessionalLevel`,
+    `PLV`.`PLV_ID`
+FROM
+    `public`.`AC_Actor` `AC`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_NAM_ID`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_ID`,
+        max(v.`AC_NAM_ChangedAt`) AS `AC_NAM_ChangedAt`,
+        max_by(v.`AC_NAM_PositedAt`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_PositedAt`,
+        max_by(v.`AC_NAM_Reliability`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Reliability`,
+        max_by(v.`AC_NAM_Actor_Name`, v.`AC_NAM_ChangedAt`) AS `AC_NAM_Actor_Name`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`,
+            max_by(p.`AC_NAM_ID`, a.`AC_NAM_PositedAt`) AS `AC_NAM_ID`,
+            max(a.`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+            max_by(a.`AC_NAM_Reliability`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Reliability`,
+            max_by(p.`AC_NAM_Actor_Name`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Actor_Name`
+        FROM
+            `public`.`AC_NAM_Actor_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_NAM_ID`,
+                max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+                max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`
+            FROM
+                `public`.`AC_NAM_Actor_Name_Annex`
+            GROUP BY
+                `AC_NAM_ID`
+        ) a
+        ON
+            a.`AC_NAM_ID` = p.`AC_NAM_ID`
+        WHERE
+            a.`AC_NAM_Reliability` = 1
+        AND
+            p.`AC_NAM_ChangedAt` <= CAST(utc_timestamp() AS datetime)
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`
+    ) v
+    GROUP BY
+        v.`AC_ID`
+) `NAM`
+ON
+    `NAM`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`AC_ID`,
+        max_by(p.`AC_GEN_ID`, a.`AC_GEN_PositedAt`) AS `AC_GEN_ID`,
+        max(a.`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+        max_by(a.`AC_GEN_Reliability`, a.`AC_GEN_PositedAt`) AS `AC_GEN_Reliability`,
+        max_by(k.`GEN_Gender`, a.`AC_GEN_PositedAt`) AS `GEN_Gender`,
+        max_by(p.`GEN_ID`, a.`AC_GEN_PositedAt`) AS `GEN_ID`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `AC_GEN_ID`,
+            max(`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+            max_by(`AC_GEN_Reliability`, `AC_GEN_PositedAt`) AS `AC_GEN_Reliability`
+        FROM
+            `public`.`AC_GEN_Actor_Gender_Annex`
+        GROUP BY
+            `AC_GEN_ID`
+    ) a
+    ON
+        a.`AC_GEN_ID` = p.`AC_GEN_ID`
+    LEFT JOIN
+        `public`.`GEN_Gender` k
+    ON
+        k.`GEN_ID` = p.`GEN_ID`
+    WHERE
+        a.`AC_GEN_Reliability` = 1
+    GROUP BY
+        p.`AC_ID`
+) `GEN`
+ON
+    `GEN`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`AC_ID`,
+        max_by(v.`AC_PLV_ID`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_ID`,
+        max(v.`AC_PLV_ChangedAt`) AS `AC_PLV_ChangedAt`,
+        max_by(v.`AC_PLV_PositedAt`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_PositedAt`,
+        max_by(v.`AC_PLV_Reliability`, v.`AC_PLV_ChangedAt`) AS `AC_PLV_Reliability`,
+        max_by(k.`PLV_Checksum`, v.`AC_PLV_ChangedAt`) AS `PLV_Checksum`,
+        max_by(k.`PLV_ProfessionalLevel`, v.`AC_PLV_ChangedAt`) AS `PLV_ProfessionalLevel`,
+        max_by(v.`PLV_ID`, v.`AC_PLV_ChangedAt`) AS `PLV_ID`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`,
+            max_by(p.`AC_PLV_ID`, a.`AC_PLV_PositedAt`) AS `AC_PLV_ID`,
+            max(a.`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+            max_by(a.`AC_PLV_Reliability`, a.`AC_PLV_PositedAt`) AS `AC_PLV_Reliability`,
+            max_by(p.`PLV_ID`, a.`AC_PLV_PositedAt`) AS `PLV_ID`
+        FROM
+            `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_PLV_ID`,
+                max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+                max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`
+            FROM
+                `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+            GROUP BY
+                `AC_PLV_ID`
+        ) a
+        ON
+            a.`AC_PLV_ID` = p.`AC_PLV_ID`
+        WHERE
+            a.`AC_PLV_Reliability` = 1
+        AND
+            p.`AC_PLV_ChangedAt` <= CAST(utc_timestamp() AS datetime)
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`
+    ) v
+    LEFT JOIN
+        `public`.`PLV_ProfessionalLevel` k
+    ON
+        k.`PLV_ID` = v.`PLV_ID`
+    GROUP BY
+        v.`AC_ID`
+) `PLV`
+ON
+    `PLV`.`AC_ID` = `AC`.`AC_ID`
+;
+-- the difference perspective: each change in the interval, with what is known now to be in effect then, every posit
+-- joined with the changing time until which it holds, when the next one does
+CREATE OR REPLACE VIEW `public`.`dAC_Actor` AS
+SELECT
+    timepoints.`inspectedTimepoint`,
+    timepoints.`mnemonic`,
+    `AC`.`AC_ID`,
+    `NAM`.`AC_NAM_ID`,
+    `NAM`.`AC_NAM_ChangedAt`,
+    `NAM`.`AC_NAM_PositedAt`,
+    `NAM`.`AC_NAM_Reliability`,
+    `NAM`.`AC_NAM_Actor_Name`,
+    `GEN`.`AC_GEN_ID`,
+    `GEN`.`AC_GEN_PositedAt`,
+    `GEN`.`AC_GEN_Reliability`,
+    `kGEN`.`GEN_Gender` AS `GEN_Gender`,
+    `GEN`.`GEN_ID`,
+    `PLV`.`AC_PLV_ID`,
+    `PLV`.`AC_PLV_ChangedAt`,
+    `PLV`.`AC_PLV_PositedAt`,
+    `PLV`.`AC_PLV_Reliability`,
+    `kPLV`.`PLV_Checksum` AS `PLV_Checksum`,
+    `kPLV`.`PLV_ProfessionalLevel` AS `PLV_ProfessionalLevel`,
+    `PLV`.`PLV_ID`
+FROM (
+    SELECT DISTINCT
+        h.`AC_ID` AS `AC_ID`,
+        CAST(h.`AC_NAM_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'NAM' AS `mnemonic`
+    FROM
+        `public`.`AC_NAM_Actor_Name_Posit` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%NAM%')
+    AND
+        h.`AC_NAM_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+    UNION
+    SELECT DISTINCT
+        h.`AC_ID` AS `AC_ID`,
+        CAST(h.`AC_PLV_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'PLV' AS `mnemonic`
+    FROM
+        `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%PLV%')
+    AND
+        h.`AC_PLV_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+) timepoints
+JOIN
+    `public`.`AC_Actor` `AC`
+ON
+    `AC`.`AC_ID` = timepoints.`AC_ID`
+LEFT JOIN (
+    SELECT
+        v.*,
+        lead(v.`AC_NAM_ChangedAt`) OVER (
+            PARTITION BY v.`AC_ID`
+            ORDER BY v.`AC_NAM_ChangedAt`
+        ) AS `until`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`,
+            max_by(p.`AC_NAM_ID`, a.`AC_NAM_PositedAt`) AS `AC_NAM_ID`,
+            max(a.`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+            max_by(a.`AC_NAM_Reliability`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Reliability`,
+            max_by(p.`AC_NAM_Actor_Name`, a.`AC_NAM_PositedAt`) AS `AC_NAM_Actor_Name`
+        FROM
+            `public`.`AC_NAM_Actor_Name_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_NAM_ID`,
+                max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+                max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`
+            FROM
+                `public`.`AC_NAM_Actor_Name_Annex`
+            GROUP BY
+                `AC_NAM_ID`
+        ) a
+        ON
+            a.`AC_NAM_ID` = p.`AC_NAM_ID`
+        WHERE
+            a.`AC_NAM_Reliability` = 1
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_NAM_ChangedAt`
+    ) v
+) `NAM`
+ON
+    `NAM`.`AC_ID` = `AC`.`AC_ID`
+AND
+    `NAM`.`AC_NAM_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `NAM`.`until` IS NULL
+OR
+    `NAM`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN (
+    -- the posit asserted for each anchor, the one posited last
+    SELECT
+        p.`AC_ID`,
+        max_by(p.`AC_GEN_ID`, a.`AC_GEN_PositedAt`) AS `AC_GEN_ID`,
+        max(a.`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+        max_by(a.`AC_GEN_Reliability`, a.`AC_GEN_PositedAt`) AS `AC_GEN_Reliability`,
+        max_by(p.`GEN_ID`, a.`AC_GEN_PositedAt`) AS `GEN_ID`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `AC_GEN_ID`,
+            max(`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+            max_by(`AC_GEN_Reliability`, `AC_GEN_PositedAt`) AS `AC_GEN_Reliability`
+        FROM
+            `public`.`AC_GEN_Actor_Gender_Annex`
+        GROUP BY
+            `AC_GEN_ID`
+    ) a
+    ON
+        a.`AC_GEN_ID` = p.`AC_GEN_ID`
+    WHERE
+        a.`AC_GEN_Reliability` = 1
+    GROUP BY
+        p.`AC_ID`
+) `GEN`
+ON
+    `GEN`.`AC_ID` = `AC`.`AC_ID`
+LEFT JOIN
+    `public`.`GEN_Gender` `kGEN`
+ON
+    `kGEN`.`GEN_ID` = `GEN`.`GEN_ID`
+LEFT JOIN (
+    SELECT
+        v.*,
+        lead(v.`AC_PLV_ChangedAt`) OVER (
+            PARTITION BY v.`AC_ID`
+            ORDER BY v.`AC_PLV_ChangedAt`
+        ) AS `until`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`,
+            max_by(p.`AC_PLV_ID`, a.`AC_PLV_PositedAt`) AS `AC_PLV_ID`,
+            max(a.`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+            max_by(a.`AC_PLV_Reliability`, a.`AC_PLV_PositedAt`) AS `AC_PLV_Reliability`,
+            max_by(p.`PLV_ID`, a.`AC_PLV_PositedAt`) AS `PLV_ID`
+        FROM
+            `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `AC_PLV_ID`,
+                max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+                max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`
+            FROM
+                `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+            GROUP BY
+                `AC_PLV_ID`
+        ) a
+        ON
+            a.`AC_PLV_ID` = p.`AC_PLV_ID`
+        WHERE
+            a.`AC_PLV_Reliability` = 1
+        GROUP BY
+            p.`AC_ID`,
+            p.`AC_PLV_ChangedAt`
+    ) v
+) `PLV`
+ON
+    `PLV`.`AC_ID` = `AC`.`AC_ID`
+AND
+    `PLV`.`AC_PLV_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `PLV`.`until` IS NULL
+OR
+    `PLV`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN
+    `public`.`PLV_ProfessionalLevel` `kPLV`
+ON
+    `kPLV`.`PLV_ID` = `PLV`.`PLV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`tPR_Program` AS
+SELECT
+    `PR`.`PR_ID`,
+    `NAM`.`PR_NAM_ID`,
+    `NAM`.`PR_NAM_PositedAt`,
+    `NAM`.`PR_NAM_Reliability`,
+    `NAM`.`PR_NAM_Program_Name`,
+    `LEN`.`PR_LEN_ID`,
+    `LEN`.`PR_LEN_ChangedAt`,
+    `LEN`.`PR_LEN_PositedAt`,
+    `LEN`.`PR_LEN_Reliability`,
+    `LEN`.`PR_LEN_Program_Length`
+FROM
+    `public`.`PR_Program` `PR`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`PR_ID`,
+        max_by(p.`PR_NAM_ID`, a.`PR_NAM_PositedAt`) AS `PR_NAM_ID`,
+        max(a.`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+        max_by(a.`PR_NAM_Reliability`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Reliability`,
+        max_by(p.`PR_NAM_Program_Name`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Program_Name`
+    FROM
+        `public`.`PR_NAM_Program_Name_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `PR_NAM_ID`,
+            max(`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+            max_by(`PR_NAM_Reliability`, `PR_NAM_PositedAt`) AS `PR_NAM_Reliability`
+        FROM
+            `public`.`PR_NAM_Program_Name_Annex`
+        WHERE
+            `PR_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+        GROUP BY
+            `PR_NAM_ID`
+    ) a
+    ON
+        a.`PR_NAM_ID` = p.`PR_NAM_ID`
+    WHERE
+        a.`PR_NAM_Reliability` = 1
+    GROUP BY
+        p.`PR_ID`
+) `NAM`
+ON
+    `NAM`.`PR_ID` = `PR`.`PR_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`PR_ID`,
+        max_by(v.`PR_LEN_ID`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_ID`,
+        max(v.`PR_LEN_ChangedAt`) AS `PR_LEN_ChangedAt`,
+        max_by(v.`PR_LEN_PositedAt`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_PositedAt`,
+        max_by(v.`PR_LEN_Reliability`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Reliability`,
+        max_by(v.`PR_LEN_Program_Length`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Program_Length`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`,
+            max_by(p.`PR_LEN_ID`, a.`PR_LEN_PositedAt`) AS `PR_LEN_ID`,
+            max(a.`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+            max_by(a.`PR_LEN_Reliability`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Reliability`,
+            max_by(p.`PR_LEN_Program_Length`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Program_Length`
+        FROM
+            `public`.`PR_LEN_Program_Length_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `PR_LEN_ID`,
+                max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+                max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`
+            FROM
+                `public`.`PR_LEN_Program_Length_Annex`
+            WHERE
+                `PR_LEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `PR_LEN_ID`
+        ) a
+        ON
+            a.`PR_LEN_ID` = p.`PR_LEN_ID`
+        WHERE
+            a.`PR_LEN_Reliability` = 1
+        AND
+            p.`PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
+        GROUP BY
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`
+    ) v
+    GROUP BY
+        v.`PR_ID`
+) `LEN`
+ON
+    `LEN`.`PR_ID` = `PR`.`PR_ID`
+;
+CREATE OR REPLACE VIEW `public`.`lPR_Program` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `PR`.`PR_ID`,
+    `NAM`.`PR_NAM_ID`,
+    `NAM`.`PR_NAM_PositedAt`,
+    `NAM`.`PR_NAM_Reliability`,
+    `NAM`.`PR_NAM_Program_Name`,
+    `LEN`.`PR_LEN_ID`,
+    `LEN`.`PR_LEN_ChangedAt`,
+    `LEN`.`PR_LEN_PositedAt`,
+    `LEN`.`PR_LEN_Reliability`,
+    `LEN`.`PR_LEN_Program_Length`
+FROM
+    `public`.`PR_Program` `PR`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`PR_ID`,
+        max_by(p.`PR_NAM_ID`, a.`PR_NAM_PositedAt`) AS `PR_NAM_ID`,
+        max(a.`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+        max_by(a.`PR_NAM_Reliability`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Reliability`,
+        max_by(p.`PR_NAM_Program_Name`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Program_Name`
+    FROM
+        `public`.`PR_NAM_Program_Name_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `PR_NAM_ID`,
+            max(`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+            max_by(`PR_NAM_Reliability`, `PR_NAM_PositedAt`) AS `PR_NAM_Reliability`
+        FROM
+            `public`.`PR_NAM_Program_Name_Annex`
+        GROUP BY
+            `PR_NAM_ID`
+    ) a
+    ON
+        a.`PR_NAM_ID` = p.`PR_NAM_ID`
+    WHERE
+        a.`PR_NAM_Reliability` = 1
+    GROUP BY
+        p.`PR_ID`
+) `NAM`
+ON
+    `NAM`.`PR_ID` = `PR`.`PR_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`PR_ID`,
+        max_by(v.`PR_LEN_ID`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_ID`,
+        max(v.`PR_LEN_ChangedAt`) AS `PR_LEN_ChangedAt`,
+        max_by(v.`PR_LEN_PositedAt`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_PositedAt`,
+        max_by(v.`PR_LEN_Reliability`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Reliability`,
+        max_by(v.`PR_LEN_Program_Length`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Program_Length`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`,
+            max_by(p.`PR_LEN_ID`, a.`PR_LEN_PositedAt`) AS `PR_LEN_ID`,
+            max(a.`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+            max_by(a.`PR_LEN_Reliability`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Reliability`,
+            max_by(p.`PR_LEN_Program_Length`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Program_Length`
+        FROM
+            `public`.`PR_LEN_Program_Length_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `PR_LEN_ID`,
+                max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+                max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`
+            FROM
+                `public`.`PR_LEN_Program_Length_Annex`
+            GROUP BY
+                `PR_LEN_ID`
+        ) a
+        ON
+            a.`PR_LEN_ID` = p.`PR_LEN_ID`
+        WHERE
+            a.`PR_LEN_Reliability` = 1
+        GROUP BY
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`
+    ) v
+    GROUP BY
+        v.`PR_ID`
+) `LEN`
+ON
+    `LEN`.`PR_ID` = `PR`.`PR_ID`
+;
+CREATE OR REPLACE VIEW `public`.`pPR_Program` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `PR`.`PR_ID`,
+    `NAM`.`PR_NAM_ID`,
+    `NAM`.`PR_NAM_PositedAt`,
+    `NAM`.`PR_NAM_Reliability`,
+    `NAM`.`PR_NAM_Program_Name`,
+    `LEN`.`PR_LEN_ID`,
+    `LEN`.`PR_LEN_ChangedAt`,
+    `LEN`.`PR_LEN_PositedAt`,
+    `LEN`.`PR_LEN_Reliability`,
+    `LEN`.`PR_LEN_Program_Length`
+FROM
+    `public`.`PR_Program` `PR`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`PR_ID`,
+        max_by(p.`PR_NAM_ID`, a.`PR_NAM_PositedAt`) AS `PR_NAM_ID`,
+        max(a.`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+        max_by(a.`PR_NAM_Reliability`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Reliability`,
+        max_by(p.`PR_NAM_Program_Name`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Program_Name`
+    FROM
+        `public`.`PR_NAM_Program_Name_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `PR_NAM_ID`,
+            max(`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+            max_by(`PR_NAM_Reliability`, `PR_NAM_PositedAt`) AS `PR_NAM_Reliability`
+        FROM
+            `public`.`PR_NAM_Program_Name_Annex`
+        GROUP BY
+            `PR_NAM_ID`
+    ) a
+    ON
+        a.`PR_NAM_ID` = p.`PR_NAM_ID`
+    WHERE
+        a.`PR_NAM_Reliability` = 1
+    GROUP BY
+        p.`PR_ID`
+) `NAM`
+ON
+    `NAM`.`PR_ID` = `PR`.`PR_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`PR_ID`,
+        max_by(v.`PR_LEN_ID`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_ID`,
+        max(v.`PR_LEN_ChangedAt`) AS `PR_LEN_ChangedAt`,
+        max_by(v.`PR_LEN_PositedAt`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_PositedAt`,
+        max_by(v.`PR_LEN_Reliability`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Reliability`,
+        max_by(v.`PR_LEN_Program_Length`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Program_Length`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`,
+            max_by(p.`PR_LEN_ID`, a.`PR_LEN_PositedAt`) AS `PR_LEN_ID`,
+            max(a.`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+            max_by(a.`PR_LEN_Reliability`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Reliability`,
+            max_by(p.`PR_LEN_Program_Length`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Program_Length`
+        FROM
+            `public`.`PR_LEN_Program_Length_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `PR_LEN_ID`,
+                max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+                max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`
+            FROM
+                `public`.`PR_LEN_Program_Length_Annex`
+            GROUP BY
+                `PR_LEN_ID`
+        ) a
+        ON
+            a.`PR_LEN_ID` = p.`PR_LEN_ID`
+        WHERE
+            a.`PR_LEN_Reliability` = 1
+        AND
+            p.`PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
+        GROUP BY
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`
+    ) v
+    GROUP BY
+        v.`PR_ID`
+) `LEN`
+ON
+    `LEN`.`PR_ID` = `PR`.`PR_ID`
+;
+CREATE OR REPLACE VIEW `public`.`nPR_Program` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `PR`.`PR_ID`,
+    `NAM`.`PR_NAM_ID`,
+    `NAM`.`PR_NAM_PositedAt`,
+    `NAM`.`PR_NAM_Reliability`,
+    `NAM`.`PR_NAM_Program_Name`,
+    `LEN`.`PR_LEN_ID`,
+    `LEN`.`PR_LEN_ChangedAt`,
+    `LEN`.`PR_LEN_PositedAt`,
+    `LEN`.`PR_LEN_Reliability`,
+    `LEN`.`PR_LEN_Program_Length`
+FROM
+    `public`.`PR_Program` `PR`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`PR_ID`,
+        max_by(p.`PR_NAM_ID`, a.`PR_NAM_PositedAt`) AS `PR_NAM_ID`,
+        max(a.`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+        max_by(a.`PR_NAM_Reliability`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Reliability`,
+        max_by(p.`PR_NAM_Program_Name`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Program_Name`
+    FROM
+        `public`.`PR_NAM_Program_Name_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `PR_NAM_ID`,
+            max(`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+            max_by(`PR_NAM_Reliability`, `PR_NAM_PositedAt`) AS `PR_NAM_Reliability`
+        FROM
+            `public`.`PR_NAM_Program_Name_Annex`
+        GROUP BY
+            `PR_NAM_ID`
+    ) a
+    ON
+        a.`PR_NAM_ID` = p.`PR_NAM_ID`
+    WHERE
+        a.`PR_NAM_Reliability` = 1
+    GROUP BY
+        p.`PR_ID`
+) `NAM`
+ON
+    `NAM`.`PR_ID` = `PR`.`PR_ID`
+LEFT JOIN (
+    -- the posit for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        v.`PR_ID`,
+        max_by(v.`PR_LEN_ID`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_ID`,
+        max(v.`PR_LEN_ChangedAt`) AS `PR_LEN_ChangedAt`,
+        max_by(v.`PR_LEN_PositedAt`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_PositedAt`,
+        max_by(v.`PR_LEN_Reliability`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Reliability`,
+        max_by(v.`PR_LEN_Program_Length`, v.`PR_LEN_ChangedAt`) AS `PR_LEN_Program_Length`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`,
+            max_by(p.`PR_LEN_ID`, a.`PR_LEN_PositedAt`) AS `PR_LEN_ID`,
+            max(a.`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+            max_by(a.`PR_LEN_Reliability`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Reliability`,
+            max_by(p.`PR_LEN_Program_Length`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Program_Length`
+        FROM
+            `public`.`PR_LEN_Program_Length_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `PR_LEN_ID`,
+                max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+                max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`
+            FROM
+                `public`.`PR_LEN_Program_Length_Annex`
+            GROUP BY
+                `PR_LEN_ID`
+        ) a
+        ON
+            a.`PR_LEN_ID` = p.`PR_LEN_ID`
+        WHERE
+            a.`PR_LEN_Reliability` = 1
+        AND
+            p.`PR_LEN_ChangedAt` <= CAST(utc_timestamp() AS date)
+        GROUP BY
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`
+    ) v
+    GROUP BY
+        v.`PR_ID`
+) `LEN`
+ON
+    `LEN`.`PR_ID` = `PR`.`PR_ID`
+;
+-- the difference perspective: each change in the interval, with what is known now to be in effect then, every posit
+-- joined with the changing time until which it holds, when the next one does
+CREATE OR REPLACE VIEW `public`.`dPR_Program` AS
+SELECT
+    timepoints.`inspectedTimepoint`,
+    timepoints.`mnemonic`,
+    `PR`.`PR_ID`,
+    `NAM`.`PR_NAM_ID`,
+    `NAM`.`PR_NAM_PositedAt`,
+    `NAM`.`PR_NAM_Reliability`,
+    `NAM`.`PR_NAM_Program_Name`,
+    `LEN`.`PR_LEN_ID`,
+    `LEN`.`PR_LEN_ChangedAt`,
+    `LEN`.`PR_LEN_PositedAt`,
+    `LEN`.`PR_LEN_Reliability`,
+    `LEN`.`PR_LEN_Program_Length`
+FROM (
+    SELECT DISTINCT
+        h.`PR_ID` AS `PR_ID`,
+        CAST(h.`PR_LEN_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'LEN' AS `mnemonic`
+    FROM
+        `public`.`PR_LEN_Program_Length_Posit` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%LEN%')
+    AND
+        h.`PR_LEN_ChangedAt` BETWEEN CAST(@intervalStart AS date) AND CAST(@intervalEnd AS date)
+) timepoints
+JOIN
+    `public`.`PR_Program` `PR`
+ON
+    `PR`.`PR_ID` = timepoints.`PR_ID`
+LEFT JOIN (
+    -- the posit asserted for each anchor, the one posited last
+    SELECT
+        p.`PR_ID`,
+        max_by(p.`PR_NAM_ID`, a.`PR_NAM_PositedAt`) AS `PR_NAM_ID`,
+        max(a.`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+        max_by(a.`PR_NAM_Reliability`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Reliability`,
+        max_by(p.`PR_NAM_Program_Name`, a.`PR_NAM_PositedAt`) AS `PR_NAM_Program_Name`
+    FROM
+        `public`.`PR_NAM_Program_Name_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `PR_NAM_ID`,
+            max(`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+            max_by(`PR_NAM_Reliability`, `PR_NAM_PositedAt`) AS `PR_NAM_Reliability`
+        FROM
+            `public`.`PR_NAM_Program_Name_Annex`
+        GROUP BY
+            `PR_NAM_ID`
+    ) a
+    ON
+        a.`PR_NAM_ID` = p.`PR_NAM_ID`
+    WHERE
+        a.`PR_NAM_Reliability` = 1
+    GROUP BY
+        p.`PR_ID`
+) `NAM`
+ON
+    `NAM`.`PR_ID` = `PR`.`PR_ID`
+LEFT JOIN (
+    SELECT
+        v.*,
+        lead(v.`PR_LEN_ChangedAt`) OVER (
+            PARTITION BY v.`PR_ID`
+            ORDER BY v.`PR_LEN_ChangedAt`
+        ) AS `until`
+    FROM (
+        -- of the posits that are asserted, the one posited last at each changing time
+        SELECT
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`,
+            max_by(p.`PR_LEN_ID`, a.`PR_LEN_PositedAt`) AS `PR_LEN_ID`,
+            max(a.`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+            max_by(a.`PR_LEN_Reliability`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Reliability`,
+            max_by(p.`PR_LEN_Program_Length`, a.`PR_LEN_PositedAt`) AS `PR_LEN_Program_Length`
+        FROM
+            `public`.`PR_LEN_Program_Length_Posit` p
+        JOIN (
+            -- the latest annex row of each posit
+            SELECT
+                `PR_LEN_ID`,
+                max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+                max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`
+            FROM
+                `public`.`PR_LEN_Program_Length_Annex`
+            GROUP BY
+                `PR_LEN_ID`
+        ) a
+        ON
+            a.`PR_LEN_ID` = p.`PR_LEN_ID`
+        WHERE
+            a.`PR_LEN_Reliability` = 1
+        GROUP BY
+            p.`PR_ID`,
+            p.`PR_LEN_ChangedAt`
+    ) v
+) `LEN`
+ON
+    `LEN`.`PR_ID` = `PR`.`PR_ID`
+AND
+    `LEN`.`PR_LEN_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS date)
+AND (
+    `LEN`.`until` IS NULL
+OR
+    `LEN`.`until` > CAST(timepoints.`inspectedTimepoint` AS date)
+)
+;
+-- NEXUS TEMPORAL PERSPECTIVES ----------------------------------------------------------------------------------------
+--
+-- Bitemporal nexus perspectives: time traveling (t), latest (l), point-in-time (p), now (n) and difference (d), all
+-- views. They are made as the anchor perspectives are, and read the same variables: @changingTimepoint and
+-- @positingTimepoint, and @intervalStart, @intervalEnd and @selection. The posit of an attribute is found with GROUP BYs
+-- and max_by() and not with a window, so that a query that does not use the attribute does not read it.
+--
+CREATE OR REPLACE VIEW `public`.`tEV_Event` AS
+SELECT
+    `EV`.`EV_ID`,
+    `EV`.`ST_ID_wasHeldAt`,
+    `EV`.`PR_ID_wasPlayed`,
+    `kETY_of`.`ETY_EventType` AS `ETY_EventType`,
+    `EV`.`ETY_ID_of`,
+    `DAT`.`EV_DAT_ID`,
+    `DAT`.`EV_DAT_PositedAt`,
+    `DAT`.`EV_DAT_Reliability`,
+    `DAT`.`EV_DAT_Event_Date`,
+    `AUD`.`EV_AUD_ID`,
+    `AUD`.`EV_AUD_PositedAt`,
+    `AUD`.`EV_AUD_Reliability`,
+    `AUD`.`EV_AUD_Event_Audience`,
+    `REV`.`EV_REV_ID`,
+    `REV`.`EV_REV_PositedAt`,
+    `REV`.`EV_REV_Reliability`,
+    `REV`.`EV_REV_Event_Revenue`
+FROM
+    `public`.`EV_Event` `EV`
+LEFT JOIN
+    `public`.`ETY_EventType` `kETY_of`
+ON
+    `kETY_of`.`ETY_ID` = `EV`.`ETY_ID_of`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_DAT_ID`, a.`EV_DAT_PositedAt`) AS `EV_DAT_ID`,
+        max(a.`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+        max_by(a.`EV_DAT_Reliability`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Reliability`,
+        max_by(p.`EV_DAT_Event_Date`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Event_Date`
+    FROM
+        `public`.`EV_DAT_Event_Date_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_DAT_ID`,
+            max(`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+            max_by(`EV_DAT_Reliability`, `EV_DAT_PositedAt`) AS `EV_DAT_Reliability`
+        FROM
+            `public`.`EV_DAT_Event_Date_Annex`
+        WHERE
+            `EV_DAT_PositedAt` <= CAST(@positingTimepoint AS datetime)
+        GROUP BY
+            `EV_DAT_ID`
+    ) a
+    ON
+        a.`EV_DAT_ID` = p.`EV_DAT_ID`
+    WHERE
+        a.`EV_DAT_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `DAT`
+ON
+    `DAT`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_AUD_ID`, a.`EV_AUD_PositedAt`) AS `EV_AUD_ID`,
+        max(a.`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+        max_by(a.`EV_AUD_Reliability`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Reliability`,
+        max_by(p.`EV_AUD_Event_Audience`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Event_Audience`
+    FROM
+        `public`.`EV_AUD_Event_Audience_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_AUD_ID`,
+            max(`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+            max_by(`EV_AUD_Reliability`, `EV_AUD_PositedAt`) AS `EV_AUD_Reliability`
+        FROM
+            `public`.`EV_AUD_Event_Audience_Annex`
+        WHERE
+            `EV_AUD_PositedAt` <= CAST(@positingTimepoint AS datetime)
+        GROUP BY
+            `EV_AUD_ID`
+    ) a
+    ON
+        a.`EV_AUD_ID` = p.`EV_AUD_ID`
+    WHERE
+        a.`EV_AUD_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `AUD`
+ON
+    `AUD`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_REV_ID`, a.`EV_REV_PositedAt`) AS `EV_REV_ID`,
+        max(a.`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+        max_by(a.`EV_REV_Reliability`, a.`EV_REV_PositedAt`) AS `EV_REV_Reliability`,
+        max_by(p.`EV_REV_Event_Revenue`, a.`EV_REV_PositedAt`) AS `EV_REV_Event_Revenue`
+    FROM
+        `public`.`EV_REV_Event_Revenue_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_REV_ID`,
+            max(`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+            max_by(`EV_REV_Reliability`, `EV_REV_PositedAt`) AS `EV_REV_Reliability`
+        FROM
+            `public`.`EV_REV_Event_Revenue_Annex`
+        WHERE
+            `EV_REV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+        GROUP BY
+            `EV_REV_ID`
+    ) a
+    ON
+        a.`EV_REV_ID` = p.`EV_REV_ID`
+    WHERE
+        a.`EV_REV_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `REV`
+ON
+    `REV`.`EV_ID` = `EV`.`EV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`lEV_Event` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `EV`.`EV_ID`,
+    `EV`.`ST_ID_wasHeldAt`,
+    `EV`.`PR_ID_wasPlayed`,
+    `kETY_of`.`ETY_EventType` AS `ETY_EventType`,
+    `EV`.`ETY_ID_of`,
+    `DAT`.`EV_DAT_ID`,
+    `DAT`.`EV_DAT_PositedAt`,
+    `DAT`.`EV_DAT_Reliability`,
+    `DAT`.`EV_DAT_Event_Date`,
+    `AUD`.`EV_AUD_ID`,
+    `AUD`.`EV_AUD_PositedAt`,
+    `AUD`.`EV_AUD_Reliability`,
+    `AUD`.`EV_AUD_Event_Audience`,
+    `REV`.`EV_REV_ID`,
+    `REV`.`EV_REV_PositedAt`,
+    `REV`.`EV_REV_Reliability`,
+    `REV`.`EV_REV_Event_Revenue`
+FROM
+    `public`.`EV_Event` `EV`
+LEFT JOIN
+    `public`.`ETY_EventType` `kETY_of`
+ON
+    `kETY_of`.`ETY_ID` = `EV`.`ETY_ID_of`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_DAT_ID`, a.`EV_DAT_PositedAt`) AS `EV_DAT_ID`,
+        max(a.`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+        max_by(a.`EV_DAT_Reliability`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Reliability`,
+        max_by(p.`EV_DAT_Event_Date`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Event_Date`
+    FROM
+        `public`.`EV_DAT_Event_Date_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_DAT_ID`,
+            max(`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+            max_by(`EV_DAT_Reliability`, `EV_DAT_PositedAt`) AS `EV_DAT_Reliability`
+        FROM
+            `public`.`EV_DAT_Event_Date_Annex`
+        GROUP BY
+            `EV_DAT_ID`
+    ) a
+    ON
+        a.`EV_DAT_ID` = p.`EV_DAT_ID`
+    WHERE
+        a.`EV_DAT_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `DAT`
+ON
+    `DAT`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_AUD_ID`, a.`EV_AUD_PositedAt`) AS `EV_AUD_ID`,
+        max(a.`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+        max_by(a.`EV_AUD_Reliability`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Reliability`,
+        max_by(p.`EV_AUD_Event_Audience`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Event_Audience`
+    FROM
+        `public`.`EV_AUD_Event_Audience_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_AUD_ID`,
+            max(`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+            max_by(`EV_AUD_Reliability`, `EV_AUD_PositedAt`) AS `EV_AUD_Reliability`
+        FROM
+            `public`.`EV_AUD_Event_Audience_Annex`
+        GROUP BY
+            `EV_AUD_ID`
+    ) a
+    ON
+        a.`EV_AUD_ID` = p.`EV_AUD_ID`
+    WHERE
+        a.`EV_AUD_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `AUD`
+ON
+    `AUD`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_REV_ID`, a.`EV_REV_PositedAt`) AS `EV_REV_ID`,
+        max(a.`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+        max_by(a.`EV_REV_Reliability`, a.`EV_REV_PositedAt`) AS `EV_REV_Reliability`,
+        max_by(p.`EV_REV_Event_Revenue`, a.`EV_REV_PositedAt`) AS `EV_REV_Event_Revenue`
+    FROM
+        `public`.`EV_REV_Event_Revenue_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_REV_ID`,
+            max(`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+            max_by(`EV_REV_Reliability`, `EV_REV_PositedAt`) AS `EV_REV_Reliability`
+        FROM
+            `public`.`EV_REV_Event_Revenue_Annex`
+        GROUP BY
+            `EV_REV_ID`
+    ) a
+    ON
+        a.`EV_REV_ID` = p.`EV_REV_ID`
+    WHERE
+        a.`EV_REV_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `REV`
+ON
+    `REV`.`EV_ID` = `EV`.`EV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`pEV_Event` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `EV`.`EV_ID`,
+    `EV`.`ST_ID_wasHeldAt`,
+    `EV`.`PR_ID_wasPlayed`,
+    `kETY_of`.`ETY_EventType` AS `ETY_EventType`,
+    `EV`.`ETY_ID_of`,
+    `DAT`.`EV_DAT_ID`,
+    `DAT`.`EV_DAT_PositedAt`,
+    `DAT`.`EV_DAT_Reliability`,
+    `DAT`.`EV_DAT_Event_Date`,
+    `AUD`.`EV_AUD_ID`,
+    `AUD`.`EV_AUD_PositedAt`,
+    `AUD`.`EV_AUD_Reliability`,
+    `AUD`.`EV_AUD_Event_Audience`,
+    `REV`.`EV_REV_ID`,
+    `REV`.`EV_REV_PositedAt`,
+    `REV`.`EV_REV_Reliability`,
+    `REV`.`EV_REV_Event_Revenue`
+FROM
+    `public`.`EV_Event` `EV`
+LEFT JOIN
+    `public`.`ETY_EventType` `kETY_of`
+ON
+    `kETY_of`.`ETY_ID` = `EV`.`ETY_ID_of`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_DAT_ID`, a.`EV_DAT_PositedAt`) AS `EV_DAT_ID`,
+        max(a.`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+        max_by(a.`EV_DAT_Reliability`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Reliability`,
+        max_by(p.`EV_DAT_Event_Date`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Event_Date`
+    FROM
+        `public`.`EV_DAT_Event_Date_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_DAT_ID`,
+            max(`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+            max_by(`EV_DAT_Reliability`, `EV_DAT_PositedAt`) AS `EV_DAT_Reliability`
+        FROM
+            `public`.`EV_DAT_Event_Date_Annex`
+        GROUP BY
+            `EV_DAT_ID`
+    ) a
+    ON
+        a.`EV_DAT_ID` = p.`EV_DAT_ID`
+    WHERE
+        a.`EV_DAT_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `DAT`
+ON
+    `DAT`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_AUD_ID`, a.`EV_AUD_PositedAt`) AS `EV_AUD_ID`,
+        max(a.`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+        max_by(a.`EV_AUD_Reliability`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Reliability`,
+        max_by(p.`EV_AUD_Event_Audience`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Event_Audience`
+    FROM
+        `public`.`EV_AUD_Event_Audience_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_AUD_ID`,
+            max(`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+            max_by(`EV_AUD_Reliability`, `EV_AUD_PositedAt`) AS `EV_AUD_Reliability`
+        FROM
+            `public`.`EV_AUD_Event_Audience_Annex`
+        GROUP BY
+            `EV_AUD_ID`
+    ) a
+    ON
+        a.`EV_AUD_ID` = p.`EV_AUD_ID`
+    WHERE
+        a.`EV_AUD_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `AUD`
+ON
+    `AUD`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_REV_ID`, a.`EV_REV_PositedAt`) AS `EV_REV_ID`,
+        max(a.`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+        max_by(a.`EV_REV_Reliability`, a.`EV_REV_PositedAt`) AS `EV_REV_Reliability`,
+        max_by(p.`EV_REV_Event_Revenue`, a.`EV_REV_PositedAt`) AS `EV_REV_Event_Revenue`
+    FROM
+        `public`.`EV_REV_Event_Revenue_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_REV_ID`,
+            max(`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+            max_by(`EV_REV_Reliability`, `EV_REV_PositedAt`) AS `EV_REV_Reliability`
+        FROM
+            `public`.`EV_REV_Event_Revenue_Annex`
+        GROUP BY
+            `EV_REV_ID`
+    ) a
+    ON
+        a.`EV_REV_ID` = p.`EV_REV_ID`
+    WHERE
+        a.`EV_REV_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `REV`
+ON
+    `REV`.`EV_ID` = `EV`.`EV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`nEV_Event` AS
+SELECT
+    CAST(NULL AS decimal(5,2)) AS `Reliability`,
+    `EV`.`EV_ID`,
+    `EV`.`ST_ID_wasHeldAt`,
+    `EV`.`PR_ID_wasPlayed`,
+    `kETY_of`.`ETY_EventType` AS `ETY_EventType`,
+    `EV`.`ETY_ID_of`,
+    `DAT`.`EV_DAT_ID`,
+    `DAT`.`EV_DAT_PositedAt`,
+    `DAT`.`EV_DAT_Reliability`,
+    `DAT`.`EV_DAT_Event_Date`,
+    `AUD`.`EV_AUD_ID`,
+    `AUD`.`EV_AUD_PositedAt`,
+    `AUD`.`EV_AUD_Reliability`,
+    `AUD`.`EV_AUD_Event_Audience`,
+    `REV`.`EV_REV_ID`,
+    `REV`.`EV_REV_PositedAt`,
+    `REV`.`EV_REV_Reliability`,
+    `REV`.`EV_REV_Event_Revenue`
+FROM
+    `public`.`EV_Event` `EV`
+LEFT JOIN
+    `public`.`ETY_EventType` `kETY_of`
+ON
+    `kETY_of`.`ETY_ID` = `EV`.`ETY_ID_of`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_DAT_ID`, a.`EV_DAT_PositedAt`) AS `EV_DAT_ID`,
+        max(a.`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+        max_by(a.`EV_DAT_Reliability`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Reliability`,
+        max_by(p.`EV_DAT_Event_Date`, a.`EV_DAT_PositedAt`) AS `EV_DAT_Event_Date`
+    FROM
+        `public`.`EV_DAT_Event_Date_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_DAT_ID`,
+            max(`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+            max_by(`EV_DAT_Reliability`, `EV_DAT_PositedAt`) AS `EV_DAT_Reliability`
+        FROM
+            `public`.`EV_DAT_Event_Date_Annex`
+        GROUP BY
+            `EV_DAT_ID`
+    ) a
+    ON
+        a.`EV_DAT_ID` = p.`EV_DAT_ID`
+    WHERE
+        a.`EV_DAT_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `DAT`
+ON
+    `DAT`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_AUD_ID`, a.`EV_AUD_PositedAt`) AS `EV_AUD_ID`,
+        max(a.`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+        max_by(a.`EV_AUD_Reliability`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Reliability`,
+        max_by(p.`EV_AUD_Event_Audience`, a.`EV_AUD_PositedAt`) AS `EV_AUD_Event_Audience`
+    FROM
+        `public`.`EV_AUD_Event_Audience_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_AUD_ID`,
+            max(`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+            max_by(`EV_AUD_Reliability`, `EV_AUD_PositedAt`) AS `EV_AUD_Reliability`
+        FROM
+            `public`.`EV_AUD_Event_Audience_Annex`
+        GROUP BY
+            `EV_AUD_ID`
+    ) a
+    ON
+        a.`EV_AUD_ID` = p.`EV_AUD_ID`
+    WHERE
+        a.`EV_AUD_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `AUD`
+ON
+    `AUD`.`EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the posit for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        p.`EV_ID`,
+        max_by(p.`EV_REV_ID`, a.`EV_REV_PositedAt`) AS `EV_REV_ID`,
+        max(a.`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+        max_by(a.`EV_REV_Reliability`, a.`EV_REV_PositedAt`) AS `EV_REV_Reliability`,
+        max_by(p.`EV_REV_Event_Revenue`, a.`EV_REV_PositedAt`) AS `EV_REV_Event_Revenue`
+    FROM
+        `public`.`EV_REV_Event_Revenue_Posit` p
+    JOIN (
+        -- the latest annex row of each posit
+        SELECT
+            `EV_REV_ID`,
+            max(`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+            max_by(`EV_REV_Reliability`, `EV_REV_PositedAt`) AS `EV_REV_Reliability`
+        FROM
+            `public`.`EV_REV_Event_Revenue_Annex`
+        GROUP BY
+            `EV_REV_ID`
+    ) a
+    ON
+        a.`EV_REV_ID` = p.`EV_REV_ID`
+    WHERE
+        a.`EV_REV_Reliability` = 1
+    GROUP BY
+        p.`EV_ID`
+) `REV`
+ON
+    `REV`.`EV_ID` = `EV`.`EV_ID`
+;
+-- TIES ---------------------------------------------------------------------------------------------------------------
+--
+-- Ties are used to represent relationships between entities.
+-- They come in four flavors: static, historized, knotted static, and knotted historized.
+-- Ties have cardinality, constraining how members may participate in the relationship.
+-- Every entity that is a member in a tie has a specified role in the relationship.
+-- Ties must have at least two anchor roles and zero or more knot roles.
+--
+-- In a bitemporal model a tie is two tables, as an attribute is. The posit table holds the roles, and the changing time if
+-- the tie is historized, under an identity of the posit's own, given by the load; the annex table holds when that was
+-- said and how reliable it is (1 for asserted, 0 for retracted). The posit table is hashed on the first role of the tie's
+-- key that is an anchor or a nexus, in that one's colocation group, as the tie of uni is, and its primary key is that
+-- role and the posit's identity: a Primary Key table is distributed by key columns, which come first. The annex is hashed
+-- on the posit's identity, in no group. Keys and references are declared, not enforced: the integrity checks find what
+-- breaks them.
+--
+-- Knotted historized tie posit table ---------------------------------------------------------------------------------
+-- AC_partner_AC_with_ONG_currently_Posit table (having 3 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_partner_AC_with_ONG_currently_Posit` (
+    `AC_ID_partner` int NOT NULL COMMENT 'One of the actors in the partnership.',
+    `AC_partner_AC_with_ONG_currently_ID` int NOT NULL,
+    `AC_ID_with` int NOT NULL COMMENT 'The other actor in the partnership.',
+    `ONG_ID_currently` smallint NOT NULL COMMENT 'Whether the partnership is still ongoing (Yes) or has ended (No).',
+    `AC_partner_AC_with_ONG_currently_ChangedAt` datetime NOT NULL
+)
+PRIMARY KEY (`AC_ID_partner`, `AC_partner_AC_with_ONG_currently_ID`)
+COMMENT 'Marriage or domestic partnership between two actors. This is a one-to-one relationship, since an actor can have at most one partner at any point in time. History is never deleted, so the end of a partnership is recorded by changing its ongoing status to No.'
+DISTRIBUTED BY HASH(`AC_ID_partner`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor",
+    "unique_constraints" = "AC_partner_AC_with_ONG_currently_ID",
+    "foreign_key_constraints" = "(AC_ID_partner) REFERENCES public.AC_Actor(AC_ID);(AC_ID_with) REFERENCES public.AC_Actor(AC_ID);(ONG_ID_currently) REFERENCES public.ONG_Ongoing(ONG_ID)"
+);
+-- Tie annex table ----------------------------------------------------------------------------------------------------
+-- AC_partner_AC_with_ONG_currently_Annex table (of AC_partner_AC_with_ONG_currently_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_partner_AC_with_ONG_currently_Annex` (
+    `AC_partner_AC_with_ONG_currently_ID` int NOT NULL,
+    `AC_partner_AC_with_ONG_currently_PositedAt` datetime NOT NULL,
+    `AC_partner_AC_with_ONG_currently_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`AC_partner_AC_with_ONG_currently_ID`, `AC_partner_AC_with_ONG_currently_PositedAt`)
+DISTRIBUTED BY HASH(`AC_partner_AC_with_ONG_currently_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(AC_partner_AC_with_ONG_currently_ID) REFERENCES public.AC_partner_AC_with_ONG_currently_Posit(AC_partner_AC_with_ONG_currently_ID)"
+);
+-- Static tie posit table ---------------------------------------------------------------------------------------------
+-- AC_subset_PN_of_Posit table (having 2 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_subset_PN_of_Posit` (
+    `AC_ID_subset` int NOT NULL COMMENT 'The actor.',
+    `AC_subset_PN_of_ID` int NOT NULL,
+    `PN_ID_of` int NOT NULL COMMENT 'The person who is the actor.'
+)
+PRIMARY KEY (`AC_ID_subset`, `AC_subset_PN_of_ID`)
+COMMENT 'Connects an actor to the person that the actor is. Every actor is a person, but not every person is an actor.'
+DISTRIBUTED BY HASH(`AC_ID_subset`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor",
+    "unique_constraints" = "AC_subset_PN_of_ID",
+    "foreign_key_constraints" = "(AC_ID_subset) REFERENCES public.AC_Actor(AC_ID);(PN_ID_of) REFERENCES public.PN_Person(PN_ID)"
+);
+-- Tie annex table ----------------------------------------------------------------------------------------------------
+-- AC_subset_PN_of_Annex table (of AC_subset_PN_of_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_subset_PN_of_Annex` (
+    `AC_subset_PN_of_ID` int NOT NULL,
+    `AC_subset_PN_of_PositedAt` datetime NOT NULL,
+    `AC_subset_PN_of_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`AC_subset_PN_of_ID`, `AC_subset_PN_of_PositedAt`)
+DISTRIBUTED BY HASH(`AC_subset_PN_of_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(AC_subset_PN_of_ID) REFERENCES public.AC_subset_PN_of_Posit(AC_subset_PN_of_ID)"
+);
+-- Static tie posit table ---------------------------------------------------------------------------------------------
+-- EV_in_AC_wasCast_Posit table (having 2 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_in_AC_wasCast_Posit` (
+    `EV_ID_in` int NOT NULL COMMENT 'The event the actor was cast in.',
+    `EV_in_AC_wasCast_ID` int NOT NULL,
+    `AC_ID_wasCast` int NOT NULL COMMENT 'An actor cast in the event.'
+)
+PRIMARY KEY (`EV_ID_in`, `EV_in_AC_wasCast_ID`)
+COMMENT 'The actors that were cast in an event, meaning those who performed at that performance.'
+DISTRIBUTED BY HASH(`EV_ID_in`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "EV_Event",
+    "unique_constraints" = "EV_in_AC_wasCast_ID",
+    "foreign_key_constraints" = "(EV_ID_in) REFERENCES public.EV_Event(EV_ID);(AC_ID_wasCast) REFERENCES public.AC_Actor(AC_ID)"
+);
+-- Tie annex table ----------------------------------------------------------------------------------------------------
+-- EV_in_AC_wasCast_Annex table (of EV_in_AC_wasCast_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`EV_in_AC_wasCast_Annex` (
+    `EV_in_AC_wasCast_ID` int NOT NULL,
+    `EV_in_AC_wasCast_PositedAt` datetime NOT NULL,
+    `EV_in_AC_wasCast_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`EV_in_AC_wasCast_ID`, `EV_in_AC_wasCast_PositedAt`)
+DISTRIBUTED BY HASH(`EV_in_AC_wasCast_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(EV_in_AC_wasCast_ID) REFERENCES public.EV_in_AC_wasCast_Posit(EV_in_AC_wasCast_ID)"
+);
+-- Knotted historized tie posit table ---------------------------------------------------------------------------------
+-- AC_part_PR_in_RAT_got_Posit table (having 3 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_part_PR_in_RAT_got_Posit` (
+    `AC_ID_part` int NOT NULL COMMENT 'The actor having a part in the program.',
+    `AC_part_PR_in_RAT_got_ID` int NOT NULL,
+    `PR_ID_in` int NOT NULL COMMENT 'The program the actor has a part in.',
+    `RAT_ID_got` smallint NOT NULL COMMENT 'The rating the actor got for the part.',
+    `AC_part_PR_in_RAT_got_ChangedAt` datetime NOT NULL
+)
+PRIMARY KEY (`AC_ID_part`, `AC_part_PR_in_RAT_got_ID`)
+COMMENT 'Actors having a part in a program, along with a rating of how well they perform the part. Historized, since the rating may change over time.'
+DISTRIBUTED BY HASH(`AC_ID_part`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor",
+    "unique_constraints" = "AC_part_PR_in_RAT_got_ID",
+    "foreign_key_constraints" = "(AC_ID_part) REFERENCES public.AC_Actor(AC_ID);(PR_ID_in) REFERENCES public.PR_Program(PR_ID);(RAT_ID_got) REFERENCES public.RAT_Rating(RAT_ID)"
+);
+-- Tie annex table ----------------------------------------------------------------------------------------------------
+-- AC_part_PR_in_RAT_got_Annex table (of AC_part_PR_in_RAT_got_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_part_PR_in_RAT_got_Annex` (
+    `AC_part_PR_in_RAT_got_ID` int NOT NULL,
+    `AC_part_PR_in_RAT_got_PositedAt` datetime NOT NULL,
+    `AC_part_PR_in_RAT_got_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`AC_part_PR_in_RAT_got_ID`, `AC_part_PR_in_RAT_got_PositedAt`)
+DISTRIBUTED BY HASH(`AC_part_PR_in_RAT_got_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(AC_part_PR_in_RAT_got_ID) REFERENCES public.AC_part_PR_in_RAT_got_Posit(AC_part_PR_in_RAT_got_ID)"
+);
+-- Historized tie posit table -----------------------------------------------------------------------------------------
+-- ST_at_PR_isPlaying_Posit table (having 2 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_at_PR_isPlaying_Posit` (
+    `ST_ID_at` int NOT NULL COMMENT 'The stage where the program is playing.',
+    `ST_at_PR_isPlaying_ID` int NOT NULL,
+    `PR_ID_isPlaying` int NOT NULL COMMENT 'The program playing at the stage.',
+    `ST_at_PR_isPlaying_ChangedAt` datetime NOT NULL
+)
+PRIMARY KEY (`ST_ID_at`, `ST_at_PR_isPlaying_ID`)
+COMMENT 'Programs that are currently playing at stages, meaning which stage is running which program. Historized over time.'
+DISTRIBUTED BY HASH(`ST_ID_at`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "ST_Stage",
+    "unique_constraints" = "ST_at_PR_isPlaying_ID",
+    "foreign_key_constraints" = "(ST_ID_at) REFERENCES public.ST_Stage(ST_ID);(PR_ID_isPlaying) REFERENCES public.PR_Program(PR_ID)"
+);
+-- Tie annex table ----------------------------------------------------------------------------------------------------
+-- ST_at_PR_isPlaying_Annex table (of ST_at_PR_isPlaying_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`ST_at_PR_isPlaying_Annex` (
+    `ST_at_PR_isPlaying_ID` int NOT NULL,
+    `ST_at_PR_isPlaying_PositedAt` datetime NOT NULL,
+    `ST_at_PR_isPlaying_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`ST_at_PR_isPlaying_ID`, `ST_at_PR_isPlaying_PositedAt`)
+DISTRIBUTED BY HASH(`ST_at_PR_isPlaying_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(ST_at_PR_isPlaying_ID) REFERENCES public.ST_at_PR_isPlaying_Posit(ST_at_PR_isPlaying_ID)"
+);
+-- Knotted static tie posit table -------------------------------------------------------------------------------------
+-- AC_parent_AC_child_PAT_having_Posit table (having 3 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_parent_AC_child_PAT_having_Posit` (
+    `AC_ID_parent` int NOT NULL COMMENT 'The actor who is the parent.',
+    `AC_parent_AC_child_PAT_having_ID` int NOT NULL,
+    `AC_ID_child` int NOT NULL COMMENT 'The actor who is the child.',
+    `PAT_ID_having` smallint NOT NULL COMMENT 'The type of parental relationship.'
+)
+PRIMARY KEY (`AC_ID_parent`, `AC_parent_AC_child_PAT_having_ID`)
+COMMENT 'Parent-child relationships between actors, along with the type of parental relationship.'
+DISTRIBUTED BY HASH(`AC_ID_parent`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "AC_Actor",
+    "unique_constraints" = "AC_parent_AC_child_PAT_having_ID",
+    "foreign_key_constraints" = "(AC_ID_parent) REFERENCES public.AC_Actor(AC_ID);(AC_ID_child) REFERENCES public.AC_Actor(AC_ID);(PAT_ID_having) REFERENCES public.PAT_ParentalType(PAT_ID)"
+);
+-- Tie annex table ----------------------------------------------------------------------------------------------------
+-- AC_parent_AC_child_PAT_having_Annex table (of AC_parent_AC_child_PAT_having_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`AC_parent_AC_child_PAT_having_Annex` (
+    `AC_parent_AC_child_PAT_having_ID` int NOT NULL,
+    `AC_parent_AC_child_PAT_having_PositedAt` datetime NOT NULL,
+    `AC_parent_AC_child_PAT_having_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`AC_parent_AC_child_PAT_having_ID`, `AC_parent_AC_child_PAT_having_PositedAt`)
+DISTRIBUTED BY HASH(`AC_parent_AC_child_PAT_having_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(AC_parent_AC_child_PAT_having_ID) REFERENCES public.AC_parent_AC_child_PAT_having_Posit(AC_parent_AC_child_PAT_having_ID)"
+);
+-- Static tie posit table ---------------------------------------------------------------------------------------------
+-- PR_content_ST_location_EV_of_Posit table (having 3 roles)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PR_content_ST_location_EV_of_Posit` (
+    `EV_ID_of` int NOT NULL COMMENT 'The event.',
+    `PR_content_ST_location_EV_of_ID` int NOT NULL,
+    `PR_ID_content` int NOT NULL COMMENT 'The program that made up the content of the event.',
+    `ST_ID_location` int NOT NULL COMMENT 'The stage where the event was located.'
+)
+PRIMARY KEY (`EV_ID_of`, `PR_content_ST_location_EV_of_ID`)
+COMMENT 'The program content and stage location of an event, connecting each event to what was played and where. This deliberately repeats the wasHeldAt and wasPlayed roles of the Event nexus, to show that the same fact can be modeled either as nexus roles or as a tie.'
+DISTRIBUTED BY HASH(`EV_ID_of`) BUCKETS 8
+PROPERTIES (
+    "colocate_with" = "EV_Event",
+    "unique_constraints" = "PR_content_ST_location_EV_of_ID",
+    "foreign_key_constraints" = "(PR_ID_content) REFERENCES public.PR_Program(PR_ID);(ST_ID_location) REFERENCES public.ST_Stage(ST_ID);(EV_ID_of) REFERENCES public.EV_Event(EV_ID)"
+);
+-- Tie annex table ----------------------------------------------------------------------------------------------------
+-- PR_content_ST_location_EV_of_Annex table (of PR_content_ST_location_EV_of_Posit)
+-----------------------------------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `public`.`PR_content_ST_location_EV_of_Annex` (
+    `PR_content_ST_location_EV_of_ID` int NOT NULL,
+    `PR_content_ST_location_EV_of_PositedAt` datetime NOT NULL,
+    `PR_content_ST_location_EV_of_Reliability` decimal(5,2) NOT NULL
+)
+PRIMARY KEY (`PR_content_ST_location_EV_of_ID`, `PR_content_ST_location_EV_of_PositedAt`)
+DISTRIBUTED BY HASH(`PR_content_ST_location_EV_of_ID`) BUCKETS 8
+PROPERTIES (
+    "foreign_key_constraints" = "(PR_content_ST_location_EV_of_ID) REFERENCES public.PR_content_ST_location_EV_of_Posit(PR_content_ST_location_EV_of_ID)"
+);
+-- TIE ASSEMBLED VIEWS ------------------------------------------------------------------------------------------------
+--
+-- The assembled view of a tie combines its posit and annex tables: every annex row, with its posit. It has the name that
+-- the tie table has in uni-temporal modeling.
+--
+CREATE OR REPLACE VIEW `public`.`AC_partner_AC_with_ONG_currently` AS
+SELECT
+    p.`AC_partner_AC_with_ONG_currently_ID`,
+    p.`AC_ID_partner`,
+    p.`AC_ID_with`,
+    p.`ONG_ID_currently`,
+    p.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    a.`AC_partner_AC_with_ONG_currently_Reliability`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+JOIN
+    `public`.`AC_partner_AC_with_ONG_currently_Annex` a
+ON
+    a.`AC_partner_AC_with_ONG_currently_ID` = p.`AC_partner_AC_with_ONG_currently_ID`
+;
+CREATE OR REPLACE VIEW `public`.`AC_subset_PN_of` AS
+SELECT
+    p.`AC_subset_PN_of_ID`,
+    p.`AC_ID_subset`,
+    p.`PN_ID_of`,
+    a.`AC_subset_PN_of_PositedAt`,
+    a.`AC_subset_PN_of_Reliability`
+FROM
+    `public`.`AC_subset_PN_of_Posit` p
+JOIN
+    `public`.`AC_subset_PN_of_Annex` a
+ON
+    a.`AC_subset_PN_of_ID` = p.`AC_subset_PN_of_ID`
+;
+CREATE OR REPLACE VIEW `public`.`EV_in_AC_wasCast` AS
+SELECT
+    p.`EV_in_AC_wasCast_ID`,
+    p.`EV_ID_in`,
+    p.`AC_ID_wasCast`,
+    a.`EV_in_AC_wasCast_PositedAt`,
+    a.`EV_in_AC_wasCast_Reliability`
+FROM
+    `public`.`EV_in_AC_wasCast_Posit` p
+JOIN
+    `public`.`EV_in_AC_wasCast_Annex` a
+ON
+    a.`EV_in_AC_wasCast_ID` = p.`EV_in_AC_wasCast_ID`
+;
+CREATE OR REPLACE VIEW `public`.`AC_part_PR_in_RAT_got` AS
+SELECT
+    p.`AC_part_PR_in_RAT_got_ID`,
+    p.`AC_ID_part`,
+    p.`PR_ID_in`,
+    p.`RAT_ID_got`,
+    p.`AC_part_PR_in_RAT_got_ChangedAt`,
+    a.`AC_part_PR_in_RAT_got_PositedAt`,
+    a.`AC_part_PR_in_RAT_got_Reliability`
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit` p
+JOIN
+    `public`.`AC_part_PR_in_RAT_got_Annex` a
+ON
+    a.`AC_part_PR_in_RAT_got_ID` = p.`AC_part_PR_in_RAT_got_ID`
+;
+CREATE OR REPLACE VIEW `public`.`ST_at_PR_isPlaying` AS
+SELECT
+    p.`ST_at_PR_isPlaying_ID`,
+    p.`ST_ID_at`,
+    p.`PR_ID_isPlaying`,
+    p.`ST_at_PR_isPlaying_ChangedAt`,
+    a.`ST_at_PR_isPlaying_PositedAt`,
+    a.`ST_at_PR_isPlaying_Reliability`
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit` p
+JOIN
+    `public`.`ST_at_PR_isPlaying_Annex` a
+ON
+    a.`ST_at_PR_isPlaying_ID` = p.`ST_at_PR_isPlaying_ID`
+;
+CREATE OR REPLACE VIEW `public`.`AC_parent_AC_child_PAT_having` AS
+SELECT
+    p.`AC_parent_AC_child_PAT_having_ID`,
+    p.`AC_ID_parent`,
+    p.`AC_ID_child`,
+    p.`PAT_ID_having`,
+    a.`AC_parent_AC_child_PAT_having_PositedAt`,
+    a.`AC_parent_AC_child_PAT_having_Reliability`
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Posit` p
+JOIN
+    `public`.`AC_parent_AC_child_PAT_having_Annex` a
+ON
+    a.`AC_parent_AC_child_PAT_having_ID` = p.`AC_parent_AC_child_PAT_having_ID`
+;
+CREATE OR REPLACE VIEW `public`.`PR_content_ST_location_EV_of` AS
+SELECT
+    p.`PR_content_ST_location_EV_of_ID`,
+    p.`PR_ID_content`,
+    p.`ST_ID_location`,
+    p.`EV_ID_of`,
+    a.`PR_content_ST_location_EV_of_PositedAt`,
+    a.`PR_content_ST_location_EV_of_Reliability`
+FROM
+    `public`.`PR_content_ST_location_EV_of_Posit` p
+JOIN
+    `public`.`PR_content_ST_location_EV_of_Annex` a
+ON
+    a.`PR_content_ST_location_EV_of_ID` = p.`PR_content_ST_location_EV_of_ID`
+;
+-- TIE REWINDERS AND FORWARDERS ---------------------------------------------------------------------------------------
+--
+-- As for attributes: r<posit table> has the posits up to @changingTimepoint, f<posit table> those after it, r<annex
+-- table> the annex rows up to @positingTimepoint, and r<tie> (f<tie>) each posit up to (after) @changingTimepoint with the
+-- latest of its annex rows up to @positingTimepoint. A static tie has no changing time, so its r<tie> reads only
+-- @positingTimepoint, and it has no forwarder.
+--
+CREATE OR REPLACE VIEW `public`.`rAC_partner_AC_with_ONG_currently_Posit` AS
+SELECT
+    `AC_partner_AC_with_ONG_currently_ID`,
+    `AC_ID_partner`,
+    `AC_ID_with`,
+    `ONG_ID_currently`,
+    `AC_partner_AC_with_ONG_currently_ChangedAt`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit`
+WHERE
+    `AC_partner_AC_with_ONG_currently_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_partner_AC_with_ONG_currently_Posit` AS
+SELECT
+    `AC_partner_AC_with_ONG_currently_ID`,
+    `AC_ID_partner`,
+    `AC_ID_with`,
+    `ONG_ID_currently`,
+    `AC_partner_AC_with_ONG_currently_ChangedAt`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit`
+WHERE
+    `AC_partner_AC_with_ONG_currently_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_partner_AC_with_ONG_currently_Annex` AS
+SELECT
+    `AC_partner_AC_with_ONG_currently_ID`,
+    `AC_partner_AC_with_ONG_currently_PositedAt`,
+    `AC_partner_AC_with_ONG_currently_Reliability`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Annex`
+WHERE
+    `AC_partner_AC_with_ONG_currently_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_partner_AC_with_ONG_currently` AS
+SELECT
+    p.`AC_partner_AC_with_ONG_currently_ID`,
+    p.`AC_ID_partner`,
+    p.`AC_ID_with`,
+    p.`ONG_ID_currently`,
+    p.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    a.`AC_partner_AC_with_ONG_currently_Reliability`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_partner_AC_with_ONG_currently_ID`,
+        max(`AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_PositedAt`,
+        max_by(`AC_partner_AC_with_ONG_currently_Reliability`, `AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_Reliability`
+    FROM
+        `public`.`AC_partner_AC_with_ONG_currently_Annex`
+    WHERE
+        `AC_partner_AC_with_ONG_currently_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_partner_AC_with_ONG_currently_ID`
+) a
+ON
+    a.`AC_partner_AC_with_ONG_currently_ID` = p.`AC_partner_AC_with_ONG_currently_ID`
+WHERE
+    p.`AC_partner_AC_with_ONG_currently_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_partner_AC_with_ONG_currently` AS
+SELECT
+    p.`AC_partner_AC_with_ONG_currently_ID`,
+    p.`AC_ID_partner`,
+    p.`AC_ID_with`,
+    p.`ONG_ID_currently`,
+    p.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    a.`AC_partner_AC_with_ONG_currently_Reliability`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_partner_AC_with_ONG_currently_ID`,
+        max(`AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_PositedAt`,
+        max_by(`AC_partner_AC_with_ONG_currently_Reliability`, `AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_Reliability`
+    FROM
+        `public`.`AC_partner_AC_with_ONG_currently_Annex`
+    WHERE
+        `AC_partner_AC_with_ONG_currently_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_partner_AC_with_ONG_currently_ID`
+) a
+ON
+    a.`AC_partner_AC_with_ONG_currently_ID` = p.`AC_partner_AC_with_ONG_currently_ID`
+WHERE
+    p.`AC_partner_AC_with_ONG_currently_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_subset_PN_of_Annex` AS
+SELECT
+    `AC_subset_PN_of_ID`,
+    `AC_subset_PN_of_PositedAt`,
+    `AC_subset_PN_of_Reliability`
+FROM
+    `public`.`AC_subset_PN_of_Annex`
+WHERE
+    `AC_subset_PN_of_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_subset_PN_of` AS
+SELECT
+    p.`AC_subset_PN_of_ID`,
+    p.`AC_ID_subset`,
+    p.`PN_ID_of`,
+    a.`AC_subset_PN_of_PositedAt`,
+    a.`AC_subset_PN_of_Reliability`
+FROM
+    `public`.`AC_subset_PN_of_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_subset_PN_of_ID`,
+        max(`AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_PositedAt`,
+        max_by(`AC_subset_PN_of_Reliability`, `AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_Reliability`
+    FROM
+        `public`.`AC_subset_PN_of_Annex`
+    WHERE
+        `AC_subset_PN_of_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_subset_PN_of_ID`
+) a
+ON
+    a.`AC_subset_PN_of_ID` = p.`AC_subset_PN_of_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rEV_in_AC_wasCast_Annex` AS
+SELECT
+    `EV_in_AC_wasCast_ID`,
+    `EV_in_AC_wasCast_PositedAt`,
+    `EV_in_AC_wasCast_Reliability`
+FROM
+    `public`.`EV_in_AC_wasCast_Annex`
+WHERE
+    `EV_in_AC_wasCast_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rEV_in_AC_wasCast` AS
+SELECT
+    p.`EV_in_AC_wasCast_ID`,
+    p.`EV_ID_in`,
+    p.`AC_ID_wasCast`,
+    a.`EV_in_AC_wasCast_PositedAt`,
+    a.`EV_in_AC_wasCast_Reliability`
+FROM
+    `public`.`EV_in_AC_wasCast_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `EV_in_AC_wasCast_ID`,
+        max(`EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_PositedAt`,
+        max_by(`EV_in_AC_wasCast_Reliability`, `EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_Reliability`
+    FROM
+        `public`.`EV_in_AC_wasCast_Annex`
+    WHERE
+        `EV_in_AC_wasCast_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `EV_in_AC_wasCast_ID`
+) a
+ON
+    a.`EV_in_AC_wasCast_ID` = p.`EV_in_AC_wasCast_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rAC_part_PR_in_RAT_got_Posit` AS
+SELECT
+    `AC_part_PR_in_RAT_got_ID`,
+    `AC_ID_part`,
+    `PR_ID_in`,
+    `RAT_ID_got`,
+    `AC_part_PR_in_RAT_got_ChangedAt`
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit`
+WHERE
+    `AC_part_PR_in_RAT_got_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_part_PR_in_RAT_got_Posit` AS
+SELECT
+    `AC_part_PR_in_RAT_got_ID`,
+    `AC_ID_part`,
+    `PR_ID_in`,
+    `RAT_ID_got`,
+    `AC_part_PR_in_RAT_got_ChangedAt`
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit`
+WHERE
+    `AC_part_PR_in_RAT_got_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_part_PR_in_RAT_got_Annex` AS
+SELECT
+    `AC_part_PR_in_RAT_got_ID`,
+    `AC_part_PR_in_RAT_got_PositedAt`,
+    `AC_part_PR_in_RAT_got_Reliability`
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Annex`
+WHERE
+    `AC_part_PR_in_RAT_got_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_part_PR_in_RAT_got` AS
+SELECT
+    p.`AC_part_PR_in_RAT_got_ID`,
+    p.`AC_ID_part`,
+    p.`PR_ID_in`,
+    p.`RAT_ID_got`,
+    p.`AC_part_PR_in_RAT_got_ChangedAt`,
+    a.`AC_part_PR_in_RAT_got_PositedAt`,
+    a.`AC_part_PR_in_RAT_got_Reliability`
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_part_PR_in_RAT_got_ID`,
+        max(`AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_PositedAt`,
+        max_by(`AC_part_PR_in_RAT_got_Reliability`, `AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_Reliability`
+    FROM
+        `public`.`AC_part_PR_in_RAT_got_Annex`
+    WHERE
+        `AC_part_PR_in_RAT_got_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_part_PR_in_RAT_got_ID`
+) a
+ON
+    a.`AC_part_PR_in_RAT_got_ID` = p.`AC_part_PR_in_RAT_got_ID`
+WHERE
+    p.`AC_part_PR_in_RAT_got_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_part_PR_in_RAT_got` AS
+SELECT
+    p.`AC_part_PR_in_RAT_got_ID`,
+    p.`AC_ID_part`,
+    p.`PR_ID_in`,
+    p.`RAT_ID_got`,
+    p.`AC_part_PR_in_RAT_got_ChangedAt`,
+    a.`AC_part_PR_in_RAT_got_PositedAt`,
+    a.`AC_part_PR_in_RAT_got_Reliability`
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_part_PR_in_RAT_got_ID`,
+        max(`AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_PositedAt`,
+        max_by(`AC_part_PR_in_RAT_got_Reliability`, `AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_Reliability`
+    FROM
+        `public`.`AC_part_PR_in_RAT_got_Annex`
+    WHERE
+        `AC_part_PR_in_RAT_got_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_part_PR_in_RAT_got_ID`
+) a
+ON
+    a.`AC_part_PR_in_RAT_got_ID` = p.`AC_part_PR_in_RAT_got_ID`
+WHERE
+    p.`AC_part_PR_in_RAT_got_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_at_PR_isPlaying_Posit` AS
+SELECT
+    `ST_at_PR_isPlaying_ID`,
+    `ST_ID_at`,
+    `PR_ID_isPlaying`,
+    `ST_at_PR_isPlaying_ChangedAt`
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit`
+WHERE
+    `ST_at_PR_isPlaying_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_at_PR_isPlaying_Posit` AS
+SELECT
+    `ST_at_PR_isPlaying_ID`,
+    `ST_ID_at`,
+    `PR_ID_isPlaying`,
+    `ST_at_PR_isPlaying_ChangedAt`
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit`
+WHERE
+    `ST_at_PR_isPlaying_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_at_PR_isPlaying_Annex` AS
+SELECT
+    `ST_at_PR_isPlaying_ID`,
+    `ST_at_PR_isPlaying_PositedAt`,
+    `ST_at_PR_isPlaying_Reliability`
+FROM
+    `public`.`ST_at_PR_isPlaying_Annex`
+WHERE
+    `ST_at_PR_isPlaying_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_at_PR_isPlaying` AS
+SELECT
+    p.`ST_at_PR_isPlaying_ID`,
+    p.`ST_ID_at`,
+    p.`PR_ID_isPlaying`,
+    p.`ST_at_PR_isPlaying_ChangedAt`,
+    a.`ST_at_PR_isPlaying_PositedAt`,
+    a.`ST_at_PR_isPlaying_Reliability`
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_at_PR_isPlaying_ID`,
+        max(`ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_PositedAt`,
+        max_by(`ST_at_PR_isPlaying_Reliability`, `ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_Reliability`
+    FROM
+        `public`.`ST_at_PR_isPlaying_Annex`
+    WHERE
+        `ST_at_PR_isPlaying_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_at_PR_isPlaying_ID`
+) a
+ON
+    a.`ST_at_PR_isPlaying_ID` = p.`ST_at_PR_isPlaying_ID`
+WHERE
+    p.`ST_at_PR_isPlaying_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_at_PR_isPlaying` AS
+SELECT
+    p.`ST_at_PR_isPlaying_ID`,
+    p.`ST_ID_at`,
+    p.`PR_ID_isPlaying`,
+    p.`ST_at_PR_isPlaying_ChangedAt`,
+    a.`ST_at_PR_isPlaying_PositedAt`,
+    a.`ST_at_PR_isPlaying_Reliability`
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `ST_at_PR_isPlaying_ID`,
+        max(`ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_PositedAt`,
+        max_by(`ST_at_PR_isPlaying_Reliability`, `ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_Reliability`
+    FROM
+        `public`.`ST_at_PR_isPlaying_Annex`
+    WHERE
+        `ST_at_PR_isPlaying_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `ST_at_PR_isPlaying_ID`
+) a
+ON
+    a.`ST_at_PR_isPlaying_ID` = p.`ST_at_PR_isPlaying_ID`
+WHERE
+    p.`ST_at_PR_isPlaying_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_parent_AC_child_PAT_having_Annex` AS
+SELECT
+    `AC_parent_AC_child_PAT_having_ID`,
+    `AC_parent_AC_child_PAT_having_PositedAt`,
+    `AC_parent_AC_child_PAT_having_Reliability`
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Annex`
+WHERE
+    `AC_parent_AC_child_PAT_having_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_parent_AC_child_PAT_having` AS
+SELECT
+    p.`AC_parent_AC_child_PAT_having_ID`,
+    p.`AC_ID_parent`,
+    p.`AC_ID_child`,
+    p.`PAT_ID_having`,
+    a.`AC_parent_AC_child_PAT_having_PositedAt`,
+    a.`AC_parent_AC_child_PAT_having_Reliability`
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `AC_parent_AC_child_PAT_having_ID`,
+        max(`AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_PositedAt`,
+        max_by(`AC_parent_AC_child_PAT_having_Reliability`, `AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_Reliability`
+    FROM
+        `public`.`AC_parent_AC_child_PAT_having_Annex`
+    WHERE
+        `AC_parent_AC_child_PAT_having_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `AC_parent_AC_child_PAT_having_ID`
+) a
+ON
+    a.`AC_parent_AC_child_PAT_having_ID` = p.`AC_parent_AC_child_PAT_having_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rPR_content_ST_location_EV_of_Annex` AS
+SELECT
+    `PR_content_ST_location_EV_of_ID`,
+    `PR_content_ST_location_EV_of_PositedAt`,
+    `PR_content_ST_location_EV_of_Reliability`
+FROM
+    `public`.`PR_content_ST_location_EV_of_Annex`
+WHERE
+    `PR_content_ST_location_EV_of_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_content_ST_location_EV_of` AS
+SELECT
+    p.`PR_content_ST_location_EV_of_ID`,
+    p.`PR_ID_content`,
+    p.`ST_ID_location`,
+    p.`EV_ID_of`,
+    a.`PR_content_ST_location_EV_of_PositedAt`,
+    a.`PR_content_ST_location_EV_of_Reliability`
+FROM
+    `public`.`PR_content_ST_location_EV_of_Posit` p
+JOIN (
+    -- the latest annex row of each posit up to the positing time
+    SELECT
+        `PR_content_ST_location_EV_of_ID`,
+        max(`PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_PositedAt`,
+        max_by(`PR_content_ST_location_EV_of_Reliability`, `PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_Reliability`
+    FROM
+        `public`.`PR_content_ST_location_EV_of_Annex`
+    WHERE
+        `PR_content_ST_location_EV_of_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    GROUP BY
+        `PR_content_ST_location_EV_of_ID`
+) a
+ON
+    a.`PR_content_ST_location_EV_of_ID` = p.`PR_content_ST_location_EV_of_ID`
+;
+-- TIE TEMPORAL PERSPECTIVES ------------------------------------------------------------------------------------------
+--
+-- Bitemporal tie perspectives: time traveling (t), latest (l), point-in-time (p), now (n) and difference (d), all views.
+-- They read the same variables as the anchor perspectives: @changingTimepoint and @positingTimepoint, and @intervalStart
+-- and @intervalEnd. Of the posits that are asserted (the latest annex row, up to the positing time, has the reliability
+-- 1), a perspective shows for the identifiers of the tie the one with the latest changing time (up to the changing time),
+-- and of those at that changing time, the one posited last; a tie without identifiers is one to one, and it shows that
+-- for each of its anchors. The difference perspective of a historized tie shows the rows of the latest perspective with
+-- a changing time in the interval. A tie perspective is not joined into another view, so the posit is picked with a
+-- window here.
+--
+CREATE OR REPLACE VIEW `public`.`tAC_partner_AC_with_ONG_currently` AS
+SELECT
+    t.`AC_partner_AC_with_ONG_currently_ID`,
+    t.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    t.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    t.`AC_partner_AC_with_ONG_currently_Reliability`,
+    t.`AC_ID_partner`,
+    t.`AC_ID_with`,
+    `kONG_currently`.`ONG_Ongoing` AS `ONG_Ongoing`,
+    t.`ONG_ID_currently`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_partner`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_partner`,
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_with`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_with`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+            a.`AC_partner_AC_with_ONG_currently_Reliability`
+        FROM
+            `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+        JOIN (
+            SELECT
+                `AC_partner_AC_with_ONG_currently_ID`,
+                max(`AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_PositedAt`,
+                max_by(`AC_partner_AC_with_ONG_currently_Reliability`, `AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_Reliability`
+            FROM
+                `public`.`AC_partner_AC_with_ONG_currently_Annex`
+            WHERE
+                `AC_partner_AC_with_ONG_currently_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `AC_partner_AC_with_ONG_currently_ID`
+        ) a
+        ON
+            a.`AC_partner_AC_with_ONG_currently_ID` = p.`AC_partner_AC_with_ONG_currently_ID`
+        WHERE
+            a.`AC_partner_AC_with_ONG_currently_Reliability` = 1
+        AND
+            p.`AC_partner_AC_with_ONG_currently_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    ) x
+) t
+LEFT JOIN
+    `public`.`ONG_Ongoing` `kONG_currently`
+ON
+    `kONG_currently`.`ONG_ID` = t.`ONG_ID_currently`
+WHERE
+    t.`latestAC_ID_partner` = 1
+AND
+    t.`latestAC_ID_with` = 1
+;
+CREATE OR REPLACE VIEW `public`.`lAC_partner_AC_with_ONG_currently` AS
+SELECT
+    t.`AC_partner_AC_with_ONG_currently_ID`,
+    t.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    t.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    t.`AC_partner_AC_with_ONG_currently_Reliability`,
+    t.`AC_ID_partner`,
+    t.`AC_ID_with`,
+    `kONG_currently`.`ONG_Ongoing` AS `ONG_Ongoing`,
+    t.`ONG_ID_currently`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_partner`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_partner`,
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_with`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_with`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+            a.`AC_partner_AC_with_ONG_currently_Reliability`
+        FROM
+            `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+        JOIN (
+            SELECT
+                `AC_partner_AC_with_ONG_currently_ID`,
+                max(`AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_PositedAt`,
+                max_by(`AC_partner_AC_with_ONG_currently_Reliability`, `AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_Reliability`
+            FROM
+                `public`.`AC_partner_AC_with_ONG_currently_Annex`
+            GROUP BY
+                `AC_partner_AC_with_ONG_currently_ID`
+        ) a
+        ON
+            a.`AC_partner_AC_with_ONG_currently_ID` = p.`AC_partner_AC_with_ONG_currently_ID`
+        WHERE
+            a.`AC_partner_AC_with_ONG_currently_Reliability` = 1
+    ) x
+) t
+LEFT JOIN
+    `public`.`ONG_Ongoing` `kONG_currently`
+ON
+    `kONG_currently`.`ONG_ID` = t.`ONG_ID_currently`
+WHERE
+    t.`latestAC_ID_partner` = 1
+AND
+    t.`latestAC_ID_with` = 1
+;
+CREATE OR REPLACE VIEW `public`.`pAC_partner_AC_with_ONG_currently` AS
+SELECT
+    t.`AC_partner_AC_with_ONG_currently_ID`,
+    t.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    t.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    t.`AC_partner_AC_with_ONG_currently_Reliability`,
+    t.`AC_ID_partner`,
+    t.`AC_ID_with`,
+    `kONG_currently`.`ONG_Ongoing` AS `ONG_Ongoing`,
+    t.`ONG_ID_currently`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_partner`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_partner`,
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_with`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_with`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+            a.`AC_partner_AC_with_ONG_currently_Reliability`
+        FROM
+            `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+        JOIN (
+            SELECT
+                `AC_partner_AC_with_ONG_currently_ID`,
+                max(`AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_PositedAt`,
+                max_by(`AC_partner_AC_with_ONG_currently_Reliability`, `AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_Reliability`
+            FROM
+                `public`.`AC_partner_AC_with_ONG_currently_Annex`
+            GROUP BY
+                `AC_partner_AC_with_ONG_currently_ID`
+        ) a
+        ON
+            a.`AC_partner_AC_with_ONG_currently_ID` = p.`AC_partner_AC_with_ONG_currently_ID`
+        WHERE
+            a.`AC_partner_AC_with_ONG_currently_Reliability` = 1
+        AND
+            p.`AC_partner_AC_with_ONG_currently_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    ) x
+) t
+LEFT JOIN
+    `public`.`ONG_Ongoing` `kONG_currently`
+ON
+    `kONG_currently`.`ONG_ID` = t.`ONG_ID_currently`
+WHERE
+    t.`latestAC_ID_partner` = 1
+AND
+    t.`latestAC_ID_with` = 1
+;
+CREATE OR REPLACE VIEW `public`.`nAC_partner_AC_with_ONG_currently` AS
+SELECT
+    t.`AC_partner_AC_with_ONG_currently_ID`,
+    t.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    t.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    t.`AC_partner_AC_with_ONG_currently_Reliability`,
+    t.`AC_ID_partner`,
+    t.`AC_ID_with`,
+    `kONG_currently`.`ONG_Ongoing` AS `ONG_Ongoing`,
+    t.`ONG_ID_currently`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_partner`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_partner`,
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_with`
+            ORDER BY
+                x.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC,
+                x.`AC_partner_AC_with_ONG_currently_PositedAt` DESC
+        ) AS `latestAC_ID_with`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+            a.`AC_partner_AC_with_ONG_currently_Reliability`
+        FROM
+            `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+        JOIN (
+            SELECT
+                `AC_partner_AC_with_ONG_currently_ID`,
+                max(`AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_PositedAt`,
+                max_by(`AC_partner_AC_with_ONG_currently_Reliability`, `AC_partner_AC_with_ONG_currently_PositedAt`) AS `AC_partner_AC_with_ONG_currently_Reliability`
+            FROM
+                `public`.`AC_partner_AC_with_ONG_currently_Annex`
+            GROUP BY
+                `AC_partner_AC_with_ONG_currently_ID`
+        ) a
+        ON
+            a.`AC_partner_AC_with_ONG_currently_ID` = p.`AC_partner_AC_with_ONG_currently_ID`
+        WHERE
+            a.`AC_partner_AC_with_ONG_currently_Reliability` = 1
+        AND
+            p.`AC_partner_AC_with_ONG_currently_ChangedAt` <= CAST(utc_timestamp() AS datetime)
+    ) x
+) t
+LEFT JOIN
+    `public`.`ONG_Ongoing` `kONG_currently`
+ON
+    `kONG_currently`.`ONG_ID` = t.`ONG_ID_currently`
+WHERE
+    t.`latestAC_ID_partner` = 1
+AND
+    t.`latestAC_ID_with` = 1
+;
+CREATE OR REPLACE VIEW `public`.`dAC_partner_AC_with_ONG_currently` AS
+SELECT
+    l.*
+FROM
+    `public`.`lAC_partner_AC_with_ONG_currently` l
+WHERE
+    l.`AC_partner_AC_with_ONG_currently_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`tAC_subset_PN_of` AS
+SELECT
+    t.`AC_subset_PN_of_ID`,
+    t.`AC_subset_PN_of_PositedAt`,
+    t.`AC_subset_PN_of_Reliability`,
+    t.`AC_ID_subset`,
+    t.`PN_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_subset`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestAC_ID_subset`,
+        row_number() OVER (
+            PARTITION BY x.`PN_ID_of`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestPN_ID_of`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_subset_PN_of_PositedAt`,
+            a.`AC_subset_PN_of_Reliability`
+        FROM
+            `public`.`AC_subset_PN_of_Posit` p
+        JOIN (
+            SELECT
+                `AC_subset_PN_of_ID`,
+                max(`AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_PositedAt`,
+                max_by(`AC_subset_PN_of_Reliability`, `AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_Reliability`
+            FROM
+                `public`.`AC_subset_PN_of_Annex`
+            WHERE
+                `AC_subset_PN_of_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `AC_subset_PN_of_ID`
+        ) a
+        ON
+            a.`AC_subset_PN_of_ID` = p.`AC_subset_PN_of_ID`
+        WHERE
+            a.`AC_subset_PN_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latestAC_ID_subset` = 1
+AND
+    t.`latestPN_ID_of` = 1
+;
+CREATE OR REPLACE VIEW `public`.`lAC_subset_PN_of` AS
+SELECT
+    t.`AC_subset_PN_of_ID`,
+    t.`AC_subset_PN_of_PositedAt`,
+    t.`AC_subset_PN_of_Reliability`,
+    t.`AC_ID_subset`,
+    t.`PN_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_subset`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestAC_ID_subset`,
+        row_number() OVER (
+            PARTITION BY x.`PN_ID_of`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestPN_ID_of`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_subset_PN_of_PositedAt`,
+            a.`AC_subset_PN_of_Reliability`
+        FROM
+            `public`.`AC_subset_PN_of_Posit` p
+        JOIN (
+            SELECT
+                `AC_subset_PN_of_ID`,
+                max(`AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_PositedAt`,
+                max_by(`AC_subset_PN_of_Reliability`, `AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_Reliability`
+            FROM
+                `public`.`AC_subset_PN_of_Annex`
+            GROUP BY
+                `AC_subset_PN_of_ID`
+        ) a
+        ON
+            a.`AC_subset_PN_of_ID` = p.`AC_subset_PN_of_ID`
+        WHERE
+            a.`AC_subset_PN_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latestAC_ID_subset` = 1
+AND
+    t.`latestPN_ID_of` = 1
+;
+CREATE OR REPLACE VIEW `public`.`pAC_subset_PN_of` AS
+SELECT
+    t.`AC_subset_PN_of_ID`,
+    t.`AC_subset_PN_of_PositedAt`,
+    t.`AC_subset_PN_of_Reliability`,
+    t.`AC_ID_subset`,
+    t.`PN_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_subset`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestAC_ID_subset`,
+        row_number() OVER (
+            PARTITION BY x.`PN_ID_of`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestPN_ID_of`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_subset_PN_of_PositedAt`,
+            a.`AC_subset_PN_of_Reliability`
+        FROM
+            `public`.`AC_subset_PN_of_Posit` p
+        JOIN (
+            SELECT
+                `AC_subset_PN_of_ID`,
+                max(`AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_PositedAt`,
+                max_by(`AC_subset_PN_of_Reliability`, `AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_Reliability`
+            FROM
+                `public`.`AC_subset_PN_of_Annex`
+            GROUP BY
+                `AC_subset_PN_of_ID`
+        ) a
+        ON
+            a.`AC_subset_PN_of_ID` = p.`AC_subset_PN_of_ID`
+        WHERE
+            a.`AC_subset_PN_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latestAC_ID_subset` = 1
+AND
+    t.`latestPN_ID_of` = 1
+;
+CREATE OR REPLACE VIEW `public`.`nAC_subset_PN_of` AS
+SELECT
+    t.`AC_subset_PN_of_ID`,
+    t.`AC_subset_PN_of_PositedAt`,
+    t.`AC_subset_PN_of_Reliability`,
+    t.`AC_ID_subset`,
+    t.`PN_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- a tie without identifiers is one to one: for each of its anchors
+        row_number() OVER (
+            PARTITION BY x.`AC_ID_subset`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestAC_ID_subset`,
+        row_number() OVER (
+            PARTITION BY x.`PN_ID_of`
+            ORDER BY
+                x.`AC_subset_PN_of_PositedAt` DESC
+        ) AS `latestPN_ID_of`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_subset_PN_of_PositedAt`,
+            a.`AC_subset_PN_of_Reliability`
+        FROM
+            `public`.`AC_subset_PN_of_Posit` p
+        JOIN (
+            SELECT
+                `AC_subset_PN_of_ID`,
+                max(`AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_PositedAt`,
+                max_by(`AC_subset_PN_of_Reliability`, `AC_subset_PN_of_PositedAt`) AS `AC_subset_PN_of_Reliability`
+            FROM
+                `public`.`AC_subset_PN_of_Annex`
+            GROUP BY
+                `AC_subset_PN_of_ID`
+        ) a
+        ON
+            a.`AC_subset_PN_of_ID` = p.`AC_subset_PN_of_ID`
+        WHERE
+            a.`AC_subset_PN_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latestAC_ID_subset` = 1
+AND
+    t.`latestPN_ID_of` = 1
+;
+CREATE OR REPLACE VIEW `public`.`tEV_in_AC_wasCast` AS
+SELECT
+    t.`EV_in_AC_wasCast_ID`,
+    t.`EV_in_AC_wasCast_PositedAt`,
+    t.`EV_in_AC_wasCast_Reliability`,
+    t.`EV_ID_in`,
+    t.`AC_ID_wasCast`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_in`,
+                x.`AC_ID_wasCast`
+            ORDER BY
+                x.`EV_in_AC_wasCast_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`EV_in_AC_wasCast_PositedAt`,
+            a.`EV_in_AC_wasCast_Reliability`
+        FROM
+            `public`.`EV_in_AC_wasCast_Posit` p
+        JOIN (
+            SELECT
+                `EV_in_AC_wasCast_ID`,
+                max(`EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_PositedAt`,
+                max_by(`EV_in_AC_wasCast_Reliability`, `EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_Reliability`
+            FROM
+                `public`.`EV_in_AC_wasCast_Annex`
+            WHERE
+                `EV_in_AC_wasCast_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `EV_in_AC_wasCast_ID`
+        ) a
+        ON
+            a.`EV_in_AC_wasCast_ID` = p.`EV_in_AC_wasCast_ID`
+        WHERE
+            a.`EV_in_AC_wasCast_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`lEV_in_AC_wasCast` AS
+SELECT
+    t.`EV_in_AC_wasCast_ID`,
+    t.`EV_in_AC_wasCast_PositedAt`,
+    t.`EV_in_AC_wasCast_Reliability`,
+    t.`EV_ID_in`,
+    t.`AC_ID_wasCast`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_in`,
+                x.`AC_ID_wasCast`
+            ORDER BY
+                x.`EV_in_AC_wasCast_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`EV_in_AC_wasCast_PositedAt`,
+            a.`EV_in_AC_wasCast_Reliability`
+        FROM
+            `public`.`EV_in_AC_wasCast_Posit` p
+        JOIN (
+            SELECT
+                `EV_in_AC_wasCast_ID`,
+                max(`EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_PositedAt`,
+                max_by(`EV_in_AC_wasCast_Reliability`, `EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_Reliability`
+            FROM
+                `public`.`EV_in_AC_wasCast_Annex`
+            GROUP BY
+                `EV_in_AC_wasCast_ID`
+        ) a
+        ON
+            a.`EV_in_AC_wasCast_ID` = p.`EV_in_AC_wasCast_ID`
+        WHERE
+            a.`EV_in_AC_wasCast_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`pEV_in_AC_wasCast` AS
+SELECT
+    t.`EV_in_AC_wasCast_ID`,
+    t.`EV_in_AC_wasCast_PositedAt`,
+    t.`EV_in_AC_wasCast_Reliability`,
+    t.`EV_ID_in`,
+    t.`AC_ID_wasCast`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_in`,
+                x.`AC_ID_wasCast`
+            ORDER BY
+                x.`EV_in_AC_wasCast_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`EV_in_AC_wasCast_PositedAt`,
+            a.`EV_in_AC_wasCast_Reliability`
+        FROM
+            `public`.`EV_in_AC_wasCast_Posit` p
+        JOIN (
+            SELECT
+                `EV_in_AC_wasCast_ID`,
+                max(`EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_PositedAt`,
+                max_by(`EV_in_AC_wasCast_Reliability`, `EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_Reliability`
+            FROM
+                `public`.`EV_in_AC_wasCast_Annex`
+            GROUP BY
+                `EV_in_AC_wasCast_ID`
+        ) a
+        ON
+            a.`EV_in_AC_wasCast_ID` = p.`EV_in_AC_wasCast_ID`
+        WHERE
+            a.`EV_in_AC_wasCast_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`nEV_in_AC_wasCast` AS
+SELECT
+    t.`EV_in_AC_wasCast_ID`,
+    t.`EV_in_AC_wasCast_PositedAt`,
+    t.`EV_in_AC_wasCast_Reliability`,
+    t.`EV_ID_in`,
+    t.`AC_ID_wasCast`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_in`,
+                x.`AC_ID_wasCast`
+            ORDER BY
+                x.`EV_in_AC_wasCast_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`EV_in_AC_wasCast_PositedAt`,
+            a.`EV_in_AC_wasCast_Reliability`
+        FROM
+            `public`.`EV_in_AC_wasCast_Posit` p
+        JOIN (
+            SELECT
+                `EV_in_AC_wasCast_ID`,
+                max(`EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_PositedAt`,
+                max_by(`EV_in_AC_wasCast_Reliability`, `EV_in_AC_wasCast_PositedAt`) AS `EV_in_AC_wasCast_Reliability`
+            FROM
+                `public`.`EV_in_AC_wasCast_Annex`
+            GROUP BY
+                `EV_in_AC_wasCast_ID`
+        ) a
+        ON
+            a.`EV_in_AC_wasCast_ID` = p.`EV_in_AC_wasCast_ID`
+        WHERE
+            a.`EV_in_AC_wasCast_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`tAC_part_PR_in_RAT_got` AS
+SELECT
+    t.`AC_part_PR_in_RAT_got_ID`,
+    t.`AC_part_PR_in_RAT_got_ChangedAt`,
+    t.`AC_part_PR_in_RAT_got_PositedAt`,
+    t.`AC_part_PR_in_RAT_got_Reliability`,
+    t.`AC_ID_part`,
+    t.`PR_ID_in`,
+    `kRAT_got`.`RAT_Rating` AS `RAT_Rating`,
+    t.`RAT_ID_got`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_part`,
+                x.`PR_ID_in`
+            ORDER BY
+                x.`AC_part_PR_in_RAT_got_ChangedAt` DESC,
+                x.`AC_part_PR_in_RAT_got_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_part_PR_in_RAT_got_PositedAt`,
+            a.`AC_part_PR_in_RAT_got_Reliability`
+        FROM
+            `public`.`AC_part_PR_in_RAT_got_Posit` p
+        JOIN (
+            SELECT
+                `AC_part_PR_in_RAT_got_ID`,
+                max(`AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_PositedAt`,
+                max_by(`AC_part_PR_in_RAT_got_Reliability`, `AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_Reliability`
+            FROM
+                `public`.`AC_part_PR_in_RAT_got_Annex`
+            WHERE
+                `AC_part_PR_in_RAT_got_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `AC_part_PR_in_RAT_got_ID`
+        ) a
+        ON
+            a.`AC_part_PR_in_RAT_got_ID` = p.`AC_part_PR_in_RAT_got_ID`
+        WHERE
+            a.`AC_part_PR_in_RAT_got_Reliability` = 1
+        AND
+            p.`AC_part_PR_in_RAT_got_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    ) x
+) t
+LEFT JOIN
+    `public`.`RAT_Rating` `kRAT_got`
+ON
+    `kRAT_got`.`RAT_ID` = t.`RAT_ID_got`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`lAC_part_PR_in_RAT_got` AS
+SELECT
+    t.`AC_part_PR_in_RAT_got_ID`,
+    t.`AC_part_PR_in_RAT_got_ChangedAt`,
+    t.`AC_part_PR_in_RAT_got_PositedAt`,
+    t.`AC_part_PR_in_RAT_got_Reliability`,
+    t.`AC_ID_part`,
+    t.`PR_ID_in`,
+    `kRAT_got`.`RAT_Rating` AS `RAT_Rating`,
+    t.`RAT_ID_got`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_part`,
+                x.`PR_ID_in`
+            ORDER BY
+                x.`AC_part_PR_in_RAT_got_ChangedAt` DESC,
+                x.`AC_part_PR_in_RAT_got_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_part_PR_in_RAT_got_PositedAt`,
+            a.`AC_part_PR_in_RAT_got_Reliability`
+        FROM
+            `public`.`AC_part_PR_in_RAT_got_Posit` p
+        JOIN (
+            SELECT
+                `AC_part_PR_in_RAT_got_ID`,
+                max(`AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_PositedAt`,
+                max_by(`AC_part_PR_in_RAT_got_Reliability`, `AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_Reliability`
+            FROM
+                `public`.`AC_part_PR_in_RAT_got_Annex`
+            GROUP BY
+                `AC_part_PR_in_RAT_got_ID`
+        ) a
+        ON
+            a.`AC_part_PR_in_RAT_got_ID` = p.`AC_part_PR_in_RAT_got_ID`
+        WHERE
+            a.`AC_part_PR_in_RAT_got_Reliability` = 1
+    ) x
+) t
+LEFT JOIN
+    `public`.`RAT_Rating` `kRAT_got`
+ON
+    `kRAT_got`.`RAT_ID` = t.`RAT_ID_got`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`pAC_part_PR_in_RAT_got` AS
+SELECT
+    t.`AC_part_PR_in_RAT_got_ID`,
+    t.`AC_part_PR_in_RAT_got_ChangedAt`,
+    t.`AC_part_PR_in_RAT_got_PositedAt`,
+    t.`AC_part_PR_in_RAT_got_Reliability`,
+    t.`AC_ID_part`,
+    t.`PR_ID_in`,
+    `kRAT_got`.`RAT_Rating` AS `RAT_Rating`,
+    t.`RAT_ID_got`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_part`,
+                x.`PR_ID_in`
+            ORDER BY
+                x.`AC_part_PR_in_RAT_got_ChangedAt` DESC,
+                x.`AC_part_PR_in_RAT_got_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_part_PR_in_RAT_got_PositedAt`,
+            a.`AC_part_PR_in_RAT_got_Reliability`
+        FROM
+            `public`.`AC_part_PR_in_RAT_got_Posit` p
+        JOIN (
+            SELECT
+                `AC_part_PR_in_RAT_got_ID`,
+                max(`AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_PositedAt`,
+                max_by(`AC_part_PR_in_RAT_got_Reliability`, `AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_Reliability`
+            FROM
+                `public`.`AC_part_PR_in_RAT_got_Annex`
+            GROUP BY
+                `AC_part_PR_in_RAT_got_ID`
+        ) a
+        ON
+            a.`AC_part_PR_in_RAT_got_ID` = p.`AC_part_PR_in_RAT_got_ID`
+        WHERE
+            a.`AC_part_PR_in_RAT_got_Reliability` = 1
+        AND
+            p.`AC_part_PR_in_RAT_got_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    ) x
+) t
+LEFT JOIN
+    `public`.`RAT_Rating` `kRAT_got`
+ON
+    `kRAT_got`.`RAT_ID` = t.`RAT_ID_got`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`nAC_part_PR_in_RAT_got` AS
+SELECT
+    t.`AC_part_PR_in_RAT_got_ID`,
+    t.`AC_part_PR_in_RAT_got_ChangedAt`,
+    t.`AC_part_PR_in_RAT_got_PositedAt`,
+    t.`AC_part_PR_in_RAT_got_Reliability`,
+    t.`AC_ID_part`,
+    t.`PR_ID_in`,
+    `kRAT_got`.`RAT_Rating` AS `RAT_Rating`,
+    t.`RAT_ID_got`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_part`,
+                x.`PR_ID_in`
+            ORDER BY
+                x.`AC_part_PR_in_RAT_got_ChangedAt` DESC,
+                x.`AC_part_PR_in_RAT_got_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_part_PR_in_RAT_got_PositedAt`,
+            a.`AC_part_PR_in_RAT_got_Reliability`
+        FROM
+            `public`.`AC_part_PR_in_RAT_got_Posit` p
+        JOIN (
+            SELECT
+                `AC_part_PR_in_RAT_got_ID`,
+                max(`AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_PositedAt`,
+                max_by(`AC_part_PR_in_RAT_got_Reliability`, `AC_part_PR_in_RAT_got_PositedAt`) AS `AC_part_PR_in_RAT_got_Reliability`
+            FROM
+                `public`.`AC_part_PR_in_RAT_got_Annex`
+            GROUP BY
+                `AC_part_PR_in_RAT_got_ID`
+        ) a
+        ON
+            a.`AC_part_PR_in_RAT_got_ID` = p.`AC_part_PR_in_RAT_got_ID`
+        WHERE
+            a.`AC_part_PR_in_RAT_got_Reliability` = 1
+        AND
+            p.`AC_part_PR_in_RAT_got_ChangedAt` <= CAST(utc_timestamp() AS datetime)
+    ) x
+) t
+LEFT JOIN
+    `public`.`RAT_Rating` `kRAT_got`
+ON
+    `kRAT_got`.`RAT_ID` = t.`RAT_ID_got`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`dAC_part_PR_in_RAT_got` AS
+SELECT
+    l.*
+FROM
+    `public`.`lAC_part_PR_in_RAT_got` l
+WHERE
+    l.`AC_part_PR_in_RAT_got_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`tST_at_PR_isPlaying` AS
+SELECT
+    t.`ST_at_PR_isPlaying_ID`,
+    t.`ST_at_PR_isPlaying_ChangedAt`,
+    t.`ST_at_PR_isPlaying_PositedAt`,
+    t.`ST_at_PR_isPlaying_Reliability`,
+    t.`ST_ID_at`,
+    t.`PR_ID_isPlaying`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`ST_ID_at`,
+                x.`PR_ID_isPlaying`
+            ORDER BY
+                x.`ST_at_PR_isPlaying_ChangedAt` DESC,
+                x.`ST_at_PR_isPlaying_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`ST_at_PR_isPlaying_PositedAt`,
+            a.`ST_at_PR_isPlaying_Reliability`
+        FROM
+            `public`.`ST_at_PR_isPlaying_Posit` p
+        JOIN (
+            SELECT
+                `ST_at_PR_isPlaying_ID`,
+                max(`ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_PositedAt`,
+                max_by(`ST_at_PR_isPlaying_Reliability`, `ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_Reliability`
+            FROM
+                `public`.`ST_at_PR_isPlaying_Annex`
+            WHERE
+                `ST_at_PR_isPlaying_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `ST_at_PR_isPlaying_ID`
+        ) a
+        ON
+            a.`ST_at_PR_isPlaying_ID` = p.`ST_at_PR_isPlaying_ID`
+        WHERE
+            a.`ST_at_PR_isPlaying_Reliability` = 1
+        AND
+            p.`ST_at_PR_isPlaying_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`lST_at_PR_isPlaying` AS
+SELECT
+    t.`ST_at_PR_isPlaying_ID`,
+    t.`ST_at_PR_isPlaying_ChangedAt`,
+    t.`ST_at_PR_isPlaying_PositedAt`,
+    t.`ST_at_PR_isPlaying_Reliability`,
+    t.`ST_ID_at`,
+    t.`PR_ID_isPlaying`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`ST_ID_at`,
+                x.`PR_ID_isPlaying`
+            ORDER BY
+                x.`ST_at_PR_isPlaying_ChangedAt` DESC,
+                x.`ST_at_PR_isPlaying_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`ST_at_PR_isPlaying_PositedAt`,
+            a.`ST_at_PR_isPlaying_Reliability`
+        FROM
+            `public`.`ST_at_PR_isPlaying_Posit` p
+        JOIN (
+            SELECT
+                `ST_at_PR_isPlaying_ID`,
+                max(`ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_PositedAt`,
+                max_by(`ST_at_PR_isPlaying_Reliability`, `ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_Reliability`
+            FROM
+                `public`.`ST_at_PR_isPlaying_Annex`
+            GROUP BY
+                `ST_at_PR_isPlaying_ID`
+        ) a
+        ON
+            a.`ST_at_PR_isPlaying_ID` = p.`ST_at_PR_isPlaying_ID`
+        WHERE
+            a.`ST_at_PR_isPlaying_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`pST_at_PR_isPlaying` AS
+SELECT
+    t.`ST_at_PR_isPlaying_ID`,
+    t.`ST_at_PR_isPlaying_ChangedAt`,
+    t.`ST_at_PR_isPlaying_PositedAt`,
+    t.`ST_at_PR_isPlaying_Reliability`,
+    t.`ST_ID_at`,
+    t.`PR_ID_isPlaying`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`ST_ID_at`,
+                x.`PR_ID_isPlaying`
+            ORDER BY
+                x.`ST_at_PR_isPlaying_ChangedAt` DESC,
+                x.`ST_at_PR_isPlaying_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`ST_at_PR_isPlaying_PositedAt`,
+            a.`ST_at_PR_isPlaying_Reliability`
+        FROM
+            `public`.`ST_at_PR_isPlaying_Posit` p
+        JOIN (
+            SELECT
+                `ST_at_PR_isPlaying_ID`,
+                max(`ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_PositedAt`,
+                max_by(`ST_at_PR_isPlaying_Reliability`, `ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_Reliability`
+            FROM
+                `public`.`ST_at_PR_isPlaying_Annex`
+            GROUP BY
+                `ST_at_PR_isPlaying_ID`
+        ) a
+        ON
+            a.`ST_at_PR_isPlaying_ID` = p.`ST_at_PR_isPlaying_ID`
+        WHERE
+            a.`ST_at_PR_isPlaying_Reliability` = 1
+        AND
+            p.`ST_at_PR_isPlaying_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`nST_at_PR_isPlaying` AS
+SELECT
+    t.`ST_at_PR_isPlaying_ID`,
+    t.`ST_at_PR_isPlaying_ChangedAt`,
+    t.`ST_at_PR_isPlaying_PositedAt`,
+    t.`ST_at_PR_isPlaying_Reliability`,
+    t.`ST_ID_at`,
+    t.`PR_ID_isPlaying`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`ST_ID_at`,
+                x.`PR_ID_isPlaying`
+            ORDER BY
+                x.`ST_at_PR_isPlaying_ChangedAt` DESC,
+                x.`ST_at_PR_isPlaying_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`ST_at_PR_isPlaying_PositedAt`,
+            a.`ST_at_PR_isPlaying_Reliability`
+        FROM
+            `public`.`ST_at_PR_isPlaying_Posit` p
+        JOIN (
+            SELECT
+                `ST_at_PR_isPlaying_ID`,
+                max(`ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_PositedAt`,
+                max_by(`ST_at_PR_isPlaying_Reliability`, `ST_at_PR_isPlaying_PositedAt`) AS `ST_at_PR_isPlaying_Reliability`
+            FROM
+                `public`.`ST_at_PR_isPlaying_Annex`
+            GROUP BY
+                `ST_at_PR_isPlaying_ID`
+        ) a
+        ON
+            a.`ST_at_PR_isPlaying_ID` = p.`ST_at_PR_isPlaying_ID`
+        WHERE
+            a.`ST_at_PR_isPlaying_Reliability` = 1
+        AND
+            p.`ST_at_PR_isPlaying_ChangedAt` <= CAST(utc_timestamp() AS datetime)
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`dST_at_PR_isPlaying` AS
+SELECT
+    l.*
+FROM
+    `public`.`lST_at_PR_isPlaying` l
+WHERE
+    l.`ST_at_PR_isPlaying_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`tAC_parent_AC_child_PAT_having` AS
+SELECT
+    t.`AC_parent_AC_child_PAT_having_ID`,
+    t.`AC_parent_AC_child_PAT_having_PositedAt`,
+    t.`AC_parent_AC_child_PAT_having_Reliability`,
+    t.`AC_ID_parent`,
+    t.`AC_ID_child`,
+    `kPAT_having`.`PAT_ParentalType` AS `PAT_ParentalType`,
+    t.`PAT_ID_having`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_parent`,
+                x.`AC_ID_child`,
+                x.`PAT_ID_having`
+            ORDER BY
+                x.`AC_parent_AC_child_PAT_having_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_parent_AC_child_PAT_having_PositedAt`,
+            a.`AC_parent_AC_child_PAT_having_Reliability`
+        FROM
+            `public`.`AC_parent_AC_child_PAT_having_Posit` p
+        JOIN (
+            SELECT
+                `AC_parent_AC_child_PAT_having_ID`,
+                max(`AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_PositedAt`,
+                max_by(`AC_parent_AC_child_PAT_having_Reliability`, `AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_Reliability`
+            FROM
+                `public`.`AC_parent_AC_child_PAT_having_Annex`
+            WHERE
+                `AC_parent_AC_child_PAT_having_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `AC_parent_AC_child_PAT_having_ID`
+        ) a
+        ON
+            a.`AC_parent_AC_child_PAT_having_ID` = p.`AC_parent_AC_child_PAT_having_ID`
+        WHERE
+            a.`AC_parent_AC_child_PAT_having_Reliability` = 1
+    ) x
+) t
+LEFT JOIN
+    `public`.`PAT_ParentalType` `kPAT_having`
+ON
+    `kPAT_having`.`PAT_ID` = t.`PAT_ID_having`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`lAC_parent_AC_child_PAT_having` AS
+SELECT
+    t.`AC_parent_AC_child_PAT_having_ID`,
+    t.`AC_parent_AC_child_PAT_having_PositedAt`,
+    t.`AC_parent_AC_child_PAT_having_Reliability`,
+    t.`AC_ID_parent`,
+    t.`AC_ID_child`,
+    `kPAT_having`.`PAT_ParentalType` AS `PAT_ParentalType`,
+    t.`PAT_ID_having`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_parent`,
+                x.`AC_ID_child`,
+                x.`PAT_ID_having`
+            ORDER BY
+                x.`AC_parent_AC_child_PAT_having_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_parent_AC_child_PAT_having_PositedAt`,
+            a.`AC_parent_AC_child_PAT_having_Reliability`
+        FROM
+            `public`.`AC_parent_AC_child_PAT_having_Posit` p
+        JOIN (
+            SELECT
+                `AC_parent_AC_child_PAT_having_ID`,
+                max(`AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_PositedAt`,
+                max_by(`AC_parent_AC_child_PAT_having_Reliability`, `AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_Reliability`
+            FROM
+                `public`.`AC_parent_AC_child_PAT_having_Annex`
+            GROUP BY
+                `AC_parent_AC_child_PAT_having_ID`
+        ) a
+        ON
+            a.`AC_parent_AC_child_PAT_having_ID` = p.`AC_parent_AC_child_PAT_having_ID`
+        WHERE
+            a.`AC_parent_AC_child_PAT_having_Reliability` = 1
+    ) x
+) t
+LEFT JOIN
+    `public`.`PAT_ParentalType` `kPAT_having`
+ON
+    `kPAT_having`.`PAT_ID` = t.`PAT_ID_having`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`pAC_parent_AC_child_PAT_having` AS
+SELECT
+    t.`AC_parent_AC_child_PAT_having_ID`,
+    t.`AC_parent_AC_child_PAT_having_PositedAt`,
+    t.`AC_parent_AC_child_PAT_having_Reliability`,
+    t.`AC_ID_parent`,
+    t.`AC_ID_child`,
+    `kPAT_having`.`PAT_ParentalType` AS `PAT_ParentalType`,
+    t.`PAT_ID_having`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_parent`,
+                x.`AC_ID_child`,
+                x.`PAT_ID_having`
+            ORDER BY
+                x.`AC_parent_AC_child_PAT_having_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_parent_AC_child_PAT_having_PositedAt`,
+            a.`AC_parent_AC_child_PAT_having_Reliability`
+        FROM
+            `public`.`AC_parent_AC_child_PAT_having_Posit` p
+        JOIN (
+            SELECT
+                `AC_parent_AC_child_PAT_having_ID`,
+                max(`AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_PositedAt`,
+                max_by(`AC_parent_AC_child_PAT_having_Reliability`, `AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_Reliability`
+            FROM
+                `public`.`AC_parent_AC_child_PAT_having_Annex`
+            GROUP BY
+                `AC_parent_AC_child_PAT_having_ID`
+        ) a
+        ON
+            a.`AC_parent_AC_child_PAT_having_ID` = p.`AC_parent_AC_child_PAT_having_ID`
+        WHERE
+            a.`AC_parent_AC_child_PAT_having_Reliability` = 1
+    ) x
+) t
+LEFT JOIN
+    `public`.`PAT_ParentalType` `kPAT_having`
+ON
+    `kPAT_having`.`PAT_ID` = t.`PAT_ID_having`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`nAC_parent_AC_child_PAT_having` AS
+SELECT
+    t.`AC_parent_AC_child_PAT_having_ID`,
+    t.`AC_parent_AC_child_PAT_having_PositedAt`,
+    t.`AC_parent_AC_child_PAT_having_Reliability`,
+    t.`AC_ID_parent`,
+    t.`AC_ID_child`,
+    `kPAT_having`.`PAT_ParentalType` AS `PAT_ParentalType`,
+    t.`PAT_ID_having`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`AC_ID_parent`,
+                x.`AC_ID_child`,
+                x.`PAT_ID_having`
+            ORDER BY
+                x.`AC_parent_AC_child_PAT_having_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`AC_parent_AC_child_PAT_having_PositedAt`,
+            a.`AC_parent_AC_child_PAT_having_Reliability`
+        FROM
+            `public`.`AC_parent_AC_child_PAT_having_Posit` p
+        JOIN (
+            SELECT
+                `AC_parent_AC_child_PAT_having_ID`,
+                max(`AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_PositedAt`,
+                max_by(`AC_parent_AC_child_PAT_having_Reliability`, `AC_parent_AC_child_PAT_having_PositedAt`) AS `AC_parent_AC_child_PAT_having_Reliability`
+            FROM
+                `public`.`AC_parent_AC_child_PAT_having_Annex`
+            GROUP BY
+                `AC_parent_AC_child_PAT_having_ID`
+        ) a
+        ON
+            a.`AC_parent_AC_child_PAT_having_ID` = p.`AC_parent_AC_child_PAT_having_ID`
+        WHERE
+            a.`AC_parent_AC_child_PAT_having_Reliability` = 1
+    ) x
+) t
+LEFT JOIN
+    `public`.`PAT_ParentalType` `kPAT_having`
+ON
+    `kPAT_having`.`PAT_ID` = t.`PAT_ID_having`
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`tPR_content_ST_location_EV_of` AS
+SELECT
+    t.`PR_content_ST_location_EV_of_ID`,
+    t.`PR_content_ST_location_EV_of_PositedAt`,
+    t.`PR_content_ST_location_EV_of_Reliability`,
+    t.`PR_ID_content`,
+    t.`ST_ID_location`,
+    t.`EV_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_of`
+            ORDER BY
+                x.`PR_content_ST_location_EV_of_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`PR_content_ST_location_EV_of_PositedAt`,
+            a.`PR_content_ST_location_EV_of_Reliability`
+        FROM
+            `public`.`PR_content_ST_location_EV_of_Posit` p
+        JOIN (
+            SELECT
+                `PR_content_ST_location_EV_of_ID`,
+                max(`PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_PositedAt`,
+                max_by(`PR_content_ST_location_EV_of_Reliability`, `PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_Reliability`
+            FROM
+                `public`.`PR_content_ST_location_EV_of_Annex`
+            WHERE
+                `PR_content_ST_location_EV_of_PositedAt` <= CAST(@positingTimepoint AS datetime)
+            GROUP BY
+                `PR_content_ST_location_EV_of_ID`
+        ) a
+        ON
+            a.`PR_content_ST_location_EV_of_ID` = p.`PR_content_ST_location_EV_of_ID`
+        WHERE
+            a.`PR_content_ST_location_EV_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`lPR_content_ST_location_EV_of` AS
+SELECT
+    t.`PR_content_ST_location_EV_of_ID`,
+    t.`PR_content_ST_location_EV_of_PositedAt`,
+    t.`PR_content_ST_location_EV_of_Reliability`,
+    t.`PR_ID_content`,
+    t.`ST_ID_location`,
+    t.`EV_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_of`
+            ORDER BY
+                x.`PR_content_ST_location_EV_of_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`PR_content_ST_location_EV_of_PositedAt`,
+            a.`PR_content_ST_location_EV_of_Reliability`
+        FROM
+            `public`.`PR_content_ST_location_EV_of_Posit` p
+        JOIN (
+            SELECT
+                `PR_content_ST_location_EV_of_ID`,
+                max(`PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_PositedAt`,
+                max_by(`PR_content_ST_location_EV_of_Reliability`, `PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_Reliability`
+            FROM
+                `public`.`PR_content_ST_location_EV_of_Annex`
+            GROUP BY
+                `PR_content_ST_location_EV_of_ID`
+        ) a
+        ON
+            a.`PR_content_ST_location_EV_of_ID` = p.`PR_content_ST_location_EV_of_ID`
+        WHERE
+            a.`PR_content_ST_location_EV_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`pPR_content_ST_location_EV_of` AS
+SELECT
+    t.`PR_content_ST_location_EV_of_ID`,
+    t.`PR_content_ST_location_EV_of_PositedAt`,
+    t.`PR_content_ST_location_EV_of_Reliability`,
+    t.`PR_ID_content`,
+    t.`ST_ID_location`,
+    t.`EV_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_of`
+            ORDER BY
+                x.`PR_content_ST_location_EV_of_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`PR_content_ST_location_EV_of_PositedAt`,
+            a.`PR_content_ST_location_EV_of_Reliability`
+        FROM
+            `public`.`PR_content_ST_location_EV_of_Posit` p
+        JOIN (
+            SELECT
+                `PR_content_ST_location_EV_of_ID`,
+                max(`PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_PositedAt`,
+                max_by(`PR_content_ST_location_EV_of_Reliability`, `PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_Reliability`
+            FROM
+                `public`.`PR_content_ST_location_EV_of_Annex`
+            GROUP BY
+                `PR_content_ST_location_EV_of_ID`
+        ) a
+        ON
+            a.`PR_content_ST_location_EV_of_ID` = p.`PR_content_ST_location_EV_of_ID`
+        WHERE
+            a.`PR_content_ST_location_EV_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `public`.`nPR_content_ST_location_EV_of` AS
+SELECT
+    t.`PR_content_ST_location_EV_of_ID`,
+    t.`PR_content_ST_location_EV_of_PositedAt`,
+    t.`PR_content_ST_location_EV_of_Reliability`,
+    t.`PR_ID_content`,
+    t.`ST_ID_location`,
+    t.`EV_ID_of`
+FROM (
+    -- the posit with the latest changing time, and of those, the one posited last, picked by a window and kept by the
+    -- filter outside it
+    SELECT
+        x.*,
+        -- for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                x.`EV_ID_of`
+            ORDER BY
+                x.`PR_content_ST_location_EV_of_PositedAt` DESC
+        ) AS `latest`
+    FROM (
+        -- the posits that are asserted, each with its latest annex row
+        SELECT
+            p.*,
+            a.`PR_content_ST_location_EV_of_PositedAt`,
+            a.`PR_content_ST_location_EV_of_Reliability`
+        FROM
+            `public`.`PR_content_ST_location_EV_of_Posit` p
+        JOIN (
+            SELECT
+                `PR_content_ST_location_EV_of_ID`,
+                max(`PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_PositedAt`,
+                max_by(`PR_content_ST_location_EV_of_Reliability`, `PR_content_ST_location_EV_of_PositedAt`) AS `PR_content_ST_location_EV_of_Reliability`
+            FROM
+                `public`.`PR_content_ST_location_EV_of_Annex`
+            GROUP BY
+                `PR_content_ST_location_EV_of_ID`
+        ) a
+        ON
+            a.`PR_content_ST_location_EV_of_ID` = p.`PR_content_ST_location_EV_of_ID`
+        WHERE
+            a.`PR_content_ST_location_EV_of_Reliability` = 1
+    ) x
+) t
+WHERE
+    t.`latest` = 1
+;
+-- NATURAL KEYS -------------------------------------------------------------------------------------------------------
+--
+-- A natural key is a route in the model: the values that identify an anchor or a nexus, reached from it through its
+-- attributes, its roles and ties (see naturalKeys() in Helpers.js for the rules a route follows). For each route of
+-- each anchor and nexus there is
+--
+--   key_<anchor or nexus>_<route>          the key of every identity, from the latest values, with one column for
+--                                          each value; a value with a checksum is followed by the checksum, which is
+--                                          what it is matched on
+--   pkey_<anchor or nexus>_<route>         the key of every identity at @changingTimepoint, from the point-in-time
+--                                          perspectives, for a route that passes something historized, since its key
+--                                          can change (on other databases a function that takes the time)
+--   ic_key_<anchor or nexus>_<route>       the keys that more than one identity has, and the identities that have
+--                                          more than one key; part of IntegrityViolations
+--
+-- Nothing makes a key unique, so a lookup through a key view can find more than one identity when ic_key_ is not empty.
+--
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_ST_Stage_1st` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_LOC_Stage_Location` AS `ST_LOC_Stage_Location`,
+    `ST`.`ST_LOC_Checksum` AS `ST_LOC_Checksum`
+FROM
+    `public`.`lST_Stage` `ST`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_ST_Stage_1st` AS
+SELECT
+    'key_ST_Stage_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'ST_LOC_Checksum', CAST(`ST_LOC_Checksum` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `ST_ID`) AS `Occurrences`
+FROM
+    `public`.`key_ST_Stage_1st`
+WHERE
+    `ST_LOC_Checksum` IS NOT NULL
+GROUP BY
+    `ST_LOC_Checksum`
+HAVING
+    COUNT(DISTINCT `ST_ID`) > 1
+UNION ALL
+SELECT
+    'key_ST_Stage_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_ST_Stage_1st`
+GROUP BY
+    `ST_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_ST_Stage_2nd` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_NAM_Stage_Name` AS `ST_NAM_Stage_Name`
+FROM
+    `public`.`lST_Stage` `ST`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Stage at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_ST_Stage_2nd` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_NAM_Stage_Name` AS `ST_NAM_Stage_Name`
+FROM
+    `public`.`pST_Stage` `ST`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_ST_Stage_2nd` AS
+SELECT
+    'key_ST_Stage_2nd' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'ST_NAM_Stage_Name', CAST(`ST_NAM_Stage_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `ST_ID`) AS `Occurrences`
+FROM
+    `public`.`key_ST_Stage_2nd`
+WHERE
+    `ST_NAM_Stage_Name` IS NOT NULL
+GROUP BY
+    `ST_NAM_Stage_Name`
+HAVING
+    COUNT(DISTINCT `ST_ID`) > 1
+UNION ALL
+SELECT
+    'key_ST_Stage_2nd',
+    'more than one natural key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_ST_Stage_2nd`
+GROUP BY
+    `ST_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of AC_Actor
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_AC_Actor_1st` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `AC`.`AC_NAM_Actor_Name` AS `AC_NAM_Actor_Name`
+FROM
+    `public`.`lAC_Actor` `AC`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 1st key of AC_Actor at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_AC_Actor_1st` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `AC`.`AC_NAM_Actor_Name` AS `AC_NAM_Actor_Name`
+FROM
+    `public`.`pAC_Actor` `AC`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of AC_Actor
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_AC_Actor_1st` AS
+SELECT
+    'key_AC_Actor_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'AC_NAM_Actor_Name', CAST(`AC_NAM_Actor_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `AC_ID`) AS `Occurrences`
+FROM
+    `public`.`key_AC_Actor_1st`
+WHERE
+    `AC_NAM_Actor_Name` IS NOT NULL
+GROUP BY
+    `AC_NAM_Actor_Name`
+HAVING
+    COUNT(DISTINCT `AC_ID`) > 1
+UNION ALL
+SELECT
+    'key_AC_Actor_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_AC_Actor_1st`
+GROUP BY
+    `AC_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of PR_Program
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_PR_Program_1st` AS
+SELECT
+    `PR`.`PR_ID` AS `PR_ID`,
+    `PR`.`PR_NAM_Program_Name` AS `PR_NAM_Program_Name`
+FROM
+    `public`.`lPR_Program` `PR`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of PR_Program
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_PR_Program_1st` AS
+SELECT
+    'key_PR_Program_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'PR_NAM_Program_Name', CAST(`PR_NAM_Program_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `PR_ID`) AS `Occurrences`
+FROM
+    `public`.`key_PR_Program_1st`
+WHERE
+    `PR_NAM_Program_Name` IS NOT NULL
+GROUP BY
+    `PR_NAM_Program_Name`
+HAVING
+    COUNT(DISTINCT `PR_ID`) > 1
+UNION ALL
+SELECT
+    'key_PR_Program_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'PR_ID', CAST(`PR_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_PR_Program_1st`
+GROUP BY
+    `PR_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of EV_Event
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_EV_Event_1st` AS
+SELECT
+    `EV`.`EV_ID` AS `EV_ID`,
+    `EV`.`EV_DAT_Event_Date` AS `EV_DAT_Event_Date`,
+    `s2`.`ST_LOC_Stage_Location` AS `wasHeldAt_ST_LOC_Stage_Location`,
+    `s2`.`ST_LOC_Checksum` AS `wasHeldAt_ST_LOC_Checksum`,
+    `s4`.`PR_NAM_Program_Name` AS `wasPlayed_PR_NAM_Program_Name`
+FROM
+    `public`.`lEV_Event` `EV`
+LEFT JOIN
+    `public`.`lST_Stage` `s2`
+ON
+    `s2`.`ST_ID` = `EV`.`ST_ID_wasHeldAt`
+LEFT JOIN
+    `public`.`lPR_Program` `s4`
+ON
+    `s4`.`PR_ID` = `EV`.`PR_ID_wasPlayed`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of EV_Event
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_EV_Event_1st` AS
+SELECT
+    'key_EV_Event_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'EV_DAT_Event_Date', CAST(`EV_DAT_Event_Date` AS VARCHAR),
+        'wasHeldAt_ST_LOC_Checksum', CAST(`wasHeldAt_ST_LOC_Checksum` AS VARCHAR),
+        'wasPlayed_PR_NAM_Program_Name', CAST(`wasPlayed_PR_NAM_Program_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `EV_ID`) AS `Occurrences`
+FROM
+    `public`.`key_EV_Event_1st`
+WHERE
+    `EV_DAT_Event_Date` IS NOT NULL
+AND
+    `wasHeldAt_ST_LOC_Checksum` IS NOT NULL
+AND
+    `wasPlayed_PR_NAM_Program_Name` IS NOT NULL
+GROUP BY
+    `EV_DAT_Event_Date`,
+    `wasHeldAt_ST_LOC_Checksum`,
+    `wasPlayed_PR_NAM_Program_Name`
+HAVING
+    COUNT(DISTINCT `EV_ID`) > 1
+UNION ALL
+SELECT
+    'key_EV_Event_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_EV_Event_1st`
+GROUP BY
+    `EV_ID`
+HAVING
+    COUNT(*) > 1;
+-- INTEGRITY CHECKS ---------------------------------------------------------------------------------------------------
+--
+-- Every table is a Primary Key table, so a key is never stored twice: a row with a key that is there already replaces
+-- it. StarRocks does not enforce the unique and foreign keys that the tables declare in their properties, which only tell
+-- the optimizer what it may assume. A violation is therefore not an error, but wrong results. Every table that declares
+-- something that can be broken has a view, ic_<table>, that returns the rows that break it:
+--
+--   duplicate unique key                          the value of a knot, or the identity of a posit, more than once; in a
+--                                                 posit table also the same value (the same roles) at the same changing
+--                                                 time, and the same anchor of a tie that is one to one
+--   no row in <table> for <column>                a reference to a row that does not exist
+--
+-- In a bitemporal model an attribute and a tie are a posit table and an annex table, each with a view (ic_<posit table>,
+-- ic_<annex table>), and a third view, ic_<attribute or tie>, for what the two say together:
+--
+--   temporal duplicate                            two annex rows with the same entity (the identifiers of a tie, or all
+--                                                 its roles), changing time, positing time and reliability
+--   more than one posit asserted at a time        for the same entity (the identifiers of a tie) and changing time, more
+--                                                 than one posit asserted at a positing time: a correction retracts
+--                                                 what it corrects at its own positing time
+--   restatement                                   in an attribute or a tie that may not store them, a value that is
+--                                                 asserted at the changing time after the one that has it already
+--
+-- A view that returns nothing has nothing wrong. IntegrityViolations is all of them together; it reads every table.
+-- It also has the checks of the natural keys, ic_key_<anchor or nexus>_<route>, which are made with the keys: a key
+-- that more than one identity has (duplicate natural key), and an identity with more than one key (more than one
+-- natural key).
+--
+--   Construct     the table
+--   Violation     what is wrong
+--   ViolationKey  the key of the rows, as a JSON object of column and value (as text: a date or time cannot be a JSON value)
+--   Occurrences   how many rows
+--
+-- The orphan checks join to the table that is referred to and look for the rows without a match. They use a
+-- column of the referred table in the WHERE clause, so a foreign key cannot make the optimizer drop the join.
+--
+-- The checks of a declared unique key count with a window, not with a GROUP BY. The optimizer takes a declared unique key
+-- to be true, so a GROUP BY of it is one row for each group, and COUNT(*) is 1: the check would find nothing, whatever is
+-- stored. A window is not changed so, and of each group that is there more than once, the first row is shown.
+--
+-- PAT_ParentalType integrity --------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PAT_ParentalType` AS
+SELECT
+    'PAT_ParentalType' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('PAT_ParentalType', CAST(d.`PAT_ParentalType` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `PAT_ParentalType`,
+        COUNT(*) OVER (PARTITION BY `PAT_ParentalType`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `PAT_ParentalType` ORDER BY `PAT_ID`) AS `occurrence`
+    FROM
+        `public`.`PAT_ParentalType`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1;
+-- GEN_Gender integrity --------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_GEN_Gender` AS
+SELECT
+    'GEN_Gender' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('GEN_Gender', CAST(d.`GEN_Gender` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `GEN_Gender`,
+        COUNT(*) OVER (PARTITION BY `GEN_Gender`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `GEN_Gender` ORDER BY `GEN_ID`) AS `occurrence`
+    FROM
+        `public`.`GEN_Gender`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1;
+-- PLV_ProfessionalLevel integrity --------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PLV_ProfessionalLevel` AS
+SELECT
+    'PLV_ProfessionalLevel' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('PLV_Checksum', CAST(d.`PLV_Checksum` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `PLV_Checksum`,
+        COUNT(*) OVER (PARTITION BY `PLV_Checksum`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `PLV_Checksum` ORDER BY `PLV_ID`) AS `occurrence`
+    FROM
+        `public`.`PLV_ProfessionalLevel`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1;
+-- UTL_Utilization integrity --------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_UTL_Utilization` AS
+SELECT
+    'UTL_Utilization' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('UTL_Utilization', CAST(d.`UTL_Utilization` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `UTL_Utilization`,
+        COUNT(*) OVER (PARTITION BY `UTL_Utilization`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `UTL_Utilization` ORDER BY `UTL_ID`) AS `occurrence`
+    FROM
+        `public`.`UTL_Utilization`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1;
+-- ONG_Ongoing integrity --------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ONG_Ongoing` AS
+SELECT
+    'ONG_Ongoing' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('ONG_Ongoing', CAST(d.`ONG_Ongoing` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `ONG_Ongoing`,
+        COUNT(*) OVER (PARTITION BY `ONG_Ongoing`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `ONG_Ongoing` ORDER BY `ONG_ID`) AS `occurrence`
+    FROM
+        `public`.`ONG_Ongoing`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1;
+-- RAT_Rating integrity --------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_RAT_Rating` AS
+SELECT
+    'RAT_Rating' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('RAT_Rating', CAST(d.`RAT_Rating` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `RAT_Rating`,
+        COUNT(*) OVER (PARTITION BY `RAT_Rating`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `RAT_Rating` ORDER BY `RAT_ID`) AS `occurrence`
+    FROM
+        `public`.`RAT_Rating`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1;
+-- ETY_EventType integrity --------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ETY_EventType` AS
+SELECT
+    'ETY_EventType' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('ETY_EventType', CAST(d.`ETY_EventType` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `ETY_EventType`,
+        COUNT(*) OVER (PARTITION BY `ETY_EventType`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `ETY_EventType` ORDER BY `ETY_ID`) AS `occurrence`
+    FROM
+        `public`.`ETY_EventType`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1;
+-- EV_Event integrity -------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_Event` AS
+SELECT
+    'EV_Event' AS `Construct`,
+    'no row in ST_Stage for ST_ID_wasHeldAt' AS `Violation`,
+    CAST(json_object('ST_ID_wasHeldAt', CAST(c.`ST_ID_wasHeldAt` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_Event` c
+LEFT JOIN
+    `public`.`ST_Stage` p
+ON
+    p.`ST_ID` = c.`ST_ID_wasHeldAt`
+WHERE
+    p.`ST_ID` IS NULL
+GROUP BY
+    c.`ST_ID_wasHeldAt`
+UNION ALL
+SELECT
+    'EV_Event' AS `Construct`,
+    'no row in PR_Program for PR_ID_wasPlayed' AS `Violation`,
+    CAST(json_object('PR_ID_wasPlayed', CAST(c.`PR_ID_wasPlayed` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_Event` c
+LEFT JOIN
+    `public`.`PR_Program` p
+ON
+    p.`PR_ID` = c.`PR_ID_wasPlayed`
+WHERE
+    p.`PR_ID` IS NULL
+GROUP BY
+    c.`PR_ID_wasPlayed`
+UNION ALL
+SELECT
+    'EV_Event' AS `Construct`,
+    'no row in ETY_EventType for ETY_ID_of' AS `Violation`,
+    CAST(json_object('ETY_ID_of', CAST(c.`ETY_ID_of` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_Event` c
+LEFT JOIN
+    `public`.`ETY_EventType` p
+ON
+    p.`ETY_ID` = c.`ETY_ID_of`
+WHERE
+    p.`ETY_ID` IS NULL
+GROUP BY
+    c.`ETY_ID_of`
+;
+-- EV_DAT_Event_Date_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_DAT_Event_Date_Posit` AS
+SELECT
+    'EV_DAT_Event_Date_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('EV_DAT_ID', CAST(d.`EV_DAT_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `EV_DAT_ID`,
+        COUNT(*) OVER (PARTITION BY `EV_DAT_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `EV_DAT_ID` ORDER BY `EV_ID`) AS `occurrence`
+    FROM
+        `public`.`EV_DAT_Event_Date_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'EV_DAT_Event_Date_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR),
+        'EV_DAT_Event_Date', CAST(`EV_DAT_Event_Date` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_DAT_Event_Date_Posit`
+GROUP BY
+    `EV_ID`,
+    `EV_DAT_Event_Date`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'EV_DAT_Event_Date_Posit',
+    'no row in EV_Event for EV_ID',
+    CAST(json_object('EV_ID', CAST(c.`EV_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_DAT_Event_Date_Posit` c
+LEFT JOIN
+    `public`.`EV_Event` p
+ON
+    p.`EV_ID` = c.`EV_ID`
+WHERE
+    p.`EV_ID` IS NULL
+GROUP BY
+    c.`EV_ID`
+;
+-- EV_DAT_Event_Date_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_DAT_Event_Date_Annex` AS
+SELECT
+    'EV_DAT_Event_Date_Annex' AS `Construct`,
+    'no row in EV_DAT_Event_Date_Posit for EV_DAT_ID' AS `Violation`,
+    CAST(json_object('EV_DAT_ID', CAST(c.`EV_DAT_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_DAT_Event_Date_Annex` c
+LEFT JOIN
+    `public`.`EV_DAT_Event_Date_Posit` p
+ON
+    p.`EV_DAT_ID` = c.`EV_DAT_ID`
+WHERE
+    p.`EV_DAT_ID` IS NULL
+GROUP BY
+    c.`EV_DAT_ID`
+;
+-- EV_DAT_Event_Date integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_EV_DAT_Event_Date` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'EV_DAT_Event_Date' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR),
+        'EV_DAT_PositedAt', CAST(`EV_DAT_PositedAt` AS VARCHAR),
+        'EV_DAT_Reliability', CAST(`EV_DAT_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_DAT_Event_Date`
+GROUP BY
+    `EV_ID`,
+    `EV_DAT_PositedAt`,
+    `EV_DAT_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'EV_DAT_Event_Date',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'EV_ID', CAST(s.`EV_ID` AS VARCHAR),
+        'EV_DAT_PositedAt', CAST(s.`EV_DAT_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`EV_ID`,
+        c.`EV_DAT_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`EV_ID`
+            ORDER BY
+                c.`EV_DAT_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`EV_ID`,
+            a.`EV_DAT_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`EV_DAT_ID` ORDER BY a.`EV_DAT_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `EV_DAT_ID`,
+                `EV_ID`,
+                `EV_DAT_PositedAt`,
+                IF(`EV_DAT_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`EV_DAT_Event_Date`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`EV_ID`,
+    s.`EV_DAT_PositedAt`,
+    s.`asserted`
+;
+-- EV_AUD_Event_Audience_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_AUD_Event_Audience_Posit` AS
+SELECT
+    'EV_AUD_Event_Audience_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('EV_AUD_ID', CAST(d.`EV_AUD_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `EV_AUD_ID`,
+        COUNT(*) OVER (PARTITION BY `EV_AUD_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `EV_AUD_ID` ORDER BY `EV_ID`) AS `occurrence`
+    FROM
+        `public`.`EV_AUD_Event_Audience_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'EV_AUD_Event_Audience_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR),
+        'EV_AUD_Event_Audience', CAST(`EV_AUD_Event_Audience` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_AUD_Event_Audience_Posit`
+GROUP BY
+    `EV_ID`,
+    `EV_AUD_Event_Audience`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'EV_AUD_Event_Audience_Posit',
+    'no row in EV_Event for EV_ID',
+    CAST(json_object('EV_ID', CAST(c.`EV_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_AUD_Event_Audience_Posit` c
+LEFT JOIN
+    `public`.`EV_Event` p
+ON
+    p.`EV_ID` = c.`EV_ID`
+WHERE
+    p.`EV_ID` IS NULL
+GROUP BY
+    c.`EV_ID`
+;
+-- EV_AUD_Event_Audience_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_AUD_Event_Audience_Annex` AS
+SELECT
+    'EV_AUD_Event_Audience_Annex' AS `Construct`,
+    'no row in EV_AUD_Event_Audience_Posit for EV_AUD_ID' AS `Violation`,
+    CAST(json_object('EV_AUD_ID', CAST(c.`EV_AUD_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_AUD_Event_Audience_Annex` c
+LEFT JOIN
+    `public`.`EV_AUD_Event_Audience_Posit` p
+ON
+    p.`EV_AUD_ID` = c.`EV_AUD_ID`
+WHERE
+    p.`EV_AUD_ID` IS NULL
+GROUP BY
+    c.`EV_AUD_ID`
+;
+-- EV_AUD_Event_Audience integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_EV_AUD_Event_Audience` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'EV_AUD_Event_Audience' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR),
+        'EV_AUD_PositedAt', CAST(`EV_AUD_PositedAt` AS VARCHAR),
+        'EV_AUD_Reliability', CAST(`EV_AUD_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_AUD_Event_Audience`
+GROUP BY
+    `EV_ID`,
+    `EV_AUD_PositedAt`,
+    `EV_AUD_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'EV_AUD_Event_Audience',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'EV_ID', CAST(s.`EV_ID` AS VARCHAR),
+        'EV_AUD_PositedAt', CAST(s.`EV_AUD_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`EV_ID`,
+        c.`EV_AUD_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`EV_ID`
+            ORDER BY
+                c.`EV_AUD_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`EV_ID`,
+            a.`EV_AUD_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`EV_AUD_ID` ORDER BY a.`EV_AUD_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `EV_AUD_ID`,
+                `EV_ID`,
+                `EV_AUD_PositedAt`,
+                IF(`EV_AUD_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`EV_AUD_Event_Audience`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`EV_ID`,
+    s.`EV_AUD_PositedAt`,
+    s.`asserted`
+;
+-- EV_REV_Event_Revenue_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_REV_Event_Revenue_Posit` AS
+SELECT
+    'EV_REV_Event_Revenue_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('EV_REV_ID', CAST(d.`EV_REV_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `EV_REV_ID`,
+        COUNT(*) OVER (PARTITION BY `EV_REV_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `EV_REV_ID` ORDER BY `EV_ID`) AS `occurrence`
+    FROM
+        `public`.`EV_REV_Event_Revenue_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'EV_REV_Event_Revenue_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR),
+        'EV_REV_Event_Revenue', CAST(`EV_REV_Event_Revenue` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_REV_Event_Revenue_Posit`
+GROUP BY
+    `EV_ID`,
+    `EV_REV_Event_Revenue`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'EV_REV_Event_Revenue_Posit',
+    'no row in EV_Event for EV_ID',
+    CAST(json_object('EV_ID', CAST(c.`EV_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_REV_Event_Revenue_Posit` c
+LEFT JOIN
+    `public`.`EV_Event` p
+ON
+    p.`EV_ID` = c.`EV_ID`
+WHERE
+    p.`EV_ID` IS NULL
+GROUP BY
+    c.`EV_ID`
+;
+-- EV_REV_Event_Revenue_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_REV_Event_Revenue_Annex` AS
+SELECT
+    'EV_REV_Event_Revenue_Annex' AS `Construct`,
+    'no row in EV_REV_Event_Revenue_Posit for EV_REV_ID' AS `Violation`,
+    CAST(json_object('EV_REV_ID', CAST(c.`EV_REV_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_REV_Event_Revenue_Annex` c
+LEFT JOIN
+    `public`.`EV_REV_Event_Revenue_Posit` p
+ON
+    p.`EV_REV_ID` = c.`EV_REV_ID`
+WHERE
+    p.`EV_REV_ID` IS NULL
+GROUP BY
+    c.`EV_REV_ID`
+;
+-- EV_REV_Event_Revenue integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_EV_REV_Event_Revenue` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'EV_REV_Event_Revenue' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR),
+        'EV_REV_PositedAt', CAST(`EV_REV_PositedAt` AS VARCHAR),
+        'EV_REV_Reliability', CAST(`EV_REV_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_REV_Event_Revenue`
+GROUP BY
+    `EV_ID`,
+    `EV_REV_PositedAt`,
+    `EV_REV_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'EV_REV_Event_Revenue',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'EV_ID', CAST(s.`EV_ID` AS VARCHAR),
+        'EV_REV_PositedAt', CAST(s.`EV_REV_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`EV_ID`,
+        c.`EV_REV_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`EV_ID`
+            ORDER BY
+                c.`EV_REV_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`EV_ID`,
+            a.`EV_REV_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`EV_REV_ID` ORDER BY a.`EV_REV_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `EV_REV_ID`,
+                `EV_ID`,
+                `EV_REV_PositedAt`,
+                IF(`EV_REV_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`EV_REV_Event_Revenue`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`EV_ID`,
+    s.`EV_REV_PositedAt`,
+    s.`asserted`
+;
+-- ST_NAM_Stage_Name_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_NAM_Stage_Name_Posit` AS
+SELECT
+    'ST_NAM_Stage_Name_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('ST_NAM_ID', CAST(d.`ST_NAM_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `ST_NAM_ID`,
+        COUNT(*) OVER (PARTITION BY `ST_NAM_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `ST_NAM_ID` ORDER BY `ST_ID`) AS `occurrence`
+    FROM
+        `public`.`ST_NAM_Stage_Name_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'ST_NAM_Stage_Name_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'ST_NAM_ChangedAt', CAST(`ST_NAM_ChangedAt` AS VARCHAR),
+        'ST_NAM_Stage_Name', CAST(`ST_NAM_Stage_Name` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit`
+GROUP BY
+    `ST_ID`,
+    `ST_NAM_ChangedAt`,
+    `ST_NAM_Stage_Name`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'ST_NAM_Stage_Name_Posit',
+    'no row in ST_Stage for ST_ID',
+    CAST(json_object('ST_ID', CAST(c.`ST_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit` c
+LEFT JOIN
+    `public`.`ST_Stage` p
+ON
+    p.`ST_ID` = c.`ST_ID`
+WHERE
+    p.`ST_ID` IS NULL
+GROUP BY
+    c.`ST_ID`
+;
+-- ST_NAM_Stage_Name_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_NAM_Stage_Name_Annex` AS
+SELECT
+    'ST_NAM_Stage_Name_Annex' AS `Construct`,
+    'no row in ST_NAM_Stage_Name_Posit for ST_NAM_ID' AS `Violation`,
+    CAST(json_object('ST_NAM_ID', CAST(c.`ST_NAM_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_NAM_Stage_Name_Annex` c
+LEFT JOIN
+    `public`.`ST_NAM_Stage_Name_Posit` p
+ON
+    p.`ST_NAM_ID` = c.`ST_NAM_ID`
+WHERE
+    p.`ST_NAM_ID` IS NULL
+GROUP BY
+    c.`ST_NAM_ID`
+;
+-- ST_NAM_Stage_Name integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_ST_NAM_Stage_Name` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'ST_NAM_Stage_Name' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'ST_NAM_ChangedAt', CAST(`ST_NAM_ChangedAt` AS VARCHAR),
+        'ST_NAM_PositedAt', CAST(`ST_NAM_PositedAt` AS VARCHAR),
+        'ST_NAM_Reliability', CAST(`ST_NAM_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_NAM_Stage_Name`
+GROUP BY
+    `ST_ID`,
+    `ST_NAM_ChangedAt`,
+    `ST_NAM_PositedAt`,
+    `ST_NAM_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'ST_NAM_Stage_Name',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'ST_ID', CAST(s.`ST_ID` AS VARCHAR),
+        'ST_NAM_ChangedAt', CAST(s.`ST_NAM_ChangedAt` AS VARCHAR),
+        'ST_NAM_PositedAt', CAST(s.`ST_NAM_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`ST_ID`,
+        c.`ST_NAM_ChangedAt`,
+        c.`ST_NAM_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`ST_ID`,
+                c.`ST_NAM_ChangedAt`
+            ORDER BY
+                c.`ST_NAM_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`ST_ID`,
+            a.`ST_NAM_ChangedAt`,
+            a.`ST_NAM_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`ST_NAM_ID` ORDER BY a.`ST_NAM_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `ST_NAM_ID`,
+                `ST_ID`,
+                `ST_NAM_ChangedAt`,
+                `ST_NAM_PositedAt`,
+                IF(`ST_NAM_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`ST_NAM_Stage_Name`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`ST_ID`,
+    s.`ST_NAM_ChangedAt`,
+    s.`ST_NAM_PositedAt`,
+    s.`asserted`
+;
+-- ST_LOC_Stage_Location_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_LOC_Stage_Location_Posit` AS
+SELECT
+    'ST_LOC_Stage_Location_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('ST_LOC_ID', CAST(d.`ST_LOC_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `ST_LOC_ID`,
+        COUNT(*) OVER (PARTITION BY `ST_LOC_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `ST_LOC_ID` ORDER BY `ST_ID`) AS `occurrence`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'ST_LOC_Stage_Location_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'ST_LOC_Checksum', CAST(`ST_LOC_Checksum` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_LOC_Stage_Location_Posit`
+GROUP BY
+    `ST_ID`,
+    `ST_LOC_Checksum`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'ST_LOC_Stage_Location_Posit',
+    'no row in ST_Stage for ST_ID',
+    CAST(json_object('ST_ID', CAST(c.`ST_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_LOC_Stage_Location_Posit` c
+LEFT JOIN
+    `public`.`ST_Stage` p
+ON
+    p.`ST_ID` = c.`ST_ID`
+WHERE
+    p.`ST_ID` IS NULL
+GROUP BY
+    c.`ST_ID`
+;
+-- ST_LOC_Stage_Location_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_LOC_Stage_Location_Annex` AS
+SELECT
+    'ST_LOC_Stage_Location_Annex' AS `Construct`,
+    'no row in ST_LOC_Stage_Location_Posit for ST_LOC_ID' AS `Violation`,
+    CAST(json_object('ST_LOC_ID', CAST(c.`ST_LOC_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_LOC_Stage_Location_Annex` c
+LEFT JOIN
+    `public`.`ST_LOC_Stage_Location_Posit` p
+ON
+    p.`ST_LOC_ID` = c.`ST_LOC_ID`
+WHERE
+    p.`ST_LOC_ID` IS NULL
+GROUP BY
+    c.`ST_LOC_ID`
+;
+-- ST_LOC_Stage_Location integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_ST_LOC_Stage_Location` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'ST_LOC_Stage_Location' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'ST_LOC_PositedAt', CAST(`ST_LOC_PositedAt` AS VARCHAR),
+        'ST_LOC_Reliability', CAST(`ST_LOC_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_LOC_Stage_Location`
+GROUP BY
+    `ST_ID`,
+    `ST_LOC_PositedAt`,
+    `ST_LOC_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'ST_LOC_Stage_Location',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'ST_ID', CAST(s.`ST_ID` AS VARCHAR),
+        'ST_LOC_PositedAt', CAST(s.`ST_LOC_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`ST_ID`,
+        c.`ST_LOC_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`ST_ID`
+            ORDER BY
+                c.`ST_LOC_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`ST_ID`,
+            a.`ST_LOC_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`ST_LOC_ID` ORDER BY a.`ST_LOC_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `ST_LOC_ID`,
+                `ST_ID`,
+                `ST_LOC_PositedAt`,
+                IF(`ST_LOC_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`ST_LOC_Stage_Location`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`ST_ID`,
+    s.`ST_LOC_PositedAt`,
+    s.`asserted`
+;
+-- ST_AVG_Stage_Average_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_AVG_Stage_Average_Posit` AS
+SELECT
+    'ST_AVG_Stage_Average_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('ST_AVG_ID', CAST(d.`ST_AVG_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `ST_AVG_ID`,
+        COUNT(*) OVER (PARTITION BY `ST_AVG_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `ST_AVG_ID` ORDER BY `ST_ID`) AS `occurrence`
+    FROM
+        `public`.`ST_AVG_Stage_Average_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'ST_AVG_Stage_Average_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'ST_AVG_ChangedAt', CAST(`ST_AVG_ChangedAt` AS VARCHAR),
+        'UTL_ID', CAST(`UTL_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit`
+GROUP BY
+    `ST_ID`,
+    `ST_AVG_ChangedAt`,
+    `UTL_ID`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'ST_AVG_Stage_Average_Posit',
+    'no row in ST_Stage for ST_ID',
+    CAST(json_object('ST_ID', CAST(c.`ST_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit` c
+LEFT JOIN
+    `public`.`ST_Stage` p
+ON
+    p.`ST_ID` = c.`ST_ID`
+WHERE
+    p.`ST_ID` IS NULL
+GROUP BY
+    c.`ST_ID`
+UNION ALL
+SELECT
+    'ST_AVG_Stage_Average_Posit',
+    'no row in UTL_Utilization for UTL_ID',
+    CAST(json_object('UTL_ID', CAST(c.`UTL_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit` c
+LEFT JOIN
+    `public`.`UTL_Utilization` p
+ON
+    p.`UTL_ID` = c.`UTL_ID`
+WHERE
+    p.`UTL_ID` IS NULL
+GROUP BY
+    c.`UTL_ID`
+;
+-- ST_AVG_Stage_Average_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_AVG_Stage_Average_Annex` AS
+SELECT
+    'ST_AVG_Stage_Average_Annex' AS `Construct`,
+    'no row in ST_AVG_Stage_Average_Posit for ST_AVG_ID' AS `Violation`,
+    CAST(json_object('ST_AVG_ID', CAST(c.`ST_AVG_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_AVG_Stage_Average_Annex` c
+LEFT JOIN
+    `public`.`ST_AVG_Stage_Average_Posit` p
+ON
+    p.`ST_AVG_ID` = c.`ST_AVG_ID`
+WHERE
+    p.`ST_AVG_ID` IS NULL
+GROUP BY
+    c.`ST_AVG_ID`
+;
+-- ST_AVG_Stage_Average integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_ST_AVG_Stage_Average` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'ST_AVG_Stage_Average' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'ST_AVG_ChangedAt', CAST(`ST_AVG_ChangedAt` AS VARCHAR),
+        'ST_AVG_PositedAt', CAST(`ST_AVG_PositedAt` AS VARCHAR),
+        'ST_AVG_Reliability', CAST(`ST_AVG_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_AVG_Stage_Average`
+GROUP BY
+    `ST_ID`,
+    `ST_AVG_ChangedAt`,
+    `ST_AVG_PositedAt`,
+    `ST_AVG_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'ST_AVG_Stage_Average',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'ST_ID', CAST(s.`ST_ID` AS VARCHAR),
+        'ST_AVG_ChangedAt', CAST(s.`ST_AVG_ChangedAt` AS VARCHAR),
+        'ST_AVG_PositedAt', CAST(s.`ST_AVG_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`ST_ID`,
+        c.`ST_AVG_ChangedAt`,
+        c.`ST_AVG_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`ST_ID`,
+                c.`ST_AVG_ChangedAt`
+            ORDER BY
+                c.`ST_AVG_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`ST_ID`,
+            a.`ST_AVG_ChangedAt`,
+            a.`ST_AVG_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`ST_AVG_ID` ORDER BY a.`ST_AVG_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `ST_AVG_ID`,
+                `ST_ID`,
+                `ST_AVG_ChangedAt`,
+                `ST_AVG_PositedAt`,
+                IF(`ST_AVG_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`ST_AVG_Stage_Average`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`ST_ID`,
+    s.`ST_AVG_ChangedAt`,
+    s.`ST_AVG_PositedAt`,
+    s.`asserted`
+UNION ALL
+-- restatement in what is in effect: the latest annex row of each posit, when it asserts the posit
+SELECT
+    'ST_AVG_Stage_Average',
+    'restatement',
+    CAST(json_object(
+        'ST_ID', CAST(v.`ST_ID` AS VARCHAR),
+        'ST_AVG_ChangedAt', CAST(v.`ST_AVG_ChangedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    1
+FROM (
+    SELECT
+        e.`ST_ID`,
+        e.`ST_AVG_ChangedAt`,
+        e.`UTL_ID` AS `compared`,
+        LAG(e.`UTL_ID`) OVER (
+            PARTITION BY e.`ST_ID`
+            ORDER BY e.`ST_AVG_ChangedAt`, e.`ST_AVG_ID`
+        ) AS `previous`,
+        LAG(e.`ST_AVG_ChangedAt`) OVER (
+            PARTITION BY e.`ST_ID`
+            ORDER BY e.`ST_AVG_ChangedAt`, e.`ST_AVG_ID`
+        ) AS `previous_changing`
+    FROM (
+        SELECT
+            l.`ST_AVG_ID`,
+            l.`ST_ID`,
+            l.`ST_AVG_ChangedAt`,
+            l.`UTL_ID`,
+            l.`ST_AVG_Reliability`,
+            row_number() OVER (
+                PARTITION BY l.`ST_AVG_ID`
+                ORDER BY l.`ST_AVG_PositedAt` DESC
+            ) AS `latest`
+        FROM
+            `public`.`ST_AVG_Stage_Average` l
+    ) e
+    WHERE
+        e.`latest` = 1
+    AND
+        e.`ST_AVG_Reliability` = 1
+) v
+WHERE
+    v.`compared` = v.`previous`
+AND
+    v.`previous_changing` < v.`ST_AVG_ChangedAt`
+;
+-- ST_MIN_Stage_Minimum_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_MIN_Stage_Minimum_Posit` AS
+SELECT
+    'ST_MIN_Stage_Minimum_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('ST_MIN_ID', CAST(d.`ST_MIN_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `ST_MIN_ID`,
+        COUNT(*) OVER (PARTITION BY `ST_MIN_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `ST_MIN_ID` ORDER BY `ST_ID`) AS `occurrence`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'ST_MIN_Stage_Minimum_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'UTL_ID', CAST(`UTL_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Posit`
+GROUP BY
+    `ST_ID`,
+    `UTL_ID`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'ST_MIN_Stage_Minimum_Posit',
+    'no row in ST_Stage for ST_ID',
+    CAST(json_object('ST_ID', CAST(c.`ST_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Posit` c
+LEFT JOIN
+    `public`.`ST_Stage` p
+ON
+    p.`ST_ID` = c.`ST_ID`
+WHERE
+    p.`ST_ID` IS NULL
+GROUP BY
+    c.`ST_ID`
+UNION ALL
+SELECT
+    'ST_MIN_Stage_Minimum_Posit',
+    'no row in UTL_Utilization for UTL_ID',
+    CAST(json_object('UTL_ID', CAST(c.`UTL_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Posit` c
+LEFT JOIN
+    `public`.`UTL_Utilization` p
+ON
+    p.`UTL_ID` = c.`UTL_ID`
+WHERE
+    p.`UTL_ID` IS NULL
+GROUP BY
+    c.`UTL_ID`
+;
+-- ST_MIN_Stage_Minimum_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_MIN_Stage_Minimum_Annex` AS
+SELECT
+    'ST_MIN_Stage_Minimum_Annex' AS `Construct`,
+    'no row in ST_MIN_Stage_Minimum_Posit for ST_MIN_ID' AS `Violation`,
+    CAST(json_object('ST_MIN_ID', CAST(c.`ST_MIN_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Annex` c
+LEFT JOIN
+    `public`.`ST_MIN_Stage_Minimum_Posit` p
+ON
+    p.`ST_MIN_ID` = c.`ST_MIN_ID`
+WHERE
+    p.`ST_MIN_ID` IS NULL
+GROUP BY
+    c.`ST_MIN_ID`
+;
+-- ST_MIN_Stage_Minimum integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_ST_MIN_Stage_Minimum` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'ST_MIN_Stage_Minimum' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR),
+        'ST_MIN_PositedAt', CAST(`ST_MIN_PositedAt` AS VARCHAR),
+        'ST_MIN_Reliability', CAST(`ST_MIN_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_MIN_Stage_Minimum`
+GROUP BY
+    `ST_ID`,
+    `ST_MIN_PositedAt`,
+    `ST_MIN_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'ST_MIN_Stage_Minimum',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'ST_ID', CAST(s.`ST_ID` AS VARCHAR),
+        'ST_MIN_PositedAt', CAST(s.`ST_MIN_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`ST_ID`,
+        c.`ST_MIN_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`ST_ID`
+            ORDER BY
+                c.`ST_MIN_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`ST_ID`,
+            a.`ST_MIN_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`ST_MIN_ID` ORDER BY a.`ST_MIN_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `ST_MIN_ID`,
+                `ST_ID`,
+                `ST_MIN_PositedAt`,
+                IF(`ST_MIN_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`ST_MIN_Stage_Minimum`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`ST_ID`,
+    s.`ST_MIN_PositedAt`,
+    s.`asserted`
+;
+-- AC_NAM_Actor_Name_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_NAM_Actor_Name_Posit` AS
+SELECT
+    'AC_NAM_Actor_Name_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('AC_NAM_ID', CAST(d.`AC_NAM_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `AC_NAM_ID`,
+        COUNT(*) OVER (PARTITION BY `AC_NAM_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `AC_NAM_ID` ORDER BY `AC_ID`) AS `occurrence`
+    FROM
+        `public`.`AC_NAM_Actor_Name_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'AC_NAM_Actor_Name_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR),
+        'AC_NAM_ChangedAt', CAST(`AC_NAM_ChangedAt` AS VARCHAR),
+        'AC_NAM_Actor_Name', CAST(`AC_NAM_Actor_Name` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit`
+GROUP BY
+    `AC_ID`,
+    `AC_NAM_ChangedAt`,
+    `AC_NAM_Actor_Name`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_NAM_Actor_Name_Posit',
+    'no row in AC_Actor for AC_ID',
+    CAST(json_object('AC_ID', CAST(c.`AC_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID`
+;
+-- AC_NAM_Actor_Name_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_NAM_Actor_Name_Annex` AS
+SELECT
+    'AC_NAM_Actor_Name_Annex' AS `Construct`,
+    'no row in AC_NAM_Actor_Name_Posit for AC_NAM_ID' AS `Violation`,
+    CAST(json_object('AC_NAM_ID', CAST(c.`AC_NAM_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_NAM_Actor_Name_Annex` c
+LEFT JOIN
+    `public`.`AC_NAM_Actor_Name_Posit` p
+ON
+    p.`AC_NAM_ID` = c.`AC_NAM_ID`
+WHERE
+    p.`AC_NAM_ID` IS NULL
+GROUP BY
+    c.`AC_NAM_ID`
+;
+-- AC_NAM_Actor_Name integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_AC_NAM_Actor_Name` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'AC_NAM_Actor_Name' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR),
+        'AC_NAM_ChangedAt', CAST(`AC_NAM_ChangedAt` AS VARCHAR),
+        'AC_NAM_PositedAt', CAST(`AC_NAM_PositedAt` AS VARCHAR),
+        'AC_NAM_Reliability', CAST(`AC_NAM_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_NAM_Actor_Name`
+GROUP BY
+    `AC_ID`,
+    `AC_NAM_ChangedAt`,
+    `AC_NAM_PositedAt`,
+    `AC_NAM_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'AC_NAM_Actor_Name',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'AC_ID', CAST(s.`AC_ID` AS VARCHAR),
+        'AC_NAM_ChangedAt', CAST(s.`AC_NAM_ChangedAt` AS VARCHAR),
+        'AC_NAM_PositedAt', CAST(s.`AC_NAM_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`AC_ID`,
+        c.`AC_NAM_ChangedAt`,
+        c.`AC_NAM_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`AC_ID`,
+                c.`AC_NAM_ChangedAt`
+            ORDER BY
+                c.`AC_NAM_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`AC_ID`,
+            a.`AC_NAM_ChangedAt`,
+            a.`AC_NAM_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`AC_NAM_ID` ORDER BY a.`AC_NAM_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `AC_NAM_ID`,
+                `AC_ID`,
+                `AC_NAM_ChangedAt`,
+                `AC_NAM_PositedAt`,
+                IF(`AC_NAM_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`AC_NAM_Actor_Name`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`AC_ID`,
+    s.`AC_NAM_ChangedAt`,
+    s.`AC_NAM_PositedAt`,
+    s.`asserted`
+UNION ALL
+-- restatement in what is in effect: the latest annex row of each posit, when it asserts the posit
+SELECT
+    'AC_NAM_Actor_Name',
+    'restatement',
+    CAST(json_object(
+        'AC_ID', CAST(v.`AC_ID` AS VARCHAR),
+        'AC_NAM_ChangedAt', CAST(v.`AC_NAM_ChangedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    1
+FROM (
+    SELECT
+        e.`AC_ID`,
+        e.`AC_NAM_ChangedAt`,
+        e.`AC_NAM_Actor_Name` AS `compared`,
+        LAG(e.`AC_NAM_Actor_Name`) OVER (
+            PARTITION BY e.`AC_ID`
+            ORDER BY e.`AC_NAM_ChangedAt`, e.`AC_NAM_ID`
+        ) AS `previous`,
+        LAG(e.`AC_NAM_ChangedAt`) OVER (
+            PARTITION BY e.`AC_ID`
+            ORDER BY e.`AC_NAM_ChangedAt`, e.`AC_NAM_ID`
+        ) AS `previous_changing`
+    FROM (
+        SELECT
+            l.`AC_NAM_ID`,
+            l.`AC_ID`,
+            l.`AC_NAM_ChangedAt`,
+            l.`AC_NAM_Actor_Name`,
+            l.`AC_NAM_Reliability`,
+            row_number() OVER (
+                PARTITION BY l.`AC_NAM_ID`
+                ORDER BY l.`AC_NAM_PositedAt` DESC
+            ) AS `latest`
+        FROM
+            `public`.`AC_NAM_Actor_Name` l
+    ) e
+    WHERE
+        e.`latest` = 1
+    AND
+        e.`AC_NAM_Reliability` = 1
+) v
+WHERE
+    v.`compared` = v.`previous`
+AND
+    v.`previous_changing` < v.`AC_NAM_ChangedAt`
+;
+-- AC_GEN_Actor_Gender_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_GEN_Actor_Gender_Posit` AS
+SELECT
+    'AC_GEN_Actor_Gender_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('AC_GEN_ID', CAST(d.`AC_GEN_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `AC_GEN_ID`,
+        COUNT(*) OVER (PARTITION BY `AC_GEN_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `AC_GEN_ID` ORDER BY `AC_ID`) AS `occurrence`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'AC_GEN_Actor_Gender_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR),
+        'GEN_ID', CAST(`GEN_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_GEN_Actor_Gender_Posit`
+GROUP BY
+    `AC_ID`,
+    `GEN_ID`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_GEN_Actor_Gender_Posit',
+    'no row in AC_Actor for AC_ID',
+    CAST(json_object('AC_ID', CAST(c.`AC_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_GEN_Actor_Gender_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID`
+UNION ALL
+SELECT
+    'AC_GEN_Actor_Gender_Posit',
+    'no row in GEN_Gender for GEN_ID',
+    CAST(json_object('GEN_ID', CAST(c.`GEN_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_GEN_Actor_Gender_Posit` c
+LEFT JOIN
+    `public`.`GEN_Gender` p
+ON
+    p.`GEN_ID` = c.`GEN_ID`
+WHERE
+    p.`GEN_ID` IS NULL
+GROUP BY
+    c.`GEN_ID`
+;
+-- AC_GEN_Actor_Gender_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_GEN_Actor_Gender_Annex` AS
+SELECT
+    'AC_GEN_Actor_Gender_Annex' AS `Construct`,
+    'no row in AC_GEN_Actor_Gender_Posit for AC_GEN_ID' AS `Violation`,
+    CAST(json_object('AC_GEN_ID', CAST(c.`AC_GEN_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_GEN_Actor_Gender_Annex` c
+LEFT JOIN
+    `public`.`AC_GEN_Actor_Gender_Posit` p
+ON
+    p.`AC_GEN_ID` = c.`AC_GEN_ID`
+WHERE
+    p.`AC_GEN_ID` IS NULL
+GROUP BY
+    c.`AC_GEN_ID`
+;
+-- AC_GEN_Actor_Gender integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_AC_GEN_Actor_Gender` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'AC_GEN_Actor_Gender' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR),
+        'AC_GEN_PositedAt', CAST(`AC_GEN_PositedAt` AS VARCHAR),
+        'AC_GEN_Reliability', CAST(`AC_GEN_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_GEN_Actor_Gender`
+GROUP BY
+    `AC_ID`,
+    `AC_GEN_PositedAt`,
+    `AC_GEN_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'AC_GEN_Actor_Gender',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'AC_ID', CAST(s.`AC_ID` AS VARCHAR),
+        'AC_GEN_PositedAt', CAST(s.`AC_GEN_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`AC_ID`,
+        c.`AC_GEN_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`AC_ID`
+            ORDER BY
+                c.`AC_GEN_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`AC_ID`,
+            a.`AC_GEN_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`AC_GEN_ID` ORDER BY a.`AC_GEN_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `AC_GEN_ID`,
+                `AC_ID`,
+                `AC_GEN_PositedAt`,
+                IF(`AC_GEN_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`AC_GEN_Actor_Gender`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`AC_ID`,
+    s.`AC_GEN_PositedAt`,
+    s.`asserted`
+;
+-- AC_PLV_Actor_ProfessionalLevel_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_PLV_Actor_ProfessionalLevel_Posit` AS
+SELECT
+    'AC_PLV_Actor_ProfessionalLevel_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('AC_PLV_ID', CAST(d.`AC_PLV_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `AC_PLV_ID`,
+        COUNT(*) OVER (PARTITION BY `AC_PLV_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `AC_PLV_ID` ORDER BY `AC_ID`) AS `occurrence`
+    FROM
+        `public`.`AC_PLV_Actor_ProfessionalLevel_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'AC_PLV_Actor_ProfessionalLevel_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR),
+        'AC_PLV_ChangedAt', CAST(`AC_PLV_ChangedAt` AS VARCHAR),
+        'PLV_ID', CAST(`PLV_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit`
+GROUP BY
+    `AC_ID`,
+    `AC_PLV_ChangedAt`,
+    `PLV_ID`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_PLV_Actor_ProfessionalLevel_Posit',
+    'no row in AC_Actor for AC_ID',
+    CAST(json_object('AC_ID', CAST(c.`AC_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID`
+UNION ALL
+SELECT
+    'AC_PLV_Actor_ProfessionalLevel_Posit',
+    'no row in PLV_ProfessionalLevel for PLV_ID',
+    CAST(json_object('PLV_ID', CAST(c.`PLV_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` c
+LEFT JOIN
+    `public`.`PLV_ProfessionalLevel` p
+ON
+    p.`PLV_ID` = c.`PLV_ID`
+WHERE
+    p.`PLV_ID` IS NULL
+GROUP BY
+    c.`PLV_ID`
+;
+-- AC_PLV_Actor_ProfessionalLevel_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_PLV_Actor_ProfessionalLevel_Annex` AS
+SELECT
+    'AC_PLV_Actor_ProfessionalLevel_Annex' AS `Construct`,
+    'no row in AC_PLV_Actor_ProfessionalLevel_Posit for AC_PLV_ID' AS `Violation`,
+    CAST(json_object('AC_PLV_ID', CAST(c.`AC_PLV_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Annex` c
+LEFT JOIN
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+ON
+    p.`AC_PLV_ID` = c.`AC_PLV_ID`
+WHERE
+    p.`AC_PLV_ID` IS NULL
+GROUP BY
+    c.`AC_PLV_ID`
+;
+-- AC_PLV_Actor_ProfessionalLevel integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_AC_PLV_Actor_ProfessionalLevel` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'AC_PLV_Actor_ProfessionalLevel' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR),
+        'AC_PLV_ChangedAt', CAST(`AC_PLV_ChangedAt` AS VARCHAR),
+        'AC_PLV_PositedAt', CAST(`AC_PLV_PositedAt` AS VARCHAR),
+        'AC_PLV_Reliability', CAST(`AC_PLV_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel`
+GROUP BY
+    `AC_ID`,
+    `AC_PLV_ChangedAt`,
+    `AC_PLV_PositedAt`,
+    `AC_PLV_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'AC_PLV_Actor_ProfessionalLevel',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'AC_ID', CAST(s.`AC_ID` AS VARCHAR),
+        'AC_PLV_ChangedAt', CAST(s.`AC_PLV_ChangedAt` AS VARCHAR),
+        'AC_PLV_PositedAt', CAST(s.`AC_PLV_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`AC_ID`,
+        c.`AC_PLV_ChangedAt`,
+        c.`AC_PLV_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`AC_ID`,
+                c.`AC_PLV_ChangedAt`
+            ORDER BY
+                c.`AC_PLV_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`AC_ID`,
+            a.`AC_PLV_ChangedAt`,
+            a.`AC_PLV_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`AC_PLV_ID` ORDER BY a.`AC_PLV_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `AC_PLV_ID`,
+                `AC_ID`,
+                `AC_PLV_ChangedAt`,
+                `AC_PLV_PositedAt`,
+                IF(`AC_PLV_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`AC_PLV_Actor_ProfessionalLevel`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`AC_ID`,
+    s.`AC_PLV_ChangedAt`,
+    s.`AC_PLV_PositedAt`,
+    s.`asserted`
+;
+-- PR_NAM_Program_Name_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PR_NAM_Program_Name_Posit` AS
+SELECT
+    'PR_NAM_Program_Name_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('PR_NAM_ID', CAST(d.`PR_NAM_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `PR_NAM_ID`,
+        COUNT(*) OVER (PARTITION BY `PR_NAM_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `PR_NAM_ID` ORDER BY `PR_ID`) AS `occurrence`
+    FROM
+        `public`.`PR_NAM_Program_Name_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'PR_NAM_Program_Name_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'PR_ID', CAST(`PR_ID` AS VARCHAR),
+        'PR_NAM_Program_Name', CAST(`PR_NAM_Program_Name` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_NAM_Program_Name_Posit`
+GROUP BY
+    `PR_ID`,
+    `PR_NAM_Program_Name`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'PR_NAM_Program_Name_Posit',
+    'no row in PR_Program for PR_ID',
+    CAST(json_object('PR_ID', CAST(c.`PR_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_NAM_Program_Name_Posit` c
+LEFT JOIN
+    `public`.`PR_Program` p
+ON
+    p.`PR_ID` = c.`PR_ID`
+WHERE
+    p.`PR_ID` IS NULL
+GROUP BY
+    c.`PR_ID`
+;
+-- PR_NAM_Program_Name_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PR_NAM_Program_Name_Annex` AS
+SELECT
+    'PR_NAM_Program_Name_Annex' AS `Construct`,
+    'no row in PR_NAM_Program_Name_Posit for PR_NAM_ID' AS `Violation`,
+    CAST(json_object('PR_NAM_ID', CAST(c.`PR_NAM_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`PR_NAM_Program_Name_Annex` c
+LEFT JOIN
+    `public`.`PR_NAM_Program_Name_Posit` p
+ON
+    p.`PR_NAM_ID` = c.`PR_NAM_ID`
+WHERE
+    p.`PR_NAM_ID` IS NULL
+GROUP BY
+    c.`PR_NAM_ID`
+;
+-- PR_NAM_Program_Name integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_PR_NAM_Program_Name` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'PR_NAM_Program_Name' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'PR_ID', CAST(`PR_ID` AS VARCHAR),
+        'PR_NAM_PositedAt', CAST(`PR_NAM_PositedAt` AS VARCHAR),
+        'PR_NAM_Reliability', CAST(`PR_NAM_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`PR_NAM_Program_Name`
+GROUP BY
+    `PR_ID`,
+    `PR_NAM_PositedAt`,
+    `PR_NAM_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'PR_NAM_Program_Name',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'PR_ID', CAST(s.`PR_ID` AS VARCHAR),
+        'PR_NAM_PositedAt', CAST(s.`PR_NAM_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`PR_ID`,
+        c.`PR_NAM_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`PR_ID`
+            ORDER BY
+                c.`PR_NAM_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`PR_ID`,
+            a.`PR_NAM_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`PR_NAM_ID` ORDER BY a.`PR_NAM_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `PR_NAM_ID`,
+                `PR_ID`,
+                `PR_NAM_PositedAt`,
+                IF(`PR_NAM_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`PR_NAM_Program_Name`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`PR_ID`,
+    s.`PR_NAM_PositedAt`,
+    s.`asserted`
+;
+-- PR_LEN_Program_Length_Posit integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PR_LEN_Program_Length_Posit` AS
+SELECT
+    'PR_LEN_Program_Length_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('PR_LEN_ID', CAST(d.`PR_LEN_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `PR_LEN_ID`,
+        COUNT(*) OVER (PARTITION BY `PR_LEN_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `PR_LEN_ID` ORDER BY `PR_ID`) AS `occurrence`
+    FROM
+        `public`.`PR_LEN_Program_Length_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'PR_LEN_Program_Length_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'PR_ID', CAST(`PR_ID` AS VARCHAR),
+        'PR_LEN_ChangedAt', CAST(`PR_LEN_ChangedAt` AS VARCHAR),
+        'PR_LEN_Program_Length', CAST(`PR_LEN_Program_Length` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_LEN_Program_Length_Posit`
+GROUP BY
+    `PR_ID`,
+    `PR_LEN_ChangedAt`,
+    `PR_LEN_Program_Length`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'PR_LEN_Program_Length_Posit',
+    'no row in PR_Program for PR_ID',
+    CAST(json_object('PR_ID', CAST(c.`PR_ID` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_LEN_Program_Length_Posit` c
+LEFT JOIN
+    `public`.`PR_Program` p
+ON
+    p.`PR_ID` = c.`PR_ID`
+WHERE
+    p.`PR_ID` IS NULL
+GROUP BY
+    c.`PR_ID`
+;
+-- PR_LEN_Program_Length_Annex integrity ----------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PR_LEN_Program_Length_Annex` AS
+SELECT
+    'PR_LEN_Program_Length_Annex' AS `Construct`,
+    'no row in PR_LEN_Program_Length_Posit for PR_LEN_ID' AS `Violation`,
+    CAST(json_object('PR_LEN_ID', CAST(c.`PR_LEN_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`PR_LEN_Program_Length_Annex` c
+LEFT JOIN
+    `public`.`PR_LEN_Program_Length_Posit` p
+ON
+    p.`PR_LEN_ID` = c.`PR_LEN_ID`
+WHERE
+    p.`PR_LEN_ID` IS NULL
+GROUP BY
+    c.`PR_LEN_ID`
+;
+-- PR_LEN_Program_Length integrity ---------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_PR_LEN_Program_Length` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'PR_LEN_Program_Length' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'PR_ID', CAST(`PR_ID` AS VARCHAR),
+        'PR_LEN_ChangedAt', CAST(`PR_LEN_ChangedAt` AS VARCHAR),
+        'PR_LEN_PositedAt', CAST(`PR_LEN_PositedAt` AS VARCHAR),
+        'PR_LEN_Reliability', CAST(`PR_LEN_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`PR_LEN_Program_Length`
+GROUP BY
+    `PR_ID`,
+    `PR_LEN_ChangedAt`,
+    `PR_LEN_PositedAt`,
+    `PR_LEN_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same entity and changing time: a posit is asserted from its annex row until the next
+-- annex row of its own, so what is asserted at a positing time is the running sum of the changes up to it
+SELECT
+    'PR_LEN_Program_Length',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'PR_ID', CAST(s.`PR_ID` AS VARCHAR),
+        'PR_LEN_ChangedAt', CAST(s.`PR_LEN_ChangedAt` AS VARCHAR),
+        'PR_LEN_PositedAt', CAST(s.`PR_LEN_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`PR_ID`,
+        c.`PR_LEN_ChangedAt`,
+        c.`PR_LEN_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`PR_ID`,
+                c.`PR_LEN_ChangedAt`
+            ORDER BY
+                c.`PR_LEN_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`PR_ID`,
+            a.`PR_LEN_ChangedAt`,
+            a.`PR_LEN_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`PR_LEN_ID` ORDER BY a.`PR_LEN_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `PR_LEN_ID`,
+                `PR_ID`,
+                `PR_LEN_ChangedAt`,
+                `PR_LEN_PositedAt`,
+                IF(`PR_LEN_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`PR_LEN_Program_Length`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`PR_ID`,
+    s.`PR_LEN_ChangedAt`,
+    s.`PR_LEN_PositedAt`,
+    s.`asserted`
+;
+-- AC_partner_AC_with_ONG_currently_Posit integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_partner_AC_with_ONG_currently_Posit` AS
+SELECT
+    'AC_partner_AC_with_ONG_currently_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('AC_partner_AC_with_ONG_currently_ID', CAST(d.`AC_partner_AC_with_ONG_currently_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `AC_partner_AC_with_ONG_currently_ID`,
+        COUNT(*) OVER (PARTITION BY `AC_partner_AC_with_ONG_currently_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `AC_partner_AC_with_ONG_currently_ID` ORDER BY `AC_ID_partner`) AS `occurrence`
+    FROM
+        `public`.`AC_partner_AC_with_ONG_currently_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'AC_partner_AC_with_ONG_currently_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'AC_ID_partner', CAST(`AC_ID_partner` AS VARCHAR),
+        'AC_ID_with', CAST(`AC_ID_with` AS VARCHAR),
+        'ONG_ID_currently', CAST(`ONG_ID_currently` AS VARCHAR),
+        'AC_partner_AC_with_ONG_currently_ChangedAt', CAST(`AC_partner_AC_with_ONG_currently_ChangedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit`
+GROUP BY
+    `AC_ID_partner`,
+    `AC_ID_with`,
+    `ONG_ID_currently`,
+    `AC_partner_AC_with_ONG_currently_ChangedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_partner_AC_with_ONG_currently_Posit',
+    'duplicate unique key (AC_partner)',
+    CAST(json_object(
+        'AC_ID_partner', CAST(`AC_ID_partner` AS VARCHAR),
+        'AC_partner_AC_with_ONG_currently_ChangedAt', CAST(`AC_partner_AC_with_ONG_currently_ChangedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit`
+GROUP BY
+    `AC_ID_partner`,
+    `AC_partner_AC_with_ONG_currently_ChangedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_partner_AC_with_ONG_currently_Posit',
+    'duplicate unique key (AC_with)',
+    CAST(json_object(
+        'AC_ID_with', CAST(`AC_ID_with` AS VARCHAR),
+        'AC_partner_AC_with_ONG_currently_ChangedAt', CAST(`AC_partner_AC_with_ONG_currently_ChangedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit`
+GROUP BY
+    `AC_ID_with`,
+    `AC_partner_AC_with_ONG_currently_ChangedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_partner_AC_with_ONG_currently_Posit',
+    'no row in AC_Actor for AC_ID_partner',
+    CAST(json_object('AC_ID_partner', CAST(c.`AC_ID_partner` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID_partner`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID_partner`
+UNION ALL
+SELECT
+    'AC_partner_AC_with_ONG_currently_Posit',
+    'no row in AC_Actor for AC_ID_with',
+    CAST(json_object('AC_ID_with', CAST(c.`AC_ID_with` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID_with`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID_with`
+UNION ALL
+SELECT
+    'AC_partner_AC_with_ONG_currently_Posit',
+    'no row in ONG_Ongoing for ONG_ID_currently',
+    CAST(json_object('ONG_ID_currently', CAST(c.`ONG_ID_currently` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Posit` c
+LEFT JOIN
+    `public`.`ONG_Ongoing` p
+ON
+    p.`ONG_ID` = c.`ONG_ID_currently`
+WHERE
+    p.`ONG_ID` IS NULL
+GROUP BY
+    c.`ONG_ID_currently`
+;
+-- AC_partner_AC_with_ONG_currently_Annex integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_partner_AC_with_ONG_currently_Annex` AS
+SELECT
+    'AC_partner_AC_with_ONG_currently_Annex' AS `Construct`,
+    'no row in AC_partner_AC_with_ONG_currently_Posit for AC_partner_AC_with_ONG_currently_ID' AS `Violation`,
+    CAST(json_object('AC_partner_AC_with_ONG_currently_ID', CAST(c.`AC_partner_AC_with_ONG_currently_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently_Annex` c
+LEFT JOIN
+    `public`.`AC_partner_AC_with_ONG_currently_Posit` p
+ON
+    p.`AC_partner_AC_with_ONG_currently_ID` = c.`AC_partner_AC_with_ONG_currently_ID`
+WHERE
+    p.`AC_partner_AC_with_ONG_currently_ID` IS NULL
+GROUP BY
+    c.`AC_partner_AC_with_ONG_currently_ID`
+;
+-- AC_partner_AC_with_ONG_currently integrity ---------------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_AC_partner_AC_with_ONG_currently` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'AC_partner_AC_with_ONG_currently' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'AC_ID_partner', CAST(`AC_ID_partner` AS VARCHAR),
+        'AC_ID_with', CAST(`AC_ID_with` AS VARCHAR),
+        'ONG_ID_currently', CAST(`ONG_ID_currently` AS VARCHAR),
+        'AC_partner_AC_with_ONG_currently_ChangedAt', CAST(`AC_partner_AC_with_ONG_currently_ChangedAt` AS VARCHAR),
+        'AC_partner_AC_with_ONG_currently_PositedAt', CAST(`AC_partner_AC_with_ONG_currently_PositedAt` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_partner_AC_with_ONG_currently`
+GROUP BY
+    `AC_ID_partner`,
+    `AC_ID_with`,
+    `ONG_ID_currently`,
+    `AC_partner_AC_with_ONG_currently_ChangedAt`,
+    `AC_partner_AC_with_ONG_currently_PositedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same identifiers (all the roles, if there are none) and changing time: a posit is
+-- asserted from its annex row until the next annex row of its own, so what is asserted at a positing time is the running
+-- sum of the changes up to it
+SELECT
+    'AC_partner_AC_with_ONG_currently',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'AC_ID_partner', CAST(s.`AC_ID_partner` AS VARCHAR),
+        'AC_ID_with', CAST(s.`AC_ID_with` AS VARCHAR),
+        'ONG_ID_currently', CAST(s.`ONG_ID_currently` AS VARCHAR),
+        'AC_partner_AC_with_ONG_currently_ChangedAt', CAST(s.`AC_partner_AC_with_ONG_currently_ChangedAt` AS VARCHAR),
+        'AC_partner_AC_with_ONG_currently_PositedAt', CAST(s.`AC_partner_AC_with_ONG_currently_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`AC_ID_partner`,
+        c.`AC_ID_with`,
+        c.`ONG_ID_currently`,
+        c.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+        c.`AC_partner_AC_with_ONG_currently_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`AC_ID_partner`,
+                c.`AC_ID_with`,
+                c.`ONG_ID_currently`,
+                c.`AC_partner_AC_with_ONG_currently_ChangedAt`
+            ORDER BY
+                c.`AC_partner_AC_with_ONG_currently_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`AC_ID_partner`,
+            a.`AC_ID_with`,
+            a.`ONG_ID_currently`,
+            a.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+            a.`AC_partner_AC_with_ONG_currently_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`AC_partner_AC_with_ONG_currently_ID` ORDER BY a.`AC_partner_AC_with_ONG_currently_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `AC_partner_AC_with_ONG_currently_ID`,
+                `AC_ID_partner`,
+                `AC_ID_with`,
+                `ONG_ID_currently`,
+                `AC_partner_AC_with_ONG_currently_ChangedAt`,
+                `AC_partner_AC_with_ONG_currently_PositedAt`,
+                IF(`AC_partner_AC_with_ONG_currently_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`AC_partner_AC_with_ONG_currently`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`AC_ID_partner`,
+    s.`AC_ID_with`,
+    s.`ONG_ID_currently`,
+    s.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    s.`AC_partner_AC_with_ONG_currently_PositedAt`,
+    s.`asserted`
+;
+-- AC_subset_PN_of_Posit integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_subset_PN_of_Posit` AS
+SELECT
+    'AC_subset_PN_of_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('AC_subset_PN_of_ID', CAST(d.`AC_subset_PN_of_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `AC_subset_PN_of_ID`,
+        COUNT(*) OVER (PARTITION BY `AC_subset_PN_of_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `AC_subset_PN_of_ID` ORDER BY `AC_ID_subset`) AS `occurrence`
+    FROM
+        `public`.`AC_subset_PN_of_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'AC_subset_PN_of_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'AC_ID_subset', CAST(`AC_ID_subset` AS VARCHAR),
+        'PN_ID_of', CAST(`PN_ID_of` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_subset_PN_of_Posit`
+GROUP BY
+    `AC_ID_subset`,
+    `PN_ID_of`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_subset_PN_of_Posit',
+    'duplicate unique key (AC_subset)',
+    CAST(json_object(
+        'AC_ID_subset', CAST(`AC_ID_subset` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_subset_PN_of_Posit`
+GROUP BY
+    `AC_ID_subset`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_subset_PN_of_Posit',
+    'duplicate unique key (PN_of)',
+    CAST(json_object(
+        'PN_ID_of', CAST(`PN_ID_of` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_subset_PN_of_Posit`
+GROUP BY
+    `PN_ID_of`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_subset_PN_of_Posit',
+    'no row in AC_Actor for AC_ID_subset',
+    CAST(json_object('AC_ID_subset', CAST(c.`AC_ID_subset` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_subset_PN_of_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID_subset`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID_subset`
+UNION ALL
+SELECT
+    'AC_subset_PN_of_Posit',
+    'no row in PN_Person for PN_ID_of',
+    CAST(json_object('PN_ID_of', CAST(c.`PN_ID_of` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_subset_PN_of_Posit` c
+LEFT JOIN
+    `public`.`PN_Person` p
+ON
+    p.`PN_ID` = c.`PN_ID_of`
+WHERE
+    p.`PN_ID` IS NULL
+GROUP BY
+    c.`PN_ID_of`
+;
+-- AC_subset_PN_of_Annex integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_subset_PN_of_Annex` AS
+SELECT
+    'AC_subset_PN_of_Annex' AS `Construct`,
+    'no row in AC_subset_PN_of_Posit for AC_subset_PN_of_ID' AS `Violation`,
+    CAST(json_object('AC_subset_PN_of_ID', CAST(c.`AC_subset_PN_of_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_subset_PN_of_Annex` c
+LEFT JOIN
+    `public`.`AC_subset_PN_of_Posit` p
+ON
+    p.`AC_subset_PN_of_ID` = c.`AC_subset_PN_of_ID`
+WHERE
+    p.`AC_subset_PN_of_ID` IS NULL
+GROUP BY
+    c.`AC_subset_PN_of_ID`
+;
+-- AC_subset_PN_of integrity ---------------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_AC_subset_PN_of` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'AC_subset_PN_of' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'AC_ID_subset', CAST(`AC_ID_subset` AS VARCHAR),
+        'PN_ID_of', CAST(`PN_ID_of` AS VARCHAR),
+        'AC_subset_PN_of_PositedAt', CAST(`AC_subset_PN_of_PositedAt` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_subset_PN_of`
+GROUP BY
+    `AC_ID_subset`,
+    `PN_ID_of`,
+    `AC_subset_PN_of_PositedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same identifiers (all the roles, if there are none) and changing time: a posit is
+-- asserted from its annex row until the next annex row of its own, so what is asserted at a positing time is the running
+-- sum of the changes up to it
+SELECT
+    'AC_subset_PN_of',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'AC_ID_subset', CAST(s.`AC_ID_subset` AS VARCHAR),
+        'PN_ID_of', CAST(s.`PN_ID_of` AS VARCHAR),
+        'AC_subset_PN_of_PositedAt', CAST(s.`AC_subset_PN_of_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`AC_ID_subset`,
+        c.`PN_ID_of`,
+        c.`AC_subset_PN_of_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`AC_ID_subset`,
+                c.`PN_ID_of`
+            ORDER BY
+                c.`AC_subset_PN_of_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`AC_ID_subset`,
+            a.`PN_ID_of`,
+            a.`AC_subset_PN_of_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`AC_subset_PN_of_ID` ORDER BY a.`AC_subset_PN_of_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `AC_subset_PN_of_ID`,
+                `AC_ID_subset`,
+                `PN_ID_of`,
+                `AC_subset_PN_of_PositedAt`,
+                IF(`AC_subset_PN_of_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`AC_subset_PN_of`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`AC_ID_subset`,
+    s.`PN_ID_of`,
+    s.`AC_subset_PN_of_PositedAt`,
+    s.`asserted`
+;
+-- EV_in_AC_wasCast_Posit integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_in_AC_wasCast_Posit` AS
+SELECT
+    'EV_in_AC_wasCast_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('EV_in_AC_wasCast_ID', CAST(d.`EV_in_AC_wasCast_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `EV_in_AC_wasCast_ID`,
+        COUNT(*) OVER (PARTITION BY `EV_in_AC_wasCast_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `EV_in_AC_wasCast_ID` ORDER BY `EV_ID_in`) AS `occurrence`
+    FROM
+        `public`.`EV_in_AC_wasCast_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'EV_in_AC_wasCast_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'EV_ID_in', CAST(`EV_ID_in` AS VARCHAR),
+        'AC_ID_wasCast', CAST(`AC_ID_wasCast` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_in_AC_wasCast_Posit`
+GROUP BY
+    `EV_ID_in`,
+    `AC_ID_wasCast`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'EV_in_AC_wasCast_Posit',
+    'no row in EV_Event for EV_ID_in',
+    CAST(json_object('EV_ID_in', CAST(c.`EV_ID_in` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_in_AC_wasCast_Posit` c
+LEFT JOIN
+    `public`.`EV_Event` p
+ON
+    p.`EV_ID` = c.`EV_ID_in`
+WHERE
+    p.`EV_ID` IS NULL
+GROUP BY
+    c.`EV_ID_in`
+UNION ALL
+SELECT
+    'EV_in_AC_wasCast_Posit',
+    'no row in AC_Actor for AC_ID_wasCast',
+    CAST(json_object('AC_ID_wasCast', CAST(c.`AC_ID_wasCast` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`EV_in_AC_wasCast_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID_wasCast`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID_wasCast`
+;
+-- EV_in_AC_wasCast_Annex integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_EV_in_AC_wasCast_Annex` AS
+SELECT
+    'EV_in_AC_wasCast_Annex' AS `Construct`,
+    'no row in EV_in_AC_wasCast_Posit for EV_in_AC_wasCast_ID' AS `Violation`,
+    CAST(json_object('EV_in_AC_wasCast_ID', CAST(c.`EV_in_AC_wasCast_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_in_AC_wasCast_Annex` c
+LEFT JOIN
+    `public`.`EV_in_AC_wasCast_Posit` p
+ON
+    p.`EV_in_AC_wasCast_ID` = c.`EV_in_AC_wasCast_ID`
+WHERE
+    p.`EV_in_AC_wasCast_ID` IS NULL
+GROUP BY
+    c.`EV_in_AC_wasCast_ID`
+;
+-- EV_in_AC_wasCast integrity ---------------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_EV_in_AC_wasCast` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'EV_in_AC_wasCast' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'EV_ID_in', CAST(`EV_ID_in` AS VARCHAR),
+        'AC_ID_wasCast', CAST(`AC_ID_wasCast` AS VARCHAR),
+        'EV_in_AC_wasCast_PositedAt', CAST(`EV_in_AC_wasCast_PositedAt` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`EV_in_AC_wasCast`
+GROUP BY
+    `EV_ID_in`,
+    `AC_ID_wasCast`,
+    `EV_in_AC_wasCast_PositedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same identifiers (all the roles, if there are none) and changing time: a posit is
+-- asserted from its annex row until the next annex row of its own, so what is asserted at a positing time is the running
+-- sum of the changes up to it
+SELECT
+    'EV_in_AC_wasCast',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'EV_ID_in', CAST(s.`EV_ID_in` AS VARCHAR),
+        'AC_ID_wasCast', CAST(s.`AC_ID_wasCast` AS VARCHAR),
+        'EV_in_AC_wasCast_PositedAt', CAST(s.`EV_in_AC_wasCast_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`EV_ID_in`,
+        c.`AC_ID_wasCast`,
+        c.`EV_in_AC_wasCast_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`EV_ID_in`,
+                c.`AC_ID_wasCast`
+            ORDER BY
+                c.`EV_in_AC_wasCast_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`EV_ID_in`,
+            a.`AC_ID_wasCast`,
+            a.`EV_in_AC_wasCast_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`EV_in_AC_wasCast_ID` ORDER BY a.`EV_in_AC_wasCast_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `EV_in_AC_wasCast_ID`,
+                `EV_ID_in`,
+                `AC_ID_wasCast`,
+                `EV_in_AC_wasCast_PositedAt`,
+                IF(`EV_in_AC_wasCast_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`EV_in_AC_wasCast`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`EV_ID_in`,
+    s.`AC_ID_wasCast`,
+    s.`EV_in_AC_wasCast_PositedAt`,
+    s.`asserted`
+;
+-- AC_part_PR_in_RAT_got_Posit integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_part_PR_in_RAT_got_Posit` AS
+SELECT
+    'AC_part_PR_in_RAT_got_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('AC_part_PR_in_RAT_got_ID', CAST(d.`AC_part_PR_in_RAT_got_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `AC_part_PR_in_RAT_got_ID`,
+        COUNT(*) OVER (PARTITION BY `AC_part_PR_in_RAT_got_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `AC_part_PR_in_RAT_got_ID` ORDER BY `AC_ID_part`) AS `occurrence`
+    FROM
+        `public`.`AC_part_PR_in_RAT_got_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'AC_part_PR_in_RAT_got_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'AC_ID_part', CAST(`AC_ID_part` AS VARCHAR),
+        'PR_ID_in', CAST(`PR_ID_in` AS VARCHAR),
+        'RAT_ID_got', CAST(`RAT_ID_got` AS VARCHAR),
+        'AC_part_PR_in_RAT_got_ChangedAt', CAST(`AC_part_PR_in_RAT_got_ChangedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit`
+GROUP BY
+    `AC_ID_part`,
+    `PR_ID_in`,
+    `RAT_ID_got`,
+    `AC_part_PR_in_RAT_got_ChangedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_part_PR_in_RAT_got_Posit',
+    'no row in AC_Actor for AC_ID_part',
+    CAST(json_object('AC_ID_part', CAST(c.`AC_ID_part` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID_part`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID_part`
+UNION ALL
+SELECT
+    'AC_part_PR_in_RAT_got_Posit',
+    'no row in PR_Program for PR_ID_in',
+    CAST(json_object('PR_ID_in', CAST(c.`PR_ID_in` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit` c
+LEFT JOIN
+    `public`.`PR_Program` p
+ON
+    p.`PR_ID` = c.`PR_ID_in`
+WHERE
+    p.`PR_ID` IS NULL
+GROUP BY
+    c.`PR_ID_in`
+UNION ALL
+SELECT
+    'AC_part_PR_in_RAT_got_Posit',
+    'no row in RAT_Rating for RAT_ID_got',
+    CAST(json_object('RAT_ID_got', CAST(c.`RAT_ID_got` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Posit` c
+LEFT JOIN
+    `public`.`RAT_Rating` p
+ON
+    p.`RAT_ID` = c.`RAT_ID_got`
+WHERE
+    p.`RAT_ID` IS NULL
+GROUP BY
+    c.`RAT_ID_got`
+;
+-- AC_part_PR_in_RAT_got_Annex integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_part_PR_in_RAT_got_Annex` AS
+SELECT
+    'AC_part_PR_in_RAT_got_Annex' AS `Construct`,
+    'no row in AC_part_PR_in_RAT_got_Posit for AC_part_PR_in_RAT_got_ID' AS `Violation`,
+    CAST(json_object('AC_part_PR_in_RAT_got_ID', CAST(c.`AC_part_PR_in_RAT_got_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_part_PR_in_RAT_got_Annex` c
+LEFT JOIN
+    `public`.`AC_part_PR_in_RAT_got_Posit` p
+ON
+    p.`AC_part_PR_in_RAT_got_ID` = c.`AC_part_PR_in_RAT_got_ID`
+WHERE
+    p.`AC_part_PR_in_RAT_got_ID` IS NULL
+GROUP BY
+    c.`AC_part_PR_in_RAT_got_ID`
+;
+-- AC_part_PR_in_RAT_got integrity ---------------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_AC_part_PR_in_RAT_got` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'AC_part_PR_in_RAT_got' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'AC_ID_part', CAST(`AC_ID_part` AS VARCHAR),
+        'PR_ID_in', CAST(`PR_ID_in` AS VARCHAR),
+        'AC_part_PR_in_RAT_got_ChangedAt', CAST(`AC_part_PR_in_RAT_got_ChangedAt` AS VARCHAR),
+        'AC_part_PR_in_RAT_got_PositedAt', CAST(`AC_part_PR_in_RAT_got_PositedAt` AS VARCHAR),
+        'AC_part_PR_in_RAT_got_Reliability', CAST(`AC_part_PR_in_RAT_got_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_part_PR_in_RAT_got`
+GROUP BY
+    `AC_ID_part`,
+    `PR_ID_in`,
+    `AC_part_PR_in_RAT_got_ChangedAt`,
+    `AC_part_PR_in_RAT_got_PositedAt`,
+    `AC_part_PR_in_RAT_got_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same identifiers (all the roles, if there are none) and changing time: a posit is
+-- asserted from its annex row until the next annex row of its own, so what is asserted at a positing time is the running
+-- sum of the changes up to it
+SELECT
+    'AC_part_PR_in_RAT_got',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'AC_ID_part', CAST(s.`AC_ID_part` AS VARCHAR),
+        'PR_ID_in', CAST(s.`PR_ID_in` AS VARCHAR),
+        'AC_part_PR_in_RAT_got_ChangedAt', CAST(s.`AC_part_PR_in_RAT_got_ChangedAt` AS VARCHAR),
+        'AC_part_PR_in_RAT_got_PositedAt', CAST(s.`AC_part_PR_in_RAT_got_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`AC_ID_part`,
+        c.`PR_ID_in`,
+        c.`AC_part_PR_in_RAT_got_ChangedAt`,
+        c.`AC_part_PR_in_RAT_got_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`AC_ID_part`,
+                c.`PR_ID_in`,
+                c.`AC_part_PR_in_RAT_got_ChangedAt`
+            ORDER BY
+                c.`AC_part_PR_in_RAT_got_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`AC_ID_part`,
+            a.`PR_ID_in`,
+            a.`AC_part_PR_in_RAT_got_ChangedAt`,
+            a.`AC_part_PR_in_RAT_got_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`AC_part_PR_in_RAT_got_ID` ORDER BY a.`AC_part_PR_in_RAT_got_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `AC_part_PR_in_RAT_got_ID`,
+                `AC_ID_part`,
+                `PR_ID_in`,
+                `AC_part_PR_in_RAT_got_ChangedAt`,
+                `AC_part_PR_in_RAT_got_PositedAt`,
+                IF(`AC_part_PR_in_RAT_got_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`AC_part_PR_in_RAT_got`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`AC_ID_part`,
+    s.`PR_ID_in`,
+    s.`AC_part_PR_in_RAT_got_ChangedAt`,
+    s.`AC_part_PR_in_RAT_got_PositedAt`,
+    s.`asserted`
+;
+-- ST_at_PR_isPlaying_Posit integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_at_PR_isPlaying_Posit` AS
+SELECT
+    'ST_at_PR_isPlaying_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('ST_at_PR_isPlaying_ID', CAST(d.`ST_at_PR_isPlaying_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `ST_at_PR_isPlaying_ID`,
+        COUNT(*) OVER (PARTITION BY `ST_at_PR_isPlaying_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `ST_at_PR_isPlaying_ID` ORDER BY `ST_ID_at`) AS `occurrence`
+    FROM
+        `public`.`ST_at_PR_isPlaying_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'ST_at_PR_isPlaying_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'ST_ID_at', CAST(`ST_ID_at` AS VARCHAR),
+        'PR_ID_isPlaying', CAST(`PR_ID_isPlaying` AS VARCHAR),
+        'ST_at_PR_isPlaying_ChangedAt', CAST(`ST_at_PR_isPlaying_ChangedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit`
+GROUP BY
+    `ST_ID_at`,
+    `PR_ID_isPlaying`,
+    `ST_at_PR_isPlaying_ChangedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'ST_at_PR_isPlaying_Posit',
+    'no row in ST_Stage for ST_ID_at',
+    CAST(json_object('ST_ID_at', CAST(c.`ST_ID_at` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit` c
+LEFT JOIN
+    `public`.`ST_Stage` p
+ON
+    p.`ST_ID` = c.`ST_ID_at`
+WHERE
+    p.`ST_ID` IS NULL
+GROUP BY
+    c.`ST_ID_at`
+UNION ALL
+SELECT
+    'ST_at_PR_isPlaying_Posit',
+    'no row in PR_Program for PR_ID_isPlaying',
+    CAST(json_object('PR_ID_isPlaying', CAST(c.`PR_ID_isPlaying` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`ST_at_PR_isPlaying_Posit` c
+LEFT JOIN
+    `public`.`PR_Program` p
+ON
+    p.`PR_ID` = c.`PR_ID_isPlaying`
+WHERE
+    p.`PR_ID` IS NULL
+GROUP BY
+    c.`PR_ID_isPlaying`
+;
+-- ST_at_PR_isPlaying_Annex integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_ST_at_PR_isPlaying_Annex` AS
+SELECT
+    'ST_at_PR_isPlaying_Annex' AS `Construct`,
+    'no row in ST_at_PR_isPlaying_Posit for ST_at_PR_isPlaying_ID' AS `Violation`,
+    CAST(json_object('ST_at_PR_isPlaying_ID', CAST(c.`ST_at_PR_isPlaying_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_at_PR_isPlaying_Annex` c
+LEFT JOIN
+    `public`.`ST_at_PR_isPlaying_Posit` p
+ON
+    p.`ST_at_PR_isPlaying_ID` = c.`ST_at_PR_isPlaying_ID`
+WHERE
+    p.`ST_at_PR_isPlaying_ID` IS NULL
+GROUP BY
+    c.`ST_at_PR_isPlaying_ID`
+;
+-- ST_at_PR_isPlaying integrity ---------------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_ST_at_PR_isPlaying` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'ST_at_PR_isPlaying' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'ST_ID_at', CAST(`ST_ID_at` AS VARCHAR),
+        'PR_ID_isPlaying', CAST(`PR_ID_isPlaying` AS VARCHAR),
+        'ST_at_PR_isPlaying_ChangedAt', CAST(`ST_at_PR_isPlaying_ChangedAt` AS VARCHAR),
+        'ST_at_PR_isPlaying_PositedAt', CAST(`ST_at_PR_isPlaying_PositedAt` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`ST_at_PR_isPlaying`
+GROUP BY
+    `ST_ID_at`,
+    `PR_ID_isPlaying`,
+    `ST_at_PR_isPlaying_ChangedAt`,
+    `ST_at_PR_isPlaying_PositedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same identifiers (all the roles, if there are none) and changing time: a posit is
+-- asserted from its annex row until the next annex row of its own, so what is asserted at a positing time is the running
+-- sum of the changes up to it
+SELECT
+    'ST_at_PR_isPlaying',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'ST_ID_at', CAST(s.`ST_ID_at` AS VARCHAR),
+        'PR_ID_isPlaying', CAST(s.`PR_ID_isPlaying` AS VARCHAR),
+        'ST_at_PR_isPlaying_ChangedAt', CAST(s.`ST_at_PR_isPlaying_ChangedAt` AS VARCHAR),
+        'ST_at_PR_isPlaying_PositedAt', CAST(s.`ST_at_PR_isPlaying_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`ST_ID_at`,
+        c.`PR_ID_isPlaying`,
+        c.`ST_at_PR_isPlaying_ChangedAt`,
+        c.`ST_at_PR_isPlaying_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`ST_ID_at`,
+                c.`PR_ID_isPlaying`,
+                c.`ST_at_PR_isPlaying_ChangedAt`
+            ORDER BY
+                c.`ST_at_PR_isPlaying_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`ST_ID_at`,
+            a.`PR_ID_isPlaying`,
+            a.`ST_at_PR_isPlaying_ChangedAt`,
+            a.`ST_at_PR_isPlaying_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`ST_at_PR_isPlaying_ID` ORDER BY a.`ST_at_PR_isPlaying_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `ST_at_PR_isPlaying_ID`,
+                `ST_ID_at`,
+                `PR_ID_isPlaying`,
+                `ST_at_PR_isPlaying_ChangedAt`,
+                `ST_at_PR_isPlaying_PositedAt`,
+                IF(`ST_at_PR_isPlaying_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`ST_at_PR_isPlaying`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`ST_ID_at`,
+    s.`PR_ID_isPlaying`,
+    s.`ST_at_PR_isPlaying_ChangedAt`,
+    s.`ST_at_PR_isPlaying_PositedAt`,
+    s.`asserted`
+;
+-- AC_parent_AC_child_PAT_having_Posit integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_parent_AC_child_PAT_having_Posit` AS
+SELECT
+    'AC_parent_AC_child_PAT_having_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('AC_parent_AC_child_PAT_having_ID', CAST(d.`AC_parent_AC_child_PAT_having_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `AC_parent_AC_child_PAT_having_ID`,
+        COUNT(*) OVER (PARTITION BY `AC_parent_AC_child_PAT_having_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `AC_parent_AC_child_PAT_having_ID` ORDER BY `AC_ID_parent`) AS `occurrence`
+    FROM
+        `public`.`AC_parent_AC_child_PAT_having_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'AC_parent_AC_child_PAT_having_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'AC_ID_parent', CAST(`AC_ID_parent` AS VARCHAR),
+        'AC_ID_child', CAST(`AC_ID_child` AS VARCHAR),
+        'PAT_ID_having', CAST(`PAT_ID_having` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Posit`
+GROUP BY
+    `AC_ID_parent`,
+    `AC_ID_child`,
+    `PAT_ID_having`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'AC_parent_AC_child_PAT_having_Posit',
+    'no row in AC_Actor for AC_ID_parent',
+    CAST(json_object('AC_ID_parent', CAST(c.`AC_ID_parent` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID_parent`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID_parent`
+UNION ALL
+SELECT
+    'AC_parent_AC_child_PAT_having_Posit',
+    'no row in AC_Actor for AC_ID_child',
+    CAST(json_object('AC_ID_child', CAST(c.`AC_ID_child` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Posit` c
+LEFT JOIN
+    `public`.`AC_Actor` p
+ON
+    p.`AC_ID` = c.`AC_ID_child`
+WHERE
+    p.`AC_ID` IS NULL
+GROUP BY
+    c.`AC_ID_child`
+UNION ALL
+SELECT
+    'AC_parent_AC_child_PAT_having_Posit',
+    'no row in PAT_ParentalType for PAT_ID_having',
+    CAST(json_object('PAT_ID_having', CAST(c.`PAT_ID_having` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Posit` c
+LEFT JOIN
+    `public`.`PAT_ParentalType` p
+ON
+    p.`PAT_ID` = c.`PAT_ID_having`
+WHERE
+    p.`PAT_ID` IS NULL
+GROUP BY
+    c.`PAT_ID_having`
+;
+-- AC_parent_AC_child_PAT_having_Annex integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_AC_parent_AC_child_PAT_having_Annex` AS
+SELECT
+    'AC_parent_AC_child_PAT_having_Annex' AS `Construct`,
+    'no row in AC_parent_AC_child_PAT_having_Posit for AC_parent_AC_child_PAT_having_ID' AS `Violation`,
+    CAST(json_object('AC_parent_AC_child_PAT_having_ID', CAST(c.`AC_parent_AC_child_PAT_having_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_parent_AC_child_PAT_having_Annex` c
+LEFT JOIN
+    `public`.`AC_parent_AC_child_PAT_having_Posit` p
+ON
+    p.`AC_parent_AC_child_PAT_having_ID` = c.`AC_parent_AC_child_PAT_having_ID`
+WHERE
+    p.`AC_parent_AC_child_PAT_having_ID` IS NULL
+GROUP BY
+    c.`AC_parent_AC_child_PAT_having_ID`
+;
+-- AC_parent_AC_child_PAT_having integrity ---------------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_AC_parent_AC_child_PAT_having` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'AC_parent_AC_child_PAT_having' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'AC_ID_parent', CAST(`AC_ID_parent` AS VARCHAR),
+        'AC_ID_child', CAST(`AC_ID_child` AS VARCHAR),
+        'PAT_ID_having', CAST(`PAT_ID_having` AS VARCHAR),
+        'AC_parent_AC_child_PAT_having_PositedAt', CAST(`AC_parent_AC_child_PAT_having_PositedAt` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`AC_parent_AC_child_PAT_having`
+GROUP BY
+    `AC_ID_parent`,
+    `AC_ID_child`,
+    `PAT_ID_having`,
+    `AC_parent_AC_child_PAT_having_PositedAt`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same identifiers (all the roles, if there are none) and changing time: a posit is
+-- asserted from its annex row until the next annex row of its own, so what is asserted at a positing time is the running
+-- sum of the changes up to it
+SELECT
+    'AC_parent_AC_child_PAT_having',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'AC_ID_parent', CAST(s.`AC_ID_parent` AS VARCHAR),
+        'AC_ID_child', CAST(s.`AC_ID_child` AS VARCHAR),
+        'PAT_ID_having', CAST(s.`PAT_ID_having` AS VARCHAR),
+        'AC_parent_AC_child_PAT_having_PositedAt', CAST(s.`AC_parent_AC_child_PAT_having_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`AC_ID_parent`,
+        c.`AC_ID_child`,
+        c.`PAT_ID_having`,
+        c.`AC_parent_AC_child_PAT_having_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`AC_ID_parent`,
+                c.`AC_ID_child`,
+                c.`PAT_ID_having`
+            ORDER BY
+                c.`AC_parent_AC_child_PAT_having_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`AC_ID_parent`,
+            a.`AC_ID_child`,
+            a.`PAT_ID_having`,
+            a.`AC_parent_AC_child_PAT_having_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`AC_parent_AC_child_PAT_having_ID` ORDER BY a.`AC_parent_AC_child_PAT_having_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `AC_parent_AC_child_PAT_having_ID`,
+                `AC_ID_parent`,
+                `AC_ID_child`,
+                `PAT_ID_having`,
+                `AC_parent_AC_child_PAT_having_PositedAt`,
+                IF(`AC_parent_AC_child_PAT_having_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`AC_parent_AC_child_PAT_having`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`AC_ID_parent`,
+    s.`AC_ID_child`,
+    s.`PAT_ID_having`,
+    s.`AC_parent_AC_child_PAT_having_PositedAt`,
+    s.`asserted`
+;
+-- PR_content_ST_location_EV_of_Posit integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PR_content_ST_location_EV_of_Posit` AS
+SELECT
+    'PR_content_ST_location_EV_of_Posit' AS `Construct`,
+    'duplicate unique key' AS `Violation`,
+    CAST(json_object('PR_content_ST_location_EV_of_ID', CAST(d.`PR_content_ST_location_EV_of_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    d.`occurrences` AS `Occurrences`
+FROM (
+    SELECT
+        `PR_content_ST_location_EV_of_ID`,
+        COUNT(*) OVER (PARTITION BY `PR_content_ST_location_EV_of_ID`) AS `occurrences`,
+        row_number() OVER (PARTITION BY `PR_content_ST_location_EV_of_ID` ORDER BY `EV_ID_of`) AS `occurrence`
+    FROM
+        `public`.`PR_content_ST_location_EV_of_Posit`
+) d
+WHERE
+    d.`occurrences` > 1
+AND
+    d.`occurrence` = 1
+UNION ALL
+SELECT
+    'PR_content_ST_location_EV_of_Posit',
+    'duplicate unique key',
+    CAST(json_object(
+        'PR_ID_content', CAST(`PR_ID_content` AS VARCHAR),
+        'ST_ID_location', CAST(`ST_ID_location` AS VARCHAR),
+        'EV_ID_of', CAST(`EV_ID_of` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_content_ST_location_EV_of_Posit`
+GROUP BY
+    `PR_ID_content`,
+    `ST_ID_location`,
+    `EV_ID_of`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+SELECT
+    'PR_content_ST_location_EV_of_Posit',
+    'no row in PR_Program for PR_ID_content',
+    CAST(json_object('PR_ID_content', CAST(c.`PR_ID_content` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_content_ST_location_EV_of_Posit` c
+LEFT JOIN
+    `public`.`PR_Program` p
+ON
+    p.`PR_ID` = c.`PR_ID_content`
+WHERE
+    p.`PR_ID` IS NULL
+GROUP BY
+    c.`PR_ID_content`
+UNION ALL
+SELECT
+    'PR_content_ST_location_EV_of_Posit',
+    'no row in ST_Stage for ST_ID_location',
+    CAST(json_object('ST_ID_location', CAST(c.`ST_ID_location` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_content_ST_location_EV_of_Posit` c
+LEFT JOIN
+    `public`.`ST_Stage` p
+ON
+    p.`ST_ID` = c.`ST_ID_location`
+WHERE
+    p.`ST_ID` IS NULL
+GROUP BY
+    c.`ST_ID_location`
+UNION ALL
+SELECT
+    'PR_content_ST_location_EV_of_Posit',
+    'no row in EV_Event for EV_ID_of',
+    CAST(json_object('EV_ID_of', CAST(c.`EV_ID_of` AS VARCHAR)) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`PR_content_ST_location_EV_of_Posit` c
+LEFT JOIN
+    `public`.`EV_Event` p
+ON
+    p.`EV_ID` = c.`EV_ID_of`
+WHERE
+    p.`EV_ID` IS NULL
+GROUP BY
+    c.`EV_ID_of`
+;
+-- PR_content_ST_location_EV_of_Annex integrity ----------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_PR_content_ST_location_EV_of_Annex` AS
+SELECT
+    'PR_content_ST_location_EV_of_Annex' AS `Construct`,
+    'no row in PR_content_ST_location_EV_of_Posit for PR_content_ST_location_EV_of_ID' AS `Violation`,
+    CAST(json_object('PR_content_ST_location_EV_of_ID', CAST(c.`PR_content_ST_location_EV_of_ID` AS VARCHAR)) AS VARCHAR) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`PR_content_ST_location_EV_of_Annex` c
+LEFT JOIN
+    `public`.`PR_content_ST_location_EV_of_Posit` p
+ON
+    p.`PR_content_ST_location_EV_of_ID` = c.`PR_content_ST_location_EV_of_ID`
+WHERE
+    p.`PR_content_ST_location_EV_of_ID` IS NULL
+GROUP BY
+    c.`PR_content_ST_location_EV_of_ID`
+;
+-- PR_content_ST_location_EV_of integrity ---------------------------------------------------------------------------------------------
+-- What the posit and the annex say together, which no key can hold.
+CREATE OR REPLACE VIEW `public`.`ic_PR_content_ST_location_EV_of` AS
+-- entity integrity, the unique key that the assembled view has in SQL Server (the key is the max() of what is the same in a
+-- group, so that a filter on it is not pushed below the GROUP BY: StarRocks 4.1 fails on that with table pruning on)
+SELECT
+    'PR_content_ST_location_EV_of' AS `Construct`,
+    'temporal duplicate' AS `Violation`,
+    max(CAST(json_object(
+        'EV_ID_of', CAST(`EV_ID_of` AS VARCHAR),
+        'PR_content_ST_location_EV_of_PositedAt', CAST(`PR_content_ST_location_EV_of_PositedAt` AS VARCHAR),
+        'PR_content_ST_location_EV_of_Reliability', CAST(`PR_content_ST_location_EV_of_Reliability` AS VARCHAR)
+    ) AS VARCHAR)) AS `ViolationKey`,
+    COUNT(*) AS `Occurrences`
+FROM
+    `public`.`PR_content_ST_location_EV_of`
+GROUP BY
+    `EV_ID_of`,
+    `PR_content_ST_location_EV_of_PositedAt`,
+    `PR_content_ST_location_EV_of_Reliability`
+HAVING
+    COUNT(*) > 1
+UNION ALL
+-- what is asserted at one time for the same identifiers (all the roles, if there are none) and changing time: a posit is
+-- asserted from its annex row until the next annex row of its own, so what is asserted at a positing time is the running
+-- sum of the changes up to it
+SELECT
+    'PR_content_ST_location_EV_of',
+    'more than one posit asserted at a time',
+    CAST(json_object(
+        'EV_ID_of', CAST(s.`EV_ID_of` AS VARCHAR),
+        'PR_content_ST_location_EV_of_PositedAt', CAST(s.`PR_content_ST_location_EV_of_PositedAt` AS VARCHAR)
+    ) AS VARCHAR),
+    s.`asserted`
+FROM (
+    SELECT
+        c.`EV_ID_of`,
+        c.`PR_content_ST_location_EV_of_PositedAt`,
+        SUM(c.`asserted_change`) OVER (
+            PARTITION BY
+                c.`EV_ID_of`
+            ORDER BY
+                c.`PR_content_ST_location_EV_of_PositedAt`
+            RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS `asserted`
+    FROM (
+        SELECT
+            a.`EV_ID_of`,
+            a.`PR_content_ST_location_EV_of_PositedAt`,
+            a.`is_asserted` - COALESCE(LAG(a.`is_asserted`) OVER (
+                PARTITION BY a.`PR_content_ST_location_EV_of_ID` ORDER BY a.`PR_content_ST_location_EV_of_PositedAt`
+            ), 0) AS `asserted_change`
+        FROM (
+            SELECT
+                `PR_content_ST_location_EV_of_ID`,
+                `EV_ID_of`,
+                `PR_content_ST_location_EV_of_PositedAt`,
+                IF(`PR_content_ST_location_EV_of_Reliability` = 1, 1, 0) AS `is_asserted`
+            FROM
+                `public`.`PR_content_ST_location_EV_of`
+        ) a
+    ) c
+) s
+WHERE
+    s.`asserted` > 1
+GROUP BY
+    s.`EV_ID_of`,
+    s.`PR_content_ST_location_EV_of_PositedAt`,
+    s.`asserted`
+;
+-- IntegrityViolations ------------------------------------------------------------------------------------------------
+-- Every integrity check of the model, in one view.
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`IntegrityViolations` AS
+SELECT
+    CAST(NULL AS VARCHAR(65533)) AS `Construct`,
+    CAST(NULL AS VARCHAR(65533)) AS `Violation`,
+    CAST(NULL AS VARCHAR(65533)) AS `ViolationKey`,
+    CAST(NULL AS BIGINT) AS `Occurrences`
+WHERE
+    false
+UNION ALL SELECT * FROM `public`.`ic_PAT_ParentalType`
+UNION ALL SELECT * FROM `public`.`ic_GEN_Gender`
+UNION ALL SELECT * FROM `public`.`ic_PLV_ProfessionalLevel`
+UNION ALL SELECT * FROM `public`.`ic_UTL_Utilization`
+UNION ALL SELECT * FROM `public`.`ic_ONG_Ongoing`
+UNION ALL SELECT * FROM `public`.`ic_RAT_Rating`
+UNION ALL SELECT * FROM `public`.`ic_ETY_EventType`
+UNION ALL SELECT * FROM `public`.`ic_EV_Event`
+UNION ALL SELECT * FROM `public`.`ic_EV_DAT_Event_Date_Posit`
+UNION ALL SELECT * FROM `public`.`ic_EV_DAT_Event_Date_Annex`
+UNION ALL SELECT * FROM `public`.`ic_EV_DAT_Event_Date`
+UNION ALL SELECT * FROM `public`.`ic_EV_AUD_Event_Audience_Posit`
+UNION ALL SELECT * FROM `public`.`ic_EV_AUD_Event_Audience_Annex`
+UNION ALL SELECT * FROM `public`.`ic_EV_AUD_Event_Audience`
+UNION ALL SELECT * FROM `public`.`ic_EV_REV_Event_Revenue_Posit`
+UNION ALL SELECT * FROM `public`.`ic_EV_REV_Event_Revenue_Annex`
+UNION ALL SELECT * FROM `public`.`ic_EV_REV_Event_Revenue`
+UNION ALL SELECT * FROM `public`.`ic_ST_NAM_Stage_Name_Posit`
+UNION ALL SELECT * FROM `public`.`ic_ST_NAM_Stage_Name_Annex`
+UNION ALL SELECT * FROM `public`.`ic_ST_NAM_Stage_Name`
+UNION ALL SELECT * FROM `public`.`ic_ST_LOC_Stage_Location_Posit`
+UNION ALL SELECT * FROM `public`.`ic_ST_LOC_Stage_Location_Annex`
+UNION ALL SELECT * FROM `public`.`ic_ST_LOC_Stage_Location`
+UNION ALL SELECT * FROM `public`.`ic_ST_AVG_Stage_Average_Posit`
+UNION ALL SELECT * FROM `public`.`ic_ST_AVG_Stage_Average_Annex`
+UNION ALL SELECT * FROM `public`.`ic_ST_AVG_Stage_Average`
+UNION ALL SELECT * FROM `public`.`ic_ST_MIN_Stage_Minimum_Posit`
+UNION ALL SELECT * FROM `public`.`ic_ST_MIN_Stage_Minimum_Annex`
+UNION ALL SELECT * FROM `public`.`ic_ST_MIN_Stage_Minimum`
+UNION ALL SELECT * FROM `public`.`ic_AC_NAM_Actor_Name_Posit`
+UNION ALL SELECT * FROM `public`.`ic_AC_NAM_Actor_Name_Annex`
+UNION ALL SELECT * FROM `public`.`ic_AC_NAM_Actor_Name`
+UNION ALL SELECT * FROM `public`.`ic_AC_GEN_Actor_Gender_Posit`
+UNION ALL SELECT * FROM `public`.`ic_AC_GEN_Actor_Gender_Annex`
+UNION ALL SELECT * FROM `public`.`ic_AC_GEN_Actor_Gender`
+UNION ALL SELECT * FROM `public`.`ic_AC_PLV_Actor_ProfessionalLevel_Posit`
+UNION ALL SELECT * FROM `public`.`ic_AC_PLV_Actor_ProfessionalLevel_Annex`
+UNION ALL SELECT * FROM `public`.`ic_AC_PLV_Actor_ProfessionalLevel`
+UNION ALL SELECT * FROM `public`.`ic_PR_NAM_Program_Name_Posit`
+UNION ALL SELECT * FROM `public`.`ic_PR_NAM_Program_Name_Annex`
+UNION ALL SELECT * FROM `public`.`ic_PR_NAM_Program_Name`
+UNION ALL SELECT * FROM `public`.`ic_PR_LEN_Program_Length_Posit`
+UNION ALL SELECT * FROM `public`.`ic_PR_LEN_Program_Length_Annex`
+UNION ALL SELECT * FROM `public`.`ic_PR_LEN_Program_Length`
+UNION ALL SELECT * FROM `public`.`ic_AC_partner_AC_with_ONG_currently_Posit`
+UNION ALL SELECT * FROM `public`.`ic_AC_partner_AC_with_ONG_currently_Annex`
+UNION ALL SELECT * FROM `public`.`ic_AC_partner_AC_with_ONG_currently`
+UNION ALL SELECT * FROM `public`.`ic_AC_subset_PN_of_Posit`
+UNION ALL SELECT * FROM `public`.`ic_AC_subset_PN_of_Annex`
+UNION ALL SELECT * FROM `public`.`ic_AC_subset_PN_of`
+UNION ALL SELECT * FROM `public`.`ic_EV_in_AC_wasCast_Posit`
+UNION ALL SELECT * FROM `public`.`ic_EV_in_AC_wasCast_Annex`
+UNION ALL SELECT * FROM `public`.`ic_EV_in_AC_wasCast`
+UNION ALL SELECT * FROM `public`.`ic_AC_part_PR_in_RAT_got_Posit`
+UNION ALL SELECT * FROM `public`.`ic_AC_part_PR_in_RAT_got_Annex`
+UNION ALL SELECT * FROM `public`.`ic_AC_part_PR_in_RAT_got`
+UNION ALL SELECT * FROM `public`.`ic_ST_at_PR_isPlaying_Posit`
+UNION ALL SELECT * FROM `public`.`ic_ST_at_PR_isPlaying_Annex`
+UNION ALL SELECT * FROM `public`.`ic_ST_at_PR_isPlaying`
+UNION ALL SELECT * FROM `public`.`ic_AC_parent_AC_child_PAT_having_Posit`
+UNION ALL SELECT * FROM `public`.`ic_AC_parent_AC_child_PAT_having_Annex`
+UNION ALL SELECT * FROM `public`.`ic_AC_parent_AC_child_PAT_having`
+UNION ALL SELECT * FROM `public`.`ic_PR_content_ST_location_EV_of_Posit`
+UNION ALL SELECT * FROM `public`.`ic_PR_content_ST_location_EV_of_Annex`
+UNION ALL SELECT * FROM `public`.`ic_PR_content_ST_location_EV_of`
+UNION ALL SELECT * FROM `public`.`ic_key_ST_Stage_1st`
+UNION ALL SELECT * FROM `public`.`ic_key_ST_Stage_2nd`
+UNION ALL SELECT * FROM `public`.`ic_key_AC_Actor_1st`
+UNION ALL SELECT * FROM `public`.`ic_key_PR_Program_1st`
+UNION ALL SELECT * FROM `public`.`ic_key_EV_Event_1st`
+;

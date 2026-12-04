@@ -606,12 +606,110 @@ PROPERTIES (
     "unique_constraints" = "PR_ID_content,PR_content_ST_location_EV_of_ChangedAt;ST_ID_location,PR_content_ST_location_EV_of_ChangedAt",
     "foreign_key_constraints" = "(PR_ID_content) REFERENCES anchors.PR_Program(PR_ID);(ST_ID_location) REFERENCES anchors.ST_Stage(ST_ID);(EV_ID_of) REFERENCES nexuses.EV_Event(EV_ID)"
 );
+-- ATTRIBUTE REWINDERS ------------------------------------------------------------------------------------------------
+--
+-- A rewinder, r<attribute>, shows a historized attribute as it was at @changingTimepoint: every row that had come into
+-- effect by then, without picking a version (the point-in-time perspective picks the latest of them). It is a view that
+-- reads the time from the session that queries it, since StarRocks has no function that returns a table:
+--
+--   SET @changingTimepoint = '2024-06-01 00:00:00';
+--   SELECT * FROM rAC_NAM_Actor_Name;
+--
+CREATE OR REPLACE VIEW `attributes`.`rEV_STA_Event_Status` AS
+SELECT
+    `Metadata_EV_STA`,
+    `EV_STA_EV_ID`,
+    `EV_STA_Event_Status`,
+    `EV_STA_ChangedAt`
+FROM
+    `attributes`.`EV_STA_Event_Status`
+WHERE
+    `EV_STA_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `attributes`.`rEV_LVL_Event_Level` AS
+SELECT
+    `Metadata_EV_LVL`,
+    `EV_LVL_EV_ID`,
+    `EV_LVL_PLV_ID`,
+    `EV_LVL_ChangedAt`
+FROM
+    `attributes`.`EV_LVL_Event_Level`
+WHERE
+    `EV_LVL_ChangedAt` <= CAST(@changingTimepoint AS date)
+;
+CREATE OR REPLACE VIEW `attributes`.`rST_NAM_Stage_Name` AS
+SELECT
+    `Metadata_ST_NAM`,
+    `ST_NAM_ST_ID`,
+    `ST_NAM_Stage_Name`,
+    `ST_NAM_ChangedAt`
+FROM
+    `attributes`.`ST_NAM_Stage_Name`
+WHERE
+    `ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `attributes`.`rST_AVG_Stage_Average` AS
+SELECT
+    `Metadata_ST_AVG`,
+    `ST_AVG_ST_ID`,
+    `ST_AVG_UTL_ID`,
+    `ST_AVG_ChangedAt`
+FROM
+    `attributes`.`ST_AVG_Stage_Average`
+WHERE
+    `ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `attributes`.`rAC_NAM_Actor_Name` AS
+SELECT
+    `Metadata_AC_NAM`,
+    `AC_NAM_AC_ID`,
+    `AC_NAM_Actor_Name`,
+    `AC_NAM_ChangedAt`
+FROM
+    `attributes`.`AC_NAM_Actor_Name`
+WHERE
+    `AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `attributes`.`rAC_PLV_Actor_ProfessionalLevel` AS
+SELECT
+    `Metadata_AC_PLV`,
+    `AC_PLV_AC_ID`,
+    `AC_PLV_PLV_ID`,
+    `AC_PLV_ChangedAt`
+FROM
+    `attributes`.`AC_PLV_Actor_ProfessionalLevel`
+WHERE
+    `AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `attributes`.`rPR_LEN_Program_Length` AS
+SELECT
+    `Metadata_PR_LEN`,
+    `PR_LEN_PR_ID`,
+    `PR_LEN_Program_Length`,
+    `PR_LEN_ChangedAt`
+FROM
+    `attributes`.`PR_LEN_Program_Length`
+WHERE
+    `PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
+;
 -- ANCHOR TEMPORAL PERSPECTIVES ----------------------------------------------------------------------------------------
 --
--- Uni-temporal anchor perspectives: latest (l) and now (n). StarRocks has no function that returns a table, so the
--- perspectives that take a time (point-in-time and difference) are not made; the latest and the now perspectives take
--- none, and are views. The latest shows the value with the latest changing time of every historized attribute, which may
--- be in the future; the now shows the latest that is not.
+-- Uni-temporal anchor perspectives: latest (l), point-in-time (p), now (n) and difference (d), all views. StarRocks has
+-- no function that returns a table, so a perspective that takes a time reads it from a user variable, which a view reads
+-- from the session that queries it, when it is queried:
+--
+--   SET @changingTimepoint = '2024-06-01 00:00:00';      the time of the point-in-time perspective
+--   SELECT * FROM pAC_Actor;
+--
+--   SET @intervalStart = '2024-01-01', @intervalEnd = '2024-12-31';
+--   SET @selection = 'NAM PLV';                           the mnemonics of the attributes whose changes to show (NULL: all)
+--   SELECT * FROM dAC_Actor;
+--
+-- A variable that is not set is NULL, and then a point-in-time perspective has no value of a historized attribute and a
+-- difference perspective no row, as with a NULL time on other databases. The latest shows the value with the latest
+-- changing time of every historized attribute, which may be in the future; the now and point-in-time perspectives show
+-- the latest that is not after now, or after @changingTimepoint. The difference perspective shows, for each change in
+-- the interval of a selected attribute, the anchor with the values in effect then.
 --
 -- The latest version of a historized attribute is found with one GROUP BY of its identity: max() of the changing time,
 -- and max_by(column, changing time) of every other column, which is the column of the row with that time. A knot of the
@@ -679,6 +777,82 @@ LEFT JOIN (
         `knots`.`UTL_Utilization` k
     ON
         k.`UTL_ID` = h.`ST_AVG_UTL_ID`
+    GROUP BY
+        h.`ST_AVG_ST_ID`
+) `AVG`
+ON
+    `AVG`.`ST_AVG_ST_ID` = `ST`.`ST_ID`
+LEFT JOIN
+    `attributes`.`ST_MIN_Stage_Minimum` `MIN`
+ON
+    `MIN`.`ST_MIN_ST_ID` = `ST`.`ST_ID`
+LEFT JOIN
+    `knots`.`UTL_Utilization` `kMIN`
+ON
+    `kMIN`.`UTL_ID` = `MIN`.`ST_MIN_UTL_ID`
+;
+CREATE OR REPLACE VIEW `anchors`.`pST_Stage` AS
+SELECT
+    `ST`.`ST_ID`,
+    `ST`.`Metadata_ST`,
+    `NAM`.`ST_NAM_ST_ID`,
+    `NAM`.`Metadata_ST_NAM`,
+    `NAM`.`ST_NAM_ChangedAt`,
+    `NAM`.`ST_NAM_Stage_Name`,
+    `LOC`.`ST_LOC_ST_ID`,
+    `LOC`.`Metadata_ST_LOC`,
+    `LOC`.`ST_LOC_Checksum`,
+    `LOC`.`ST_LOC_Stage_Location`,
+    `AVG`.`ST_AVG_ST_ID`,
+    `AVG`.`Metadata_ST_AVG`,
+    `AVG`.`ST_AVG_ChangedAt`,
+    `AVG`.`ST_AVG_UTL_Utilization`,
+    `AVG`.`ST_AVG_Metadata_UTL`,
+    `AVG`.`ST_AVG_UTL_ID`,
+    `MIN`.`ST_MIN_ST_ID`,
+    `MIN`.`Metadata_ST_MIN`,
+    `kMIN`.`UTL_Utilization` AS `ST_MIN_UTL_Utilization`,
+    `kMIN`.`Metadata_UTL` AS `ST_MIN_Metadata_UTL`,
+    `MIN`.`ST_MIN_UTL_ID`
+FROM
+    `anchors`.`ST_Stage` `ST`
+LEFT JOIN (
+    -- the latest version for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        h.`ST_NAM_ST_ID`,
+        max(h.`ST_NAM_ChangedAt`) AS `ST_NAM_ChangedAt`,
+        max_by(h.`Metadata_ST_NAM`, h.`ST_NAM_ChangedAt`) AS `Metadata_ST_NAM`,
+        max_by(h.`ST_NAM_Stage_Name`, h.`ST_NAM_ChangedAt`) AS `ST_NAM_Stage_Name`
+    FROM
+        `attributes`.`ST_NAM_Stage_Name` h
+    WHERE
+        h.`ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    GROUP BY
+        h.`ST_NAM_ST_ID`
+) `NAM`
+ON
+    `NAM`.`ST_NAM_ST_ID` = `ST`.`ST_ID`
+LEFT JOIN
+    `attributes`.`ST_LOC_Stage_Location` `LOC`
+ON
+    `LOC`.`ST_LOC_ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    -- the latest version for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        h.`ST_AVG_ST_ID`,
+        max(h.`ST_AVG_ChangedAt`) AS `ST_AVG_ChangedAt`,
+        max_by(h.`Metadata_ST_AVG`, h.`ST_AVG_ChangedAt`) AS `Metadata_ST_AVG`,
+        max_by(k.`UTL_Utilization`, h.`ST_AVG_ChangedAt`) AS `ST_AVG_UTL_Utilization`,
+        max_by(k.`Metadata_UTL`, h.`ST_AVG_ChangedAt`) AS `ST_AVG_Metadata_UTL`,
+        max_by(h.`ST_AVG_UTL_ID`, h.`ST_AVG_ChangedAt`) AS `ST_AVG_UTL_ID`
+    FROM
+        `attributes`.`ST_AVG_Stage_Average` h
+    LEFT JOIN
+        `knots`.`UTL_Utilization` k
+    ON
+        k.`UTL_ID` = h.`ST_AVG_UTL_ID`
+    WHERE
+        h.`ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
     GROUP BY
         h.`ST_AVG_ST_ID`
 ) `AVG`
@@ -769,6 +943,115 @@ LEFT JOIN
 ON
     `kMIN`.`UTL_ID` = `MIN`.`ST_MIN_UTL_ID`
 ;
+-- the difference perspective: each change in the interval, with the values in effect then, every version joined with the
+-- time until which it holds, when the next one does
+CREATE OR REPLACE VIEW `anchors`.`dST_Stage` AS
+SELECT
+    timepoints.`inspectedTimepoint`,
+    timepoints.`mnemonic`,
+    `ST`.`ST_ID`,
+    `ST`.`Metadata_ST`,
+    `NAM`.`ST_NAM_ST_ID`,
+    `NAM`.`Metadata_ST_NAM`,
+    `NAM`.`ST_NAM_ChangedAt`,
+    `NAM`.`ST_NAM_Stage_Name`,
+    `LOC`.`ST_LOC_ST_ID`,
+    `LOC`.`Metadata_ST_LOC`,
+    `LOC`.`ST_LOC_Checksum`,
+    `LOC`.`ST_LOC_Stage_Location`,
+    `AVG`.`ST_AVG_ST_ID`,
+    `AVG`.`Metadata_ST_AVG`,
+    `AVG`.`ST_AVG_ChangedAt`,
+    `kAVG`.`UTL_Utilization` AS `ST_AVG_UTL_Utilization`,
+    `kAVG`.`Metadata_UTL` AS `ST_AVG_Metadata_UTL`,
+    `AVG`.`ST_AVG_UTL_ID`,
+    `MIN`.`ST_MIN_ST_ID`,
+    `MIN`.`Metadata_ST_MIN`,
+    `kMIN`.`UTL_Utilization` AS `ST_MIN_UTL_Utilization`,
+    `kMIN`.`Metadata_UTL` AS `ST_MIN_Metadata_UTL`,
+    `MIN`.`ST_MIN_UTL_ID`
+FROM (
+    SELECT DISTINCT
+        h.`ST_NAM_ST_ID` AS `ST_ID`,
+        CAST(h.`ST_NAM_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'NAM' AS `mnemonic`
+    FROM
+        `attributes`.`ST_NAM_Stage_Name` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%NAM%')
+    AND
+        h.`ST_NAM_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+    UNION
+    SELECT DISTINCT
+        h.`ST_AVG_ST_ID` AS `ST_ID`,
+        CAST(h.`ST_AVG_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'AVG' AS `mnemonic`
+    FROM
+        `attributes`.`ST_AVG_Stage_Average` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%AVG%')
+    AND
+        h.`ST_AVG_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+) timepoints
+JOIN
+    `anchors`.`ST_Stage` `ST`
+ON
+    `ST`.`ST_ID` = timepoints.`ST_ID`
+LEFT JOIN (
+    SELECT
+        h.*,
+        lead(h.`ST_NAM_ChangedAt`) OVER (
+            PARTITION BY h.`ST_NAM_ST_ID`
+            ORDER BY h.`ST_NAM_ChangedAt`
+        ) AS `until`
+    FROM
+        `attributes`.`ST_NAM_Stage_Name` h
+) `NAM`
+ON
+    `NAM`.`ST_NAM_ST_ID` = `ST`.`ST_ID`
+AND
+    `NAM`.`ST_NAM_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `NAM`.`until` IS NULL
+OR
+    `NAM`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN
+    `attributes`.`ST_LOC_Stage_Location` `LOC`
+ON
+    `LOC`.`ST_LOC_ST_ID` = `ST`.`ST_ID`
+LEFT JOIN (
+    SELECT
+        h.*,
+        lead(h.`ST_AVG_ChangedAt`) OVER (
+            PARTITION BY h.`ST_AVG_ST_ID`
+            ORDER BY h.`ST_AVG_ChangedAt`
+        ) AS `until`
+    FROM
+        `attributes`.`ST_AVG_Stage_Average` h
+) `AVG`
+ON
+    `AVG`.`ST_AVG_ST_ID` = `ST`.`ST_ID`
+AND
+    `AVG`.`ST_AVG_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `AVG`.`until` IS NULL
+OR
+    `AVG`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN
+    `knots`.`UTL_Utilization` `kAVG`
+ON
+    `kAVG`.`UTL_ID` = `AVG`.`ST_AVG_UTL_ID`
+LEFT JOIN
+    `attributes`.`ST_MIN_Stage_Minimum` `MIN`
+ON
+    `MIN`.`ST_MIN_ST_ID` = `ST`.`ST_ID`
+LEFT JOIN
+    `knots`.`UTL_Utilization` `kMIN`
+ON
+    `kMIN`.`UTL_ID` = `MIN`.`ST_MIN_UTL_ID`
+;
 CREATE OR REPLACE VIEW `anchors`.`lAC_Actor` AS
 SELECT
     `AC`.`AC_ID`,
@@ -830,6 +1113,77 @@ LEFT JOIN (
         `knots`.`PLV_ProfessionalLevel` k
     ON
         k.`PLV_ID` = h.`AC_PLV_PLV_ID`
+    GROUP BY
+        h.`AC_PLV_AC_ID`
+) `PLV`
+ON
+    `PLV`.`AC_PLV_AC_ID` = `AC`.`AC_ID`
+;
+CREATE OR REPLACE VIEW `anchors`.`pAC_Actor` AS
+SELECT
+    `AC`.`AC_ID`,
+    `AC`.`Metadata_AC`,
+    `NAM`.`AC_NAM_AC_ID`,
+    `NAM`.`Metadata_AC_NAM`,
+    `NAM`.`AC_NAM_ChangedAt`,
+    `NAM`.`AC_NAM_Actor_Name`,
+    `GEN`.`AC_GEN_AC_ID`,
+    `GEN`.`Metadata_AC_GEN`,
+    `kGEN`.`GEN_Checksum` AS `AC_GEN_GEN_Checksum`,
+    `kGEN`.`GEN_Gender` AS `AC_GEN_GEN_Gender`,
+    `kGEN`.`Metadata_GEN` AS `AC_GEN_Metadata_GEN`,
+    `GEN`.`AC_GEN_GEN_ID`,
+    `PLV`.`AC_PLV_AC_ID`,
+    `PLV`.`Metadata_AC_PLV`,
+    `PLV`.`AC_PLV_ChangedAt`,
+    `PLV`.`AC_PLV_PLV_Checksum`,
+    `PLV`.`AC_PLV_PLV_ProfessionalLevel`,
+    `PLV`.`AC_PLV_Metadata_PLV`,
+    `PLV`.`AC_PLV_PLV_ID`
+FROM
+    `anchors`.`AC_Actor` `AC`
+LEFT JOIN (
+    -- the latest version for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        h.`AC_NAM_AC_ID`,
+        max(h.`AC_NAM_ChangedAt`) AS `AC_NAM_ChangedAt`,
+        max_by(h.`Metadata_AC_NAM`, h.`AC_NAM_ChangedAt`) AS `Metadata_AC_NAM`,
+        max_by(h.`AC_NAM_Actor_Name`, h.`AC_NAM_ChangedAt`) AS `AC_NAM_Actor_Name`
+    FROM
+        `attributes`.`AC_NAM_Actor_Name` h
+    WHERE
+        h.`AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    GROUP BY
+        h.`AC_NAM_AC_ID`
+) `NAM`
+ON
+    `NAM`.`AC_NAM_AC_ID` = `AC`.`AC_ID`
+LEFT JOIN
+    `attributes`.`AC_GEN_Actor_Gender` `GEN`
+ON
+    `GEN`.`AC_GEN_AC_ID` = `AC`.`AC_ID`
+LEFT JOIN
+    `knots`.`GEN_Gender` `kGEN`
+ON
+    `kGEN`.`GEN_ID` = `GEN`.`AC_GEN_GEN_ID`
+LEFT JOIN (
+    -- the latest version for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        h.`AC_PLV_AC_ID`,
+        max(h.`AC_PLV_ChangedAt`) AS `AC_PLV_ChangedAt`,
+        max_by(h.`Metadata_AC_PLV`, h.`AC_PLV_ChangedAt`) AS `Metadata_AC_PLV`,
+        max_by(k.`PLV_Checksum`, h.`AC_PLV_ChangedAt`) AS `AC_PLV_PLV_Checksum`,
+        max_by(k.`PLV_ProfessionalLevel`, h.`AC_PLV_ChangedAt`) AS `AC_PLV_PLV_ProfessionalLevel`,
+        max_by(k.`Metadata_PLV`, h.`AC_PLV_ChangedAt`) AS `AC_PLV_Metadata_PLV`,
+        max_by(h.`AC_PLV_PLV_ID`, h.`AC_PLV_ChangedAt`) AS `AC_PLV_PLV_ID`
+    FROM
+        `attributes`.`AC_PLV_Actor_ProfessionalLevel` h
+    LEFT JOIN
+        `knots`.`PLV_ProfessionalLevel` k
+    ON
+        k.`PLV_ID` = h.`AC_PLV_PLV_ID`
+    WHERE
+        h.`AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
     GROUP BY
         h.`AC_PLV_AC_ID`
 ) `PLV`
@@ -907,6 +1261,109 @@ LEFT JOIN (
 ON
     `PLV`.`AC_PLV_AC_ID` = `AC`.`AC_ID`
 ;
+-- the difference perspective: each change in the interval, with the values in effect then, every version joined with the
+-- time until which it holds, when the next one does
+CREATE OR REPLACE VIEW `anchors`.`dAC_Actor` AS
+SELECT
+    timepoints.`inspectedTimepoint`,
+    timepoints.`mnemonic`,
+    `AC`.`AC_ID`,
+    `AC`.`Metadata_AC`,
+    `NAM`.`AC_NAM_AC_ID`,
+    `NAM`.`Metadata_AC_NAM`,
+    `NAM`.`AC_NAM_ChangedAt`,
+    `NAM`.`AC_NAM_Actor_Name`,
+    `GEN`.`AC_GEN_AC_ID`,
+    `GEN`.`Metadata_AC_GEN`,
+    `kGEN`.`GEN_Checksum` AS `AC_GEN_GEN_Checksum`,
+    `kGEN`.`GEN_Gender` AS `AC_GEN_GEN_Gender`,
+    `kGEN`.`Metadata_GEN` AS `AC_GEN_Metadata_GEN`,
+    `GEN`.`AC_GEN_GEN_ID`,
+    `PLV`.`AC_PLV_AC_ID`,
+    `PLV`.`Metadata_AC_PLV`,
+    `PLV`.`AC_PLV_ChangedAt`,
+    `kPLV`.`PLV_Checksum` AS `AC_PLV_PLV_Checksum`,
+    `kPLV`.`PLV_ProfessionalLevel` AS `AC_PLV_PLV_ProfessionalLevel`,
+    `kPLV`.`Metadata_PLV` AS `AC_PLV_Metadata_PLV`,
+    `PLV`.`AC_PLV_PLV_ID`
+FROM (
+    SELECT DISTINCT
+        h.`AC_NAM_AC_ID` AS `AC_ID`,
+        CAST(h.`AC_NAM_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'NAM' AS `mnemonic`
+    FROM
+        `attributes`.`AC_NAM_Actor_Name` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%NAM%')
+    AND
+        h.`AC_NAM_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+    UNION
+    SELECT DISTINCT
+        h.`AC_PLV_AC_ID` AS `AC_ID`,
+        CAST(h.`AC_PLV_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'PLV' AS `mnemonic`
+    FROM
+        `attributes`.`AC_PLV_Actor_ProfessionalLevel` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%PLV%')
+    AND
+        h.`AC_PLV_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+) timepoints
+JOIN
+    `anchors`.`AC_Actor` `AC`
+ON
+    `AC`.`AC_ID` = timepoints.`AC_ID`
+LEFT JOIN (
+    SELECT
+        h.*,
+        lead(h.`AC_NAM_ChangedAt`) OVER (
+            PARTITION BY h.`AC_NAM_AC_ID`
+            ORDER BY h.`AC_NAM_ChangedAt`
+        ) AS `until`
+    FROM
+        `attributes`.`AC_NAM_Actor_Name` h
+) `NAM`
+ON
+    `NAM`.`AC_NAM_AC_ID` = `AC`.`AC_ID`
+AND
+    `NAM`.`AC_NAM_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `NAM`.`until` IS NULL
+OR
+    `NAM`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN
+    `attributes`.`AC_GEN_Actor_Gender` `GEN`
+ON
+    `GEN`.`AC_GEN_AC_ID` = `AC`.`AC_ID`
+LEFT JOIN
+    `knots`.`GEN_Gender` `kGEN`
+ON
+    `kGEN`.`GEN_ID` = `GEN`.`AC_GEN_GEN_ID`
+LEFT JOIN (
+    SELECT
+        h.*,
+        lead(h.`AC_PLV_ChangedAt`) OVER (
+            PARTITION BY h.`AC_PLV_AC_ID`
+            ORDER BY h.`AC_PLV_ChangedAt`
+        ) AS `until`
+    FROM
+        `attributes`.`AC_PLV_Actor_ProfessionalLevel` h
+) `PLV`
+ON
+    `PLV`.`AC_PLV_AC_ID` = `AC`.`AC_ID`
+AND
+    `PLV`.`AC_PLV_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `PLV`.`until` IS NULL
+OR
+    `PLV`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN
+    `knots`.`PLV_ProfessionalLevel` `kPLV`
+ON
+    `kPLV`.`PLV_ID` = `PLV`.`AC_PLV_PLV_ID`
+;
 CREATE OR REPLACE VIEW `anchors`.`lPR_Program` AS
 SELECT
     `PR`.`PR_ID`,
@@ -933,6 +1390,40 @@ LEFT JOIN (
         max_by(h.`PR_LEN_Program_Length`, h.`PR_LEN_ChangedAt`) AS `PR_LEN_Program_Length`
     FROM
         `attributes`.`PR_LEN_Program_Length` h
+    GROUP BY
+        h.`PR_LEN_PR_ID`
+) `LEN`
+ON
+    `LEN`.`PR_LEN_PR_ID` = `PR`.`PR_ID`
+;
+CREATE OR REPLACE VIEW `anchors`.`pPR_Program` AS
+SELECT
+    `PR`.`PR_ID`,
+    `PR`.`Metadata_PR`,
+    `NAM`.`PR_NAM_PR_ID`,
+    `NAM`.`Metadata_PR_NAM`,
+    `NAM`.`PR_NAM_Program_Name`,
+    `LEN`.`PR_LEN_PR_ID`,
+    `LEN`.`Metadata_PR_LEN`,
+    `LEN`.`PR_LEN_ChangedAt`,
+    `LEN`.`PR_LEN_Program_Length`
+FROM
+    `anchors`.`PR_Program` `PR`
+LEFT JOIN
+    `attributes`.`PR_NAM_Program_Name` `NAM`
+ON
+    `NAM`.`PR_NAM_PR_ID` = `PR`.`PR_ID`
+LEFT JOIN (
+    -- the latest version for each anchor, one row for each, so that a query that does not use it does not read it
+    SELECT
+        h.`PR_LEN_PR_ID`,
+        max(h.`PR_LEN_ChangedAt`) AS `PR_LEN_ChangedAt`,
+        max_by(h.`Metadata_PR_LEN`, h.`PR_LEN_ChangedAt`) AS `Metadata_PR_LEN`,
+        max_by(h.`PR_LEN_Program_Length`, h.`PR_LEN_ChangedAt`) AS `PR_LEN_Program_Length`
+    FROM
+        `attributes`.`PR_LEN_Program_Length` h
+    WHERE
+        h.`PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
     GROUP BY
         h.`PR_LEN_PR_ID`
 ) `LEN`
@@ -973,12 +1464,68 @@ LEFT JOIN (
 ON
     `LEN`.`PR_LEN_PR_ID` = `PR`.`PR_ID`
 ;
+-- the difference perspective: each change in the interval, with the values in effect then, every version joined with the
+-- time until which it holds, when the next one does
+CREATE OR REPLACE VIEW `anchors`.`dPR_Program` AS
+SELECT
+    timepoints.`inspectedTimepoint`,
+    timepoints.`mnemonic`,
+    `PR`.`PR_ID`,
+    `PR`.`Metadata_PR`,
+    `NAM`.`PR_NAM_PR_ID`,
+    `NAM`.`Metadata_PR_NAM`,
+    `NAM`.`PR_NAM_Program_Name`,
+    `LEN`.`PR_LEN_PR_ID`,
+    `LEN`.`Metadata_PR_LEN`,
+    `LEN`.`PR_LEN_ChangedAt`,
+    `LEN`.`PR_LEN_Program_Length`
+FROM (
+    SELECT DISTINCT
+        h.`PR_LEN_PR_ID` AS `PR_ID`,
+        CAST(h.`PR_LEN_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'LEN' AS `mnemonic`
+    FROM
+        `attributes`.`PR_LEN_Program_Length` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%LEN%')
+    AND
+        h.`PR_LEN_ChangedAt` BETWEEN CAST(@intervalStart AS date) AND CAST(@intervalEnd AS date)
+) timepoints
+JOIN
+    `anchors`.`PR_Program` `PR`
+ON
+    `PR`.`PR_ID` = timepoints.`PR_ID`
+LEFT JOIN
+    `attributes`.`PR_NAM_Program_Name` `NAM`
+ON
+    `NAM`.`PR_NAM_PR_ID` = `PR`.`PR_ID`
+LEFT JOIN (
+    SELECT
+        h.*,
+        lead(h.`PR_LEN_ChangedAt`) OVER (
+            PARTITION BY h.`PR_LEN_PR_ID`
+            ORDER BY h.`PR_LEN_ChangedAt`
+        ) AS `until`
+    FROM
+        `attributes`.`PR_LEN_Program_Length` h
+) `LEN`
+ON
+    `LEN`.`PR_LEN_PR_ID` = `PR`.`PR_ID`
+AND
+    `LEN`.`PR_LEN_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS date)
+AND (
+    `LEN`.`until` IS NULL
+OR
+    `LEN`.`until` > CAST(timepoints.`inspectedTimepoint` AS date)
+)
+;
 -- NEXUS TEMPORAL PERSPECTIVES ----------------------------------------------------------------------------------------
 --
--- Uni-temporal nexus perspectives: latest (l) and now (n). StarRocks has no function that returns a table, so the
--- perspectives that take a time (point-in-time and difference) are not made; the latest and the now perspectives take
--- none, and are views. The latest version of a historized attribute is found as in the anchor perspectives, with one
--- GROUP BY and max_by() and not with a window, so that a query that does not use the attribute does not read it.
+-- Uni-temporal nexus perspectives: latest (l), point-in-time (p), now (n) and difference (d), all views. They are made
+-- as the anchor perspectives are: the point-in-time perspective reads @changingTimepoint and the difference perspective
+-- @intervalStart, @intervalEnd and @selection, from the session that queries them, and the latest version of a
+-- historized attribute is found with one GROUP BY and max_by() and not with a window, so that a query that does not use
+-- the attribute does not read it.
 --
 CREATE OR REPLACE VIEW `nexuses`.`lEV_Event` AS
 SELECT
@@ -1071,6 +1618,107 @@ LEFT JOIN (
         `knots`.`PLV_ProfessionalLevel` k
     ON
         k.`PLV_ID` = h.`EV_LVL_PLV_ID`
+    GROUP BY
+        h.`EV_LVL_EV_ID`
+) `LVL`
+ON
+    `LVL`.`EV_LVL_EV_ID` = `EV`.`EV_ID`
+;
+CREATE OR REPLACE VIEW `nexuses`.`pEV_Event` AS
+SELECT
+    `EV`.`EV_ID`,
+    `EV`.`Metadata_EV`,
+    `EV`.`ST_ID_wasHeldAt`,
+    `EV`.`PR_ID_wasPlayed`,
+    `kETY_of`.`ETY_Checksum` AS `of_ETY_Checksum`,
+    `kETY_of`.`ETY_EventType` AS `of_ETY_EventType`,
+    `kETY_of`.`Metadata_ETY` AS `of_Metadata_ETY`,
+    `EV`.`ETY_ID_of`,
+    `DAT`.`EV_DAT_EV_ID`,
+    `DAT`.`Metadata_EV_DAT`,
+    `DAT`.`EV_DAT_Event_Date`,
+    `AUD`.`EV_AUD_EV_ID`,
+    `AUD`.`Metadata_EV_AUD`,
+    `AUD`.`EV_AUD_Event_Audience`,
+    `REV`.`EV_REV_EV_ID`,
+    `REV`.`Metadata_EV_REV`,
+    `REV`.`EV_REV_Event_Revenue`,
+    `STA`.`EV_STA_EV_ID`,
+    `STA`.`Metadata_EV_STA`,
+    `STA`.`EV_STA_ChangedAt`,
+    `STA`.`EV_STA_Event_Status`,
+    `UTL`.`EV_UTL_EV_ID`,
+    `UTL`.`Metadata_EV_UTL`,
+    `kUTL`.`UTL_Utilization` AS `EV_UTL_UTL_Utilization`,
+    `kUTL`.`Metadata_UTL` AS `EV_UTL_Metadata_UTL`,
+    `UTL`.`EV_UTL_UTL_ID`,
+    `LVL`.`EV_LVL_EV_ID`,
+    `LVL`.`Metadata_EV_LVL`,
+    `LVL`.`EV_LVL_ChangedAt`,
+    `LVL`.`EV_LVL_PLV_Checksum`,
+    `LVL`.`EV_LVL_PLV_ProfessionalLevel`,
+    `LVL`.`EV_LVL_Metadata_PLV`,
+    `LVL`.`EV_LVL_PLV_ID`
+FROM
+    `nexuses`.`EV_Event` `EV`
+LEFT JOIN
+    `knots`.`ETY_EventType` `kETY_of`
+ON
+    `kETY_of`.`ETY_ID` = `EV`.`ETY_ID_of`
+LEFT JOIN
+    `attributes`.`EV_DAT_Event_Date` `DAT`
+ON
+    `DAT`.`EV_DAT_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN
+    `attributes`.`EV_AUD_Event_Audience` `AUD`
+ON
+    `AUD`.`EV_AUD_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN
+    `attributes`.`EV_REV_Event_Revenue` `REV`
+ON
+    `REV`.`EV_REV_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    -- the latest version for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        h.`EV_STA_EV_ID`,
+        max(h.`EV_STA_ChangedAt`) AS `EV_STA_ChangedAt`,
+        max_by(h.`Metadata_EV_STA`, h.`EV_STA_ChangedAt`) AS `Metadata_EV_STA`,
+        max_by(h.`EV_STA_Event_Status`, h.`EV_STA_ChangedAt`) AS `EV_STA_Event_Status`
+    FROM
+        `attributes`.`EV_STA_Event_Status` h
+    WHERE
+        h.`EV_STA_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+    GROUP BY
+        h.`EV_STA_EV_ID`
+) `STA`
+ON
+    `STA`.`EV_STA_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN
+    `attributes`.`EV_UTL_Event_Utilization` `UTL`
+ON
+    `UTL`.`EV_UTL_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN
+    `knots`.`UTL_Utilization` `kUTL`
+ON
+    `kUTL`.`UTL_ID` = `UTL`.`EV_UTL_UTL_ID`
+LEFT JOIN (
+    -- the latest version for each nexus, one row for each, so that a query that does not use it does not read it
+    SELECT
+        h.`EV_LVL_EV_ID`,
+        max(h.`EV_LVL_ChangedAt`) AS `EV_LVL_ChangedAt`,
+        max_by(h.`Metadata_EV_LVL`, h.`EV_LVL_ChangedAt`) AS `Metadata_EV_LVL`,
+        max_by(k.`PLV_Checksum`, h.`EV_LVL_ChangedAt`) AS `EV_LVL_PLV_Checksum`,
+        max_by(k.`PLV_ProfessionalLevel`, h.`EV_LVL_ChangedAt`) AS `EV_LVL_PLV_ProfessionalLevel`,
+        max_by(k.`Metadata_PLV`, h.`EV_LVL_ChangedAt`) AS `EV_LVL_Metadata_PLV`,
+        max_by(h.`EV_LVL_PLV_ID`, h.`EV_LVL_ChangedAt`) AS `EV_LVL_PLV_ID`
+    FROM
+        `attributes`.`EV_LVL_Event_Level` h
+    LEFT JOIN
+        `knots`.`PLV_ProfessionalLevel` k
+    ON
+        k.`PLV_ID` = h.`EV_LVL_PLV_ID`
+    WHERE
+        h.`EV_LVL_ChangedAt` <= CAST(@changingTimepoint AS date)
     GROUP BY
         h.`EV_LVL_EV_ID`
 ) `LVL`
@@ -1178,13 +1826,147 @@ LEFT JOIN (
 ON
     `LVL`.`EV_LVL_EV_ID` = `EV`.`EV_ID`
 ;
+-- the difference perspective: each change in the interval, with the values in effect then, every version joined with the
+-- time until which it holds, when the next one does
+CREATE OR REPLACE VIEW `nexuses`.`dEV_Event` AS
+SELECT
+    timepoints.`inspectedTimepoint`,
+    timepoints.`mnemonic`,
+    `EV`.`EV_ID`,
+    `EV`.`Metadata_EV`,
+    `EV`.`ST_ID_wasHeldAt`,
+    `EV`.`PR_ID_wasPlayed`,
+    `kETY_of`.`ETY_Checksum` AS `of_ETY_Checksum`,
+    `kETY_of`.`ETY_EventType` AS `of_ETY_EventType`,
+    `kETY_of`.`Metadata_ETY` AS `of_Metadata_ETY`,
+    `EV`.`ETY_ID_of`,
+    `DAT`.`EV_DAT_EV_ID`,
+    `DAT`.`Metadata_EV_DAT`,
+    `DAT`.`EV_DAT_Event_Date`,
+    `AUD`.`EV_AUD_EV_ID`,
+    `AUD`.`Metadata_EV_AUD`,
+    `AUD`.`EV_AUD_Event_Audience`,
+    `REV`.`EV_REV_EV_ID`,
+    `REV`.`Metadata_EV_REV`,
+    `REV`.`EV_REV_Event_Revenue`,
+    `STA`.`EV_STA_EV_ID`,
+    `STA`.`Metadata_EV_STA`,
+    `STA`.`EV_STA_ChangedAt`,
+    `STA`.`EV_STA_Event_Status`,
+    `UTL`.`EV_UTL_EV_ID`,
+    `UTL`.`Metadata_EV_UTL`,
+    `kUTL`.`UTL_Utilization` AS `EV_UTL_UTL_Utilization`,
+    `kUTL`.`Metadata_UTL` AS `EV_UTL_Metadata_UTL`,
+    `UTL`.`EV_UTL_UTL_ID`,
+    `LVL`.`EV_LVL_EV_ID`,
+    `LVL`.`Metadata_EV_LVL`,
+    `LVL`.`EV_LVL_ChangedAt`,
+    `kLVL`.`PLV_Checksum` AS `EV_LVL_PLV_Checksum`,
+    `kLVL`.`PLV_ProfessionalLevel` AS `EV_LVL_PLV_ProfessionalLevel`,
+    `kLVL`.`Metadata_PLV` AS `EV_LVL_Metadata_PLV`,
+    `LVL`.`EV_LVL_PLV_ID`
+FROM (
+    SELECT DISTINCT
+        h.`EV_STA_EV_ID` AS `EV_ID`,
+        CAST(h.`EV_STA_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'STA' AS `mnemonic`
+    FROM
+        `attributes`.`EV_STA_Event_Status` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%STA%')
+    AND
+        h.`EV_STA_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+    UNION
+    SELECT DISTINCT
+        h.`EV_LVL_EV_ID` AS `EV_ID`,
+        CAST(h.`EV_LVL_ChangedAt` AS datetime) AS `inspectedTimepoint`,
+        'LVL' AS `mnemonic`
+    FROM
+        `attributes`.`EV_LVL_Event_Level` h
+    WHERE
+        (@selection IS NULL OR @selection LIKE '%LVL%')
+    AND
+        h.`EV_LVL_ChangedAt` BETWEEN CAST(@intervalStart AS date) AND CAST(@intervalEnd AS date)
+) timepoints
+JOIN
+    `nexuses`.`EV_Event` `EV`
+ON
+    `EV`.`EV_ID` = timepoints.`EV_ID`
+LEFT JOIN
+    `knots`.`ETY_EventType` `kETY_of`
+ON
+    `kETY_of`.`ETY_ID` = `EV`.`ETY_ID_of`
+LEFT JOIN
+    `attributes`.`EV_DAT_Event_Date` `DAT`
+ON
+    `DAT`.`EV_DAT_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN
+    `attributes`.`EV_AUD_Event_Audience` `AUD`
+ON
+    `AUD`.`EV_AUD_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN
+    `attributes`.`EV_REV_Event_Revenue` `REV`
+ON
+    `REV`.`EV_REV_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN (
+    SELECT
+        h.*,
+        lead(h.`EV_STA_ChangedAt`) OVER (
+            PARTITION BY h.`EV_STA_EV_ID`
+            ORDER BY h.`EV_STA_ChangedAt`
+        ) AS `until`
+    FROM
+        `attributes`.`EV_STA_Event_Status` h
+) `STA`
+ON
+    `STA`.`EV_STA_EV_ID` = `EV`.`EV_ID`
+AND
+    `STA`.`EV_STA_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS datetime)
+AND (
+    `STA`.`until` IS NULL
+OR
+    `STA`.`until` > CAST(timepoints.`inspectedTimepoint` AS datetime)
+)
+LEFT JOIN
+    `attributes`.`EV_UTL_Event_Utilization` `UTL`
+ON
+    `UTL`.`EV_UTL_EV_ID` = `EV`.`EV_ID`
+LEFT JOIN
+    `knots`.`UTL_Utilization` `kUTL`
+ON
+    `kUTL`.`UTL_ID` = `UTL`.`EV_UTL_UTL_ID`
+LEFT JOIN (
+    SELECT
+        h.*,
+        lead(h.`EV_LVL_ChangedAt`) OVER (
+            PARTITION BY h.`EV_LVL_EV_ID`
+            ORDER BY h.`EV_LVL_ChangedAt`
+        ) AS `until`
+    FROM
+        `attributes`.`EV_LVL_Event_Level` h
+) `LVL`
+ON
+    `LVL`.`EV_LVL_EV_ID` = `EV`.`EV_ID`
+AND
+    `LVL`.`EV_LVL_ChangedAt` <= CAST(timepoints.`inspectedTimepoint` AS date)
+AND (
+    `LVL`.`until` IS NULL
+OR
+    `LVL`.`until` > CAST(timepoints.`inspectedTimepoint` AS date)
+)
+LEFT JOIN
+    `knots`.`PLV_ProfessionalLevel` `kLVL`
+ON
+    `kLVL`.`PLV_ID` = `LVL`.`EV_LVL_PLV_ID`
+;
 -- TIE TEMPORAL PERSPECTIVES ------------------------------------------------------------------------------------------
 --
--- Uni-temporal tie perspectives: latest (l) and now (n). StarRocks has no function that returns a table, so the
--- perspectives that take a time (point-in-time and difference) are not made; the latest and the now perspectives take
--- none, and are views. The latest shows the version with the latest changing time of every historized tie, which may be in
--- the future; the now shows the latest that is not. A tie perspective is not joined into another view, so the latest
--- version is picked with a window here.
+-- Uni-temporal tie perspectives: latest (l), point-in-time (p), now (n) and difference (d), all views. They read the
+-- same variables as the anchor perspectives: @changingTimepoint, and @intervalStart and @intervalEnd. The latest shows
+-- the version with the latest changing time of every historized tie, which may be in the future; the now and
+-- point-in-time perspectives show the latest that is not after now, or after @changingTimepoint. The difference
+-- perspective of a historized tie shows its versions with a changing time in the interval. A tie perspective is not
+-- joined into another view, so the latest version is picked with a window here.
 --
 CREATE OR REPLACE VIEW `ties`.`lAC_partner_AC_with_ONG_currently` AS
 SELECT
@@ -1213,6 +1995,45 @@ FROM
         ) AS `latestAC_ID_with`
     FROM
         `ties`.`AC_partner_AC_with_ONG_currently` r
+) t
+LEFT JOIN
+    `knots`.`ONG_Ongoing` `kONG_currently`
+ON
+    `kONG_currently`.`ONG_ID` = t.`ONG_ID_currently`
+WHERE
+    t.`latestAC_ID_partner` = 1
+AND
+    t.`latestAC_ID_with` = 1
+;
+CREATE OR REPLACE VIEW `ties`.`pAC_partner_AC_with_ONG_currently` AS
+SELECT
+    t.`Metadata_AC_partner_AC_with_ONG_currently`,
+    t.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    t.`AC_ID_partner`,
+    t.`AC_ID_with`,
+    `kONG_currently`.`ONG_Ongoing` AS `currently_ONG_Ongoing`,
+    `kONG_currently`.`Metadata_ONG` AS `currently_Metadata_ONG`,
+    t.`ONG_ID_currently`
+FROM
+(
+    -- the latest version, picked by a window and kept by the filter outside it
+    SELECT
+        r.*,
+        -- a tie without identifiers is one to one: the latest version for each of its anchors
+        row_number() OVER (
+            PARTITION BY r.`AC_ID_partner`
+            ORDER BY
+                r.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC
+        ) AS `latestAC_ID_partner`,
+        row_number() OVER (
+            PARTITION BY r.`AC_ID_with`
+            ORDER BY
+                r.`AC_partner_AC_with_ONG_currently_ChangedAt` DESC
+        ) AS `latestAC_ID_with`
+    FROM
+        `ties`.`AC_partner_AC_with_ONG_currently` r
+    WHERE
+        r.`AC_partner_AC_with_ONG_currently_ChangedAt` <= CAST(@changingTimepoint AS datetime)
 ) t
 LEFT JOIN
     `knots`.`ONG_Ongoing` `kONG_currently`
@@ -1262,7 +2083,33 @@ WHERE
 AND
     t.`latestAC_ID_with` = 1
 ;
+CREATE OR REPLACE VIEW `ties`.`dAC_partner_AC_with_ONG_currently` AS
+SELECT
+    t.`Metadata_AC_partner_AC_with_ONG_currently`,
+    t.`AC_partner_AC_with_ONG_currently_ChangedAt`,
+    t.`AC_ID_partner`,
+    t.`AC_ID_with`,
+    `kONG_currently`.`ONG_Ongoing` AS `currently_ONG_Ongoing`,
+    `kONG_currently`.`Metadata_ONG` AS `currently_Metadata_ONG`,
+    t.`ONG_ID_currently`
+FROM
+    `ties`.`AC_partner_AC_with_ONG_currently` t
+LEFT JOIN
+    `knots`.`ONG_Ongoing` `kONG_currently`
+ON
+    `kONG_currently`.`ONG_ID` = t.`ONG_ID_currently`
+WHERE
+    t.`AC_partner_AC_with_ONG_currently_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+;
 CREATE OR REPLACE VIEW `ties`.`lAC_subset_PN_of` AS
+SELECT
+    t.`Metadata_AC_subset_PN_of`,
+    t.`AC_ID_subset`,
+    t.`PN_ID_of`
+FROM
+    `ties`.`AC_subset_PN_of` t
+;
+CREATE OR REPLACE VIEW `ties`.`pAC_subset_PN_of` AS
 SELECT
     t.`Metadata_AC_subset_PN_of`,
     t.`AC_ID_subset`,
@@ -1279,6 +2126,14 @@ FROM
     `ties`.`AC_subset_PN_of` t
 ;
 CREATE OR REPLACE VIEW `ties`.`lEV_in_AC_wasCast` AS
+SELECT
+    t.`Metadata_EV_in_AC_wasCast`,
+    t.`EV_ID_in`,
+    t.`AC_ID_wasCast`
+FROM
+    `ties`.`EV_in_AC_wasCast` t
+;
+CREATE OR REPLACE VIEW `ties`.`pEV_in_AC_wasCast` AS
 SELECT
     t.`Metadata_EV_in_AC_wasCast`,
     t.`EV_ID_in`,
@@ -1327,6 +2182,41 @@ ON
 WHERE
     t.`latest` = 1
 ;
+CREATE OR REPLACE VIEW `ties`.`pAC_part_PR_in_RAT_got` AS
+SELECT
+    t.`Metadata_AC_part_PR_in_RAT_got`,
+    t.`AC_part_PR_in_RAT_got_ChangedAt`,
+    t.`AC_ID_part`,
+    t.`PR_ID_in`,
+    `kRAT_got`.`RAT_Checksum` AS `got_RAT_Checksum`,
+    `kRAT_got`.`RAT_Rating` AS `got_RAT_Rating`,
+    `kRAT_got`.`Metadata_RAT` AS `got_Metadata_RAT`,
+    t.`RAT_ID_got`
+FROM
+(
+    -- the latest version, picked by a window and kept by the filter outside it
+    SELECT
+        r.*,
+        -- the latest version for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                r.`AC_ID_part`,
+                r.`PR_ID_in`
+            ORDER BY
+                r.`AC_part_PR_in_RAT_got_ChangedAt` DESC
+        ) AS `latest`
+    FROM
+        `ties`.`AC_part_PR_in_RAT_got` r
+    WHERE
+        r.`AC_part_PR_in_RAT_got_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+) t
+LEFT JOIN
+    `knots`.`RAT_Rating` `kRAT_got`
+ON
+    `kRAT_got`.`RAT_ID` = t.`RAT_ID_got`
+WHERE
+    t.`latest` = 1
+;
 CREATE OR REPLACE VIEW `ties`.`nAC_part_PR_in_RAT_got` AS
 SELECT
     t.`Metadata_AC_part_PR_in_RAT_got`,
@@ -1362,6 +2252,25 @@ ON
 WHERE
     t.`latest` = 1
 ;
+CREATE OR REPLACE VIEW `ties`.`dAC_part_PR_in_RAT_got` AS
+SELECT
+    t.`Metadata_AC_part_PR_in_RAT_got`,
+    t.`AC_part_PR_in_RAT_got_ChangedAt`,
+    t.`AC_ID_part`,
+    t.`PR_ID_in`,
+    `kRAT_got`.`RAT_Checksum` AS `got_RAT_Checksum`,
+    `kRAT_got`.`RAT_Rating` AS `got_RAT_Rating`,
+    `kRAT_got`.`Metadata_RAT` AS `got_Metadata_RAT`,
+    t.`RAT_ID_got`
+FROM
+    `ties`.`AC_part_PR_in_RAT_got` t
+LEFT JOIN
+    `knots`.`RAT_Rating` `kRAT_got`
+ON
+    `kRAT_got`.`RAT_ID` = t.`RAT_ID_got`
+WHERE
+    t.`AC_part_PR_in_RAT_got_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+;
 CREATE OR REPLACE VIEW `ties`.`lST_at_PR_isPlaying` AS
 SELECT
     t.`Metadata_ST_at_PR_isPlaying`,
@@ -1383,6 +2292,33 @@ FROM
         ) AS `latest`
     FROM
         `ties`.`ST_at_PR_isPlaying` r
+) t
+WHERE
+    t.`latest` = 1
+;
+CREATE OR REPLACE VIEW `ties`.`pST_at_PR_isPlaying` AS
+SELECT
+    t.`Metadata_ST_at_PR_isPlaying`,
+    t.`ST_at_PR_isPlaying_ChangedAt`,
+    t.`ST_ID_at`,
+    t.`PR_ID_isPlaying`
+FROM
+(
+    -- the latest version, picked by a window and kept by the filter outside it
+    SELECT
+        r.*,
+        -- the latest version for the identifiers
+        row_number() OVER (
+            PARTITION BY
+                r.`ST_ID_at`,
+                r.`PR_ID_isPlaying`
+            ORDER BY
+                r.`ST_at_PR_isPlaying_ChangedAt` DESC
+        ) AS `latest`
+    FROM
+        `ties`.`ST_at_PR_isPlaying` r
+    WHERE
+        r.`ST_at_PR_isPlaying_ChangedAt` <= CAST(@changingTimepoint AS datetime)
 ) t
 WHERE
     t.`latest` = 1
@@ -1414,7 +2350,33 @@ FROM
 WHERE
     t.`latest` = 1
 ;
+CREATE OR REPLACE VIEW `ties`.`dST_at_PR_isPlaying` AS
+SELECT
+    t.`Metadata_ST_at_PR_isPlaying`,
+    t.`ST_at_PR_isPlaying_ChangedAt`,
+    t.`ST_ID_at`,
+    t.`PR_ID_isPlaying`
+FROM
+    `ties`.`ST_at_PR_isPlaying` t
+WHERE
+    t.`ST_at_PR_isPlaying_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+;
 CREATE OR REPLACE VIEW `ties`.`lAC_parent_AC_child_PAT_having` AS
+SELECT
+    t.`Metadata_AC_parent_AC_child_PAT_having`,
+    t.`AC_ID_parent`,
+    t.`AC_ID_child`,
+    `kPAT_having`.`PAT_ParentalType` AS `having_PAT_ParentalType`,
+    `kPAT_having`.`Metadata_PAT` AS `having_Metadata_PAT`,
+    t.`PAT_ID_having`
+FROM
+    `ties`.`AC_parent_AC_child_PAT_having` t
+LEFT JOIN
+    `knots`.`PAT_ParentalType` `kPAT_having`
+ON
+    `kPAT_having`.`PAT_ID` = t.`PAT_ID_having`
+;
+CREATE OR REPLACE VIEW `ties`.`pAC_parent_AC_child_PAT_having` AS
 SELECT
     t.`Metadata_AC_parent_AC_child_PAT_having`,
     t.`AC_ID_parent`,
@@ -1475,6 +2437,39 @@ WHERE
 AND
     t.`latestST_ID_location` = 1
 ;
+CREATE OR REPLACE VIEW `ties`.`pPR_content_ST_location_EV_of` AS
+SELECT
+    t.`Metadata_PR_content_ST_location_EV_of`,
+    t.`PR_content_ST_location_EV_of_ChangedAt`,
+    t.`PR_ID_content`,
+    t.`ST_ID_location`,
+    t.`EV_ID_of`
+FROM
+(
+    -- the latest version, picked by a window and kept by the filter outside it
+    SELECT
+        r.*,
+        -- a tie without identifiers is one to one: the latest version for each of its anchors
+        row_number() OVER (
+            PARTITION BY r.`PR_ID_content`
+            ORDER BY
+                r.`PR_content_ST_location_EV_of_ChangedAt` DESC
+        ) AS `latestPR_ID_content`,
+        row_number() OVER (
+            PARTITION BY r.`ST_ID_location`
+            ORDER BY
+                r.`PR_content_ST_location_EV_of_ChangedAt` DESC
+        ) AS `latestST_ID_location`
+    FROM
+        `ties`.`PR_content_ST_location_EV_of` r
+    WHERE
+        r.`PR_content_ST_location_EV_of_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+) t
+WHERE
+    t.`latestPR_ID_content` = 1
+AND
+    t.`latestST_ID_location` = 1
+;
 CREATE OR REPLACE VIEW `ties`.`nPR_content_ST_location_EV_of` AS
 SELECT
     t.`Metadata_PR_content_ST_location_EV_of`,
@@ -1508,6 +2503,18 @@ WHERE
 AND
     t.`latestST_ID_location` = 1
 ;
+CREATE OR REPLACE VIEW `ties`.`dPR_content_ST_location_EV_of` AS
+SELECT
+    t.`Metadata_PR_content_ST_location_EV_of`,
+    t.`PR_content_ST_location_EV_of_ChangedAt`,
+    t.`PR_ID_content`,
+    t.`ST_ID_location`,
+    t.`EV_ID_of`
+FROM
+    `ties`.`PR_content_ST_location_EV_of` t
+WHERE
+    t.`PR_content_ST_location_EV_of_ChangedAt` BETWEEN CAST(@intervalStart AS datetime) AND CAST(@intervalEnd AS datetime)
+;
 -- NATURAL KEYS -------------------------------------------------------------------------------------------------------
 --
 -- A natural key is a route in the model: the values that identify an anchor or a nexus, reached from it through its
@@ -1517,12 +2524,13 @@ AND
 --   key_<anchor or nexus>_<route>          the key of every identity, from the latest values, with one column for
 --                                          each value; a value with a checksum is followed by the checksum, which is
 --                                          what it is matched on
+--   pkey_<anchor or nexus>_<route>         the key of every identity at @changingTimepoint, from the point-in-time
+--                                          perspectives, for a route that passes something historized, since its key
+--                                          can change (on other databases a function that takes the time)
 --   ic_key_<anchor or nexus>_<route>       the keys that more than one identity has, and the identities that have
 --                                          more than one key; part of IntegrityViolations
 --
--- The key of every identity at a changing time (pkey_ on other databases) takes a time, and StarRocks has no function
--- that returns a table, so it is not made. Nothing makes a key unique, so a lookup through a key view can find more than
--- one identity when ic_key_ is not empty.
+-- Nothing makes a key unique, so a lookup through a key view can find more than one identity when ic_key_ is not empty.
 --
 -- Key view -----------------------------------------------------------------------------------------------------------
 -- 1st key of ST_Stage
@@ -1578,6 +2586,16 @@ SELECT
 FROM
     `anchors`.`lST_Stage` `ST`
 ;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Stage at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `anchors`.`pkey_ST_Stage_2nd` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_NAM_Stage_Name` AS `ST_NAM_Stage_Name`
+FROM
+    `anchors`.`pST_Stage` `ST`
+;
 -- Key integrity ------------------------------------------------------------------------------------------------------
 -- 2nd key of ST_Stage
 -----------------------------------------------------------------------------------------------------------------------
@@ -1620,6 +2638,16 @@ SELECT
     `AC`.`AC_NAM_Actor_Name` AS `AC_NAM_Actor_Name`
 FROM
     `anchors`.`lAC_Actor` `AC`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 1st key of AC_Actor at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `anchors`.`pkey_AC_Actor_1st` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `AC`.`AC_NAM_Actor_Name` AS `AC_NAM_Actor_Name`
+FROM
+    `anchors`.`pAC_Actor` `AC`
 ;
 -- Key integrity ------------------------------------------------------------------------------------------------------
 -- 1st key of AC_Actor
