@@ -1798,6 +1798,38 @@
         expect(samePositions(positions(), after) && LayoutEngine.tightness === 1, 'reopening the saved drawing moved it');
     });
 
+    test('parts of a model that no role connects come to rest side by side, without cooling, and stay there', async function () {
+        // three anchors with an attribute each and nothing between them, placed on top of each other: they used to push each
+        // other away until cooling stopped them, and further each time the layout ran again. Nothing pulls them together, so
+        // parts that start further apart than the margin stay where they are.
+        await load('<schema>' + placedAnchor('AA', 100, placedAttribute('ONE', 100, 140, '0 0')) + placedAnchor('BB', 110, placedAttribute('TWO', 110, 140, '0 0'))
+            + placedAnchor('CC', 120, placedAttribute('THR', 120, 140, '0 0')) + '</schema>');
+        DrawingEngine.start(true);
+        var steps = 0;
+        while (DrawingEngine.running && steps < 3000) { DrawingEngine.engine(); steps++; }
+        expect(!DrawingEngine.running && steps < LayoutEngine.coolingAfter, 'the parts came to rest after ' + steps + ' steps, by cooling or not at all');
+        // the parts: an anchor, its attribute and the role between them
+        var owner = new Map(), boxes = [];
+        ofType(NodeType.ANCHOR).forEach(function (a, i) {
+            owner.set(a.node, i);
+            a.node.edges.forEach(function (e) { owner.set(e, i); owner.set(e.node === a.node ? e.otherNode : e.node, i); });
+        });
+        expect(owner.size === Model.visibleNodes.length, 'the model is not three parts');
+        Model.visibleNodes.forEach(function (n) {
+            var b = boxes[owner.get(n)] || (boxes[owner.get(n)] = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
+            b.x0 = Math.min(b.x0, n.xPosition); b.x1 = Math.max(b.x1, n.xPosition); b.y0 = Math.min(b.y0, n.yPosition); b.y1 = Math.max(b.y1, n.yPosition);
+        });
+        function gap(a, b) { return Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1)); }
+        var nearest = boxes.map((a, i) => Math.min(...boxes.filter((b, j) => j !== i).map(b => gap(a, b))));
+        var D = LayoutEngine.normalDistance;
+        expect(nearest.every(g => g > 0 && g < (LayoutEngine.groupMargin + 4) * D),
+            'the gaps to the nearest other part are ' + nearest.map(Math.round).join(', ') + ' px: they overlap, or drifted apart');
+        var before = positions();
+        DrawingEngine.start(true); settle();
+        var moved = Math.max(...positions().map((p, i) => Math.hypot(p[0] - before[i][0], p[1] - before[i][1])));
+        expect(moved < 1, 'laying the parts out again moved one ' + moved.toFixed(2) + ' px');
+    });
+
     test('dragging owns one frame, and the rest of the graph follows a dragged construct', async function () {
         await load('<schema>' + placedAnchor('AA', 100, placedAttribute('ONE', 280, 100, '0 30'))
             + placedAnchor('BB', 1000, placedAttribute('TWO', 1250, 100, '0 -50')) + '</schema>');
