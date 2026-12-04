@@ -650,7 +650,8 @@
         EventHandler.clearSelection();
     });
     test('the XML view shows the model, and text that is right becomes the model, and text that is not is left out', async function () {
-        await load(window.__MODELS['example.xml']);
+        // Read the initial XML before physics adds any optional role bends.
+        Actions._applyLoadedModel(new DOMParser().parseFromString(window.__MODELS['example.xml'], 'text/xml'), false);
         // the text that is made of a model is the model
         var round = XmlText.pretty(Model.toXML(false)), again = new DOMParser().parseFromString(round, 'application/xml');
         expect(!again.getElementsByTagName('parsererror').length, 'the text made of the model is not XML');
@@ -1730,6 +1731,113 @@
     test('the menus offer what they did', async function () {
         var items = Array.prototype.map.call(document.querySelectorAll('#header .menu'), function (m) { return m.querySelector('.menulabel').textContent.trim() + ':' + m.querySelectorAll('li').length; });
         record('menus', items.join(' '));
+    });
+
+    function placedAnchor(mn, x, attributes, fixed) {
+        return '<anchor mnemonic="' + mn + '" descriptor="Owner" identity="int"><layout x="' + x + '" y="100" fixed="' + !!fixed + '"/>' + attributes + '</anchor>';
+    }
+    function placedAttribute(mn, x, y, bend) {
+        return '<attribute mnemonic="' + mn + '" descriptor="Value" dataRange="int"><layout x="' + x + '" y="' + y + '" ownerBend="' + bend + '"/></attribute>';
+    }
+    function finishDrawing() {
+        for (var i = 0; i < 100 && DrawingEngine.running; i++) DrawingEngine.engine();
+        expect(!DrawingEngine.running, 'the drawing did not finish in 100 frames');
+    }
+    function positions() { return Model.visibleNodes.map(n => [n.xPosition, n.yPosition]); }
+    function samePositions(a, b) { return a.length === b.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.02); }
+
+    test('a fresh layout compacts at rest, but a partly positioned file does not', async function () {
+        var owners = '<anchor mnemonic="AA" descriptor="First" identity="int">PLACE</anchor><anchor mnemonic="BB" descriptor="Second" identity="int"/>';
+        function gap() { var [a, b] = ofType(NodeType.ANCHOR).map(c => c.node); return Math.hypot(a.xPosition - b.xPosition, a.yPosition - b.yPosition); }
+        Actions._applyLoadedModel(new DOMParser().parseFromString('<schema>' + owners.replace('PLACE', '') + '</schema>', 'text/xml'), false);
+        var before = gap(); finishDrawing();
+        expect(gap() < before * 0.6 && Model.version === 0, 'a fresh drawing did not compact in its initial history entry');
+        await load('<schema>' + owners.replace('PLACE', '<layout x="5000" y="100" fixed="true"/>') + '</schema>'); finishDrawing();
+        expect(gap() > 1000, 'a partly positioned drawing was silently packed');
+    });
+
+    test('Compact shortens a leaf along the existing curve, but not into a foreign name', async function () {
+        var owner = placedAnchor('AA', 100, placedAttribute('ONE', 400, 100, '0 -50') + placedAttribute('TWO', 70, -90, '0 0'), true);
+        await load('<schema>' + owner + '</schema>');
+        Actions.compactLayout(); finishDrawing();
+        var leaf = ofType(NodeType.ATTRIBUTE)[0].node, edge = leaf.edges[0];
+        var t = (edge.xPosition - 100) / 150, x = leaf.xPosition, y = leaf.yPosition;
+        // Old control (250,50), endpoints (100,100) and (400,100): the retained quadratic must be the same arc.
+        expect(t > 0 && t < 0.95 && Math.abs(x - (100 + 300*t)) < 0.01 &&
+            Math.abs(y - (100 - 100*t*(1-t))) < 0.01 && Math.abs(edge.yPosition - (100 - 50*t)) < 0.01,
+            'the leaf did not move along the old curve: ' + [t, x, y]);
+
+        await load('<schema><knot mnemonic="BLK" descriptor="OccupiedByThisLongName" identity="int" dataRange="int"><layout x="200" y="200" fixed="true"/></knot>' + owner + '</schema>');
+        var knot = ofType(NodeType.KNOT)[0], label = sv(knot).nameElement;
+        DrawingEngine.draw();
+        var r = label.getBBox();
+        knot.node.xPosition += x - (r.x + r.width / 2);
+        knot.node.yPosition += y - (r.y + r.height / 2);
+        Actions.compactLayout(); finishDrawing();
+        var text = label.getBoundingClientRect(), glyph = sv(ofType(NodeType.ATTRIBUTE)[0]).graphicsElement.getBoundingClientRect();
+        expect(text.right < glyph.left || text.left > glyph.right || text.bottom < glyph.top || text.top > glyph.bottom, 'the shortened leaf covers the foreign name');
+    });
+
+    test('Compact closes an empty gap, keeps pins and bends, and is one undoable change', async function () {
+        var xml = '<schema>' + placedAnchor('AA', 100, placedAttribute('ONE', 200, 100, '10 40'), true)
+            + placedAnchor('BB', 1000, placedAttribute('TWO', 1100, 100, '0 -50')) + '</schema>';
+        await load(xml); finishDrawing();
+        var before = positions(), version = Model.version;
+        Actions.compactLayout(); finishDrawing();
+        var anchors = ofType(NodeType.ANCHOR), after = positions(), saved = new XMLSerializer().serializeToString(Model.toXML(false));
+        expect(anchors[0].getFixed() && anchors[0].node.xPosition === 100 && anchors[0].node.yPosition === 100, 'a pin moved');
+        expect(anchors[1].node.xPosition < 700 && DrawingEngine.paused && Model.version === version + 1, 'no gap closed or the history is wrong');
+        Actions.compactLayout(); finishDrawing();
+        expect(Model.version === version + 1, 'a no-op added an undo step');
+        ControlButtons.undo(); finishDrawing(); expect(samePositions(positions(), before), 'undo did not restore the old curves');
+        ControlButtons.redo(); finishDrawing(); expect(samePositions(positions(), after), 'redo did not restore the compacted curves');
+        DrawingEngine.start(true);
+        await load(saved); finishDrawing();
+        expect(samePositions(positions(), after), 'reopening a saved drawing moved it');
+    });
+
+    test('dragging cancels pending compaction, owns one frame, and leaves distant free nodes alone', async function () {
+        await load('<schema>' + placedAnchor('AA', 100, placedAttribute('ONE', 280, 100, '0 30'))
+            + placedAnchor('BB', 1000, placedAttribute('TWO', 1250, 100, '0 -50')) + '</schema>');
+        finishDrawing();
+        var request = window.requestAnimationFrame, cancel = window.cancelAnimationFrame, id = 0, queue = new Map();
+        function frame() {
+            expect(queue.size === 1, queue.size + ' frames are pending');
+            var [key, fn] = queue.entries().next().value;
+            queue.delete(key); fn();
+        }
+        try {
+            window.requestAnimationFrame = fn => { queue.set(++id, fn); return id; };
+            window.cancelAnimationFrame = key => queue.delete(key);
+            DrawingEngine.start(true); frame();
+            var stale = queue.values().next().value;
+            DrawingEngine.pause();
+            expect(stale && !queue.size, 'Pause did not cancel the next frame');
+            Actions.compactLayout();
+            var before = positions(), version = Model.version;
+            window.dispatchEvent(new PointerEvent('pointerdown'));
+            frame();
+            expect(samePositions(positions(), before) && Model.version === version, 'a canceled plan still moved the drawing');
+
+            var focus = ofType(NodeType.ANCHOR)[0], other = ofType(NodeType.ANCHOR)[1], far = [other.node, other.node.edges[0], ofType(NodeType.ATTRIBUTE)[1].node];
+            var farPositions = far.map(n => [n.xPosition, n.yPosition]);
+            focus.node.xPosition = 180; focus.setFixed(true);
+            DrawingEngine.start(true, focus.node); DrawingEngine.start(true, focus.node);
+            stale();
+            for (var i = 0; i < 5; i++) frame();
+            expect(focus.node.xPosition === 180 && far.every((n, i) => !n.fixed && n.xPosition === farPositions[i][0] && n.yPosition === farPositions[i][1]),
+                'a pin or a construct outside the drag moved');
+        } finally {
+            DrawingEngine.stop();
+            window.requestAnimationFrame = request; window.cancelAnimationFrame = cancel;
+        }
+        await load('<schema>' + placedAnchor('AA', 100, '') + placedAnchor('BB', 1000, '') + '</schema>'); finishDrawing();
+        var isolated = ofType(NodeType.ANCHOR)[0], target = sv(isolated).graphicsElement, p = centreOf(isolated), initialVersion = Model.version;
+        pointer('pointerdown', 1, p.x, p.y, target);
+        for (var dx = 20; dx <= 60; dx += 20) { pointer('pointermove', 1, p.x + dx, p.y, target); finishDrawing(); }
+        expect(Model.version === initialVersion, 'an isolated drag recorded positions before release');
+        pointer('pointerup', 1, p.x + 60, p.y, target); finishDrawing();
+        expect(isolated.getFixed() && Model.version === initialVersion + 1, 'releasing the drag did not record its final position once');
     });
 
     // --- run --------------------------------------------------------------------------------------------------------------------
