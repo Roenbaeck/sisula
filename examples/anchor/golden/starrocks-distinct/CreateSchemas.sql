@@ -1,0 +1,18 @@
+-- DATABASES ----------------------------------------------------------------------------------------------------------
+--
+-- StarRocks has no schemas: a name is catalog, database, table. Each capsule of the model is a database, made before
+-- anything is made in it.
+--
+-- Table pruning, which leaves out the joins of a perspective that a query does not use, is off by default. Turn it on for
+-- every session (or SET both in the session that queries). Both are needed: the first leaves out the joins of a
+-- historized attribute and of a knot, the second those of a static attribute that has a knot.
+--
+--   SET GLOBAL enable_rbo_table_prune = true;
+--   SET GLOBAL enable_cbo_table_prune = true;
+--
+CREATE DATABASE IF NOT EXISTS `dw`;
+CREATE DATABASE IF NOT EXISTS `knots`;
+CREATE DATABASE IF NOT EXISTS `anchors`;
+CREATE DATABASE IF NOT EXISTS `nexuses`;
+CREATE DATABASE IF NOT EXISTS `attributes`;
+CREATE DATABASE IF NOT EXISTS `ties`;

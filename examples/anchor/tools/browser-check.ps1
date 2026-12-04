@@ -139,7 +139,7 @@ $harness = @'
             try {
                 Actions._applyLoadedModel(new DOMParser().parseFromString(MODEL, 'text/xml'), false);
                 if (MODE === 'features') {
-                    var combinations = [['SQLServer', 'uni'], ['SQLServer', 'bi'], ['SQLServer', 'crt'], ['Snowflake', 'uni'], ['Snowflake', 'bi'], ['Snowflake', 'crt'], ['Oracle', 'uni']];
+                    var combinations = [['SQLServer', 'uni'], ['SQLServer', 'bi'], ['SQLServer', 'crt'], ['Snowflake', 'uni'], ['Snowflake', 'bi'], ['Snowflake', 'crt'], ['Oracle', 'uni'], ['StarRocks', 'uni']];
                     Settings.setEquivalence('true');
                     var attribute = null, knot = null;
                     for (var i = 0; i < Model.components.length; i++) {
@@ -150,10 +150,12 @@ $harness = @'
                         if (!knot && equivalent && !encrypted) knot = component;
                     }
                     if (!attribute || !knot) { report('ERROR the model has no attribute and knot to look at'); return; }
+                    // the labels of the fields that the context menu and the properties panel show (app/EditForm.js, which is a
+                    // module of its own: it makes a row, labelled with the name and a colon, for each editable that is editable
+                    // and that the target supports); the mass editor, which this read before, was removed in 1.0.2
                     var labels = function (component) {
-                        var container = document.createElement('div');
-                        component.tabular(container);
-                        return Array.prototype.map.call(container.querySelectorAll('tr > td:first-child'), function (td) { return td.textContent; });
+                        return component.editables.filter(function (editable) { return editable.editable && Features.has(editable.feature); })
+                            .map(function (editable) { return editable.name + ':'; });
                     };
                     var shown = function (id) { return getComputedStyle(document.getElementById(id).closest('li')).display !== 'none'; };
                     var observed = combinations.map(function (combination) {
@@ -170,7 +172,7 @@ $harness = @'
                 }
                 if (MODE === 'targets') {
                     (async function () {
-                        var databases = ['BigQuery', 'Oracle', 'PostgreSQL', 'Snowflake', 'SQLServer', 'Vertica'];
+                        var databases = ['BigQuery', 'Oracle', 'PostgreSQL', 'Snowflake', 'SQLServer', 'StarRocks', 'Vertica'];
                         var temporalizations = ['uni', 'bi', 'crt'];
                         var results = [];
                         for (var d = 0; d < databases.length; d++) {

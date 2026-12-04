@@ -65,7 +65,7 @@
     "wiring.field.modelSettings.changingSuffix":  "Settings.setChangingSuffix(\"x\")",
     "wiring.field.modelSettings.checksumSuffix":  "Settings.setChecksumSuffix(\"x\")",
     "wiring.field.modelSettings.damping":  "Settings.setDamping(\"5\")",
-    "wiring.field.modelSettings.database":  "Settings.setDatabase(\"BigQuery\", true)",
+    "wiring.field.modelSettings.database":  "Settings.setDatabase(\"StarRocks\", true)",
     "wiring.field.modelSettings.decisiveness":  "Settings.setDecisiveness(\"false\")",
     "wiring.field.modelSettings.defaultChangingRange":  "Settings.setDefaultChangingRange(\"x\")",
     "wiring.field.modelSettings.defaultChronon":  "Settings.setDefaultChronon(\"x\")",

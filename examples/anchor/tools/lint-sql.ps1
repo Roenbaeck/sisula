@@ -33,7 +33,7 @@ $selectItem = '^\s+[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\s*$' # "x.Colu
 # digit or underscore (a space, say) becomes an underscore, so that the name stays one word.
 function Remove-IdentifierQuotes([string] $text, [string] $dialect = 'Snowflake') {
     $pattern = '"([^"\r\n]*)"'
-    if ($dialect -eq 'BigQuery') { $pattern = '`([^`\r\n]*)`' }   # BigQuery quotes a name with backticks
+    if ($dialect -eq 'BigQuery' -or $dialect -eq 'StarRocks') { $pattern = '`([^`\r\n]*)`' }   # BigQuery and StarRocks quote a name with backticks
     [regex]::Replace($text, $pattern, { param($m) $m.Groups[1].Value -replace '[^\w$]', '_' })
 }
 
@@ -67,6 +67,12 @@ function Test-Sql([string] $text, [string] $dialect = 'Snowflake') {
             if ($l -cmatch '^\s*constraint\b') { $found.Add("line ${n}: a constraint written as in other databases (BigQuery: PRIMARY KEY (...) NOT ENFORCED, CONSTRAINT name FOREIGN KEY (...) REFERENCES ... NOT ENFORCED): [$($lines[$i])]") }
             if ($l -match '\bRETURNS TABLE\b|^\s*\$\$|\bTABLE\s*\(\s*\w+\.\w+\s*\(') { $found.Add("line ${n}: a function written as in Snowflake (BigQuery: CREATE TABLE FUNCTION ... AS (query), called as a table): [$($lines[$i])]") }
             if ($l -match '\bUNION\b(?!\s+(ALL|DISTINCT)\b)') { $found.Add("line ${n}: UNION without ALL or DISTINCT, which BigQuery requires: [$($lines[$i])]") }
+        }
+        # what Vertica's templates have that StarRocks does not take, which the StarRocks templates were made from
+        if ($dialect -eq 'StarRocks') {
+            if ($l -match '::\s*\w') { $found.Add("line ${n}: a :: cast, which StarRocks does not have (CAST(x AS type)): [$($lines[$i])]") }
+            if ($l -match '\bSEGMENTED BY\b|\bUNSEGMENTED\b|\bMODULARHASH\b|\bLIMIT 1 OVER\b|\bCOMMENT ON\b|\bCREATE SCHEMA\b|\bCREATE SEQUENCE\b|\bnextval\b|\bIDENTITY\s*\(') { $found.Add("line ${n}: SQL of another database in SQL for StarRocks: [$($lines[$i])]") }
+            if ($l -cmatch '^\s*constraint\b' -or $l -match '^\s*(FOREIGN KEY|UNIQUE)\s*\(') { $found.Add("line ${n}: a constraint, which StarRocks has only as a table property (unique_constraints, foreign_key_constraints): [$($lines[$i])]") }
         }
         # the next line that is code
         $j = $i + 1; while ($j -lt $code.Count -and $code[$j] -notmatch '\S') { $j++ }
@@ -144,7 +150,7 @@ function Test-Sql([string] $text, [string] $dialect = 'Snowflake') {
 
 if ($Path) { $targets = @([pscustomobject]@{ Name = (Split-Path $Path -Leaf); Path = $Path }) }
 else {
-    sqlserver* are not models that the lint knows (it knows Snowflake and PostgreSQL SQL). handwritten* are not models that the modeler would save (see make-variants.ps1); they refer to tables that the generators never create, on purpose, so they are left out unless named
+    # sqlserver* are not models that the lint knows (it knows Snowflake, PostgreSQL, Vertica, BigQuery, Oracle and StarRocks SQL). handwritten* are not models that the modeler would save (see make-variants.ps1); they refer to tables that the generators never create, on purpose, so they are left out unless named
     if (-not $Variant) { $Variant = Get-ChildItem (Join-Path $root 'models') -Filter *.xml | Sort-Object Name | ForEach-Object { $_.BaseName } | Where-Object { $_ -notmatch '^(handwritten|sqlserver)' } }
     $Variant = @($Variant | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
     $targets = @($Variant | ForEach-Object { [pscustomobject]@{ Name = $_; Path = (Join-Path $root "golden\$_\_full.sql") } })
@@ -156,6 +162,7 @@ foreach ($t in $targets) {
     if ($t.Name -match '^vertica') { $dialect = 'Vertica' }
     if ($t.Name -match '^bigquery') { $dialect = 'BigQuery' }
     if ($t.Name -match '^oracle') { $dialect = 'Oracle' }
+    if ($t.Name -match '^starrocks') { $dialect = 'StarRocks' }
     $found = Test-Sql ([IO.File]::ReadAllText($t.Path, [Text.Encoding]::UTF8)) $dialect
     if ($found.Count -eq 0) { Write-Host ("clean  {0}" -f $t.Name); continue }
     $dirty++
