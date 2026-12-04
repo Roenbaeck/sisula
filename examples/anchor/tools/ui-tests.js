@@ -1798,7 +1798,7 @@
         expect(samePositions(positions(), after) && LayoutEngine.tightness === 1, 'reopening the saved drawing moved it');
     });
 
-    test('dragging owns one frame, and leaves distant free nodes alone', async function () {
+    test('dragging owns one frame, and the rest of the graph follows a dragged construct', async function () {
         await load('<schema>' + placedAnchor('AA', 100, placedAttribute('ONE', 280, 100, '0 30'))
             + placedAnchor('BB', 1000, placedAttribute('TWO', 1250, 100, '0 -50')) + '</schema>');
         finishDrawing();
@@ -1816,18 +1816,31 @@
             DrawingEngine.pause();
             expect(stale && !queue.size, 'Pause did not cancel the next frame');
 
-            var focus = ofType(NodeType.ANCHOR)[0], other = ofType(NodeType.ANCHOR)[1], far = [other.node, other.node.edges[0], ofType(NodeType.ATTRIBUTE)[1].node];
-            var farPositions = far.map(n => [n.xPosition, n.yPosition]);
+            var focus = ofType(NodeType.ANCHOR)[0];
             focus.node.xPosition = 180; focus.setFixed(true);
             DrawingEngine.start(true, focus.node); DrawingEngine.start(true, focus.node);
             stale();
             for (var i = 0; i < 5; i++) frame();
-            expect(focus.node.xPosition === 180 && far.every((n, i) => !n.fixed && n.xPosition === farPositions[i][0] && n.yPosition === farPositions[i][1]),
-                'a pin or a construct outside the drag moved');
+            expect(focus.node.xPosition === 180, 'the dragged construct did not stay where it was put');
         } finally {
             DrawingEngine.stop();
             window.requestAnimationFrame = request; window.cancelAnimationFrame = cancel;
         }
+        // a drag lays out the whole graph: constructs far from the dragged one, and not tied to it, follow too (a drag that
+        // laid out only its neighbourhood left most of a settled graph stuck)
+        await load(window.__MODELS['example.xml']); settle();
+        var dragged = ofType(NodeType.ANCHOR)[0], D = LayoutEngine.normalDistance;
+        var neighbours = new Set(dragged.node.edges.map(e => e.node === dragged.node ? e.otherNode : e.node));
+        var distant = Model.visibleNodes.filter(n => n.type !== NodeType.EDGE && n !== dragged.node && !neighbours.has(n) &&
+            Math.hypot(n.xPosition - dragged.node.xPosition, n.yPosition - dragged.node.yPosition) > 3 * D);
+        var was = distant.map(n => [n.xPosition, n.yPosition]);
+        dragged.node.xPosition += 200; dragged.node.start(); dragged.setFixed(true); dragged.node.setUnstoppable(true);
+        DrawingEngine.start(true, dragged.node);
+        for (var f = 0; f < 60; f++) DrawingEngine.engine();
+        var followed = distant.filter((n, i) => Math.hypot(n.xPosition - was[i][0], n.yPosition - was[i][1]) > 1).length;
+        dragged.node.setUnstoppable(false); DrawingEngine.start(false); settle();
+        expect(distant.length > 5 && followed > distant.length / 2,
+            followed + ' of the ' + distant.length + ' distant constructs followed the drag');
         await load('<schema>' + placedAnchor('AA', 100, '') + placedAnchor('BB', 1000, '') + '</schema>'); finishDrawing();
         var isolated = ofType(NodeType.ANCHOR)[0], target = sv(isolated).graphicsElement, p = centreOf(isolated), initialVersion = Model.version;
         pointer('pointerdown', 1, p.x, p.y, target);
