@@ -1,0 +1,251 @@
+-- NATURAL KEYS -------------------------------------------------------------------------------------------------------
+--
+-- A natural key is a route in the model: the values that identify an anchor or a nexus, reached from it through its
+-- attributes, its roles and ties (see naturalKeys() in Helpers.js for the rules a route follows). For each route of
+-- each anchor and nexus there is
+--
+--   key_<anchor or nexus>_<route>          the key of every identity, from the latest values, with one column for
+--                                          each value; a value with a checksum is followed by the checksum, which is
+--                                          what it is matched on
+--   ic_key_<anchor or nexus>_<route>       the keys that more than one identity has, and the identities that have
+--                                          more than one key; part of IntegrityViolations
+--
+-- The key of every identity at a changing time (pkey_ on other databases) takes a time, and StarRocks has no function
+-- that returns a table, so it is not made. Nothing makes a key unique, so a lookup through a key view can find more than
+-- one identity when ic_key_ is not empty.
+--
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_ST_Stage_1st` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_LOC_Stage_Location` AS `ST_LOC_Stage_Location`,
+    `ST`.`ST_LOC_Checksum` AS `ST_LOC_Checksum`
+FROM
+    `public`.`lST_Stage` `ST`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_ST_Stage_1st` AS
+SELECT
+    'key_ST_Stage_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'ST_LOC_Checksum', CAST(`ST_LOC_Checksum` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `ST_ID`) AS `Occurrences`
+FROM
+    `public`.`key_ST_Stage_1st`
+WHERE
+    `ST_LOC_Checksum` IS NOT NULL
+GROUP BY
+    `ST_LOC_Checksum`
+HAVING
+    COUNT(DISTINCT `ST_ID`) > 1
+UNION ALL
+SELECT
+    'key_ST_Stage_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_ST_Stage_1st`
+GROUP BY
+    `ST_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_ST_Stage_2nd` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_NAM_Stage_Name` AS `ST_NAM_Stage_Name`
+FROM
+    `public`.`lST_Stage` `ST`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Stage
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_ST_Stage_2nd` AS
+SELECT
+    'key_ST_Stage_2nd' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'ST_NAM_Stage_Name', CAST(`ST_NAM_Stage_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `ST_ID`) AS `Occurrences`
+FROM
+    `public`.`key_ST_Stage_2nd`
+WHERE
+    `ST_NAM_Stage_Name` IS NOT NULL
+GROUP BY
+    `ST_NAM_Stage_Name`
+HAVING
+    COUNT(DISTINCT `ST_ID`) > 1
+UNION ALL
+SELECT
+    'key_ST_Stage_2nd',
+    'more than one natural key',
+    CAST(json_object(
+        'ST_ID', CAST(`ST_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_ST_Stage_2nd`
+GROUP BY
+    `ST_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of AC_Actor
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_AC_Actor_1st` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `AC`.`AC_NAM_Actor_Name` AS `AC_NAM_Actor_Name`
+FROM
+    `public`.`lAC_Actor` `AC`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of AC_Actor
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_AC_Actor_1st` AS
+SELECT
+    'key_AC_Actor_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'AC_NAM_Actor_Name', CAST(`AC_NAM_Actor_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `AC_ID`) AS `Occurrences`
+FROM
+    `public`.`key_AC_Actor_1st`
+WHERE
+    `AC_NAM_Actor_Name` IS NOT NULL
+GROUP BY
+    `AC_NAM_Actor_Name`
+HAVING
+    COUNT(DISTINCT `AC_ID`) > 1
+UNION ALL
+SELECT
+    'key_AC_Actor_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'AC_ID', CAST(`AC_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_AC_Actor_1st`
+GROUP BY
+    `AC_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of PR_Program
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_PR_Program_1st` AS
+SELECT
+    `PR`.`PR_ID` AS `PR_ID`,
+    `PR`.`PR_NAM_Program_Name` AS `PR_NAM_Program_Name`
+FROM
+    `public`.`lPR_Program` `PR`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of PR_Program
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_PR_Program_1st` AS
+SELECT
+    'key_PR_Program_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'PR_NAM_Program_Name', CAST(`PR_NAM_Program_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `PR_ID`) AS `Occurrences`
+FROM
+    `public`.`key_PR_Program_1st`
+WHERE
+    `PR_NAM_Program_Name` IS NOT NULL
+GROUP BY
+    `PR_NAM_Program_Name`
+HAVING
+    COUNT(DISTINCT `PR_ID`) > 1
+UNION ALL
+SELECT
+    'key_PR_Program_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'PR_ID', CAST(`PR_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_PR_Program_1st`
+GROUP BY
+    `PR_ID`
+HAVING
+    COUNT(*) > 1;
+-- Key view -----------------------------------------------------------------------------------------------------------
+-- 1st key of EV_Event
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`key_EV_Event_1st` AS
+SELECT
+    `EV`.`EV_ID` AS `EV_ID`,
+    `EV`.`EV_DAT_Event_Date` AS `EV_DAT_Event_Date`,
+    `s2`.`ST_LOC_Stage_Location` AS `wasHeldAt_ST_LOC_Stage_Location`,
+    `s2`.`ST_LOC_Checksum` AS `wasHeldAt_ST_LOC_Checksum`,
+    `s4`.`PR_NAM_Program_Name` AS `wasPlayed_PR_NAM_Program_Name`
+FROM
+    `public`.`lEV_Event` `EV`
+LEFT JOIN
+    `public`.`lST_Stage` `s2`
+ON
+    `s2`.`ST_ID` = `EV`.`ST_ID_wasHeldAt`
+LEFT JOIN
+    `public`.`lPR_Program` `s4`
+ON
+    `s4`.`PR_ID` = `EV`.`PR_ID_wasPlayed`
+;
+-- Key integrity ------------------------------------------------------------------------------------------------------
+-- 1st key of EV_Event
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`ic_key_EV_Event_1st` AS
+SELECT
+    'key_EV_Event_1st' AS `Construct`,
+    'duplicate natural key' AS `Violation`,
+    CAST(json_object(
+        'EV_DAT_Event_Date', CAST(`EV_DAT_Event_Date` AS VARCHAR),
+        'wasHeldAt_ST_LOC_Checksum', CAST(`wasHeldAt_ST_LOC_Checksum` AS VARCHAR),
+        'wasPlayed_PR_NAM_Program_Name', CAST(`wasPlayed_PR_NAM_Program_Name` AS VARCHAR)
+    ) AS VARCHAR) AS `ViolationKey`,
+    COUNT(DISTINCT `EV_ID`) AS `Occurrences`
+FROM
+    `public`.`key_EV_Event_1st`
+WHERE
+    `EV_DAT_Event_Date` IS NOT NULL
+AND
+    `wasHeldAt_ST_LOC_Checksum` IS NOT NULL
+AND
+    `wasPlayed_PR_NAM_Program_Name` IS NOT NULL
+GROUP BY
+    `EV_DAT_Event_Date`,
+    `wasHeldAt_ST_LOC_Checksum`,
+    `wasPlayed_PR_NAM_Program_Name`
+HAVING
+    COUNT(DISTINCT `EV_ID`) > 1
+UNION ALL
+SELECT
+    'key_EV_Event_1st',
+    'more than one natural key',
+    CAST(json_object(
+        'EV_ID', CAST(`EV_ID` AS VARCHAR)
+    ) AS VARCHAR),
+    COUNT(*)
+FROM
+    `public`.`key_EV_Event_1st`
+GROUP BY
+    `EV_ID`
+HAVING
+    COUNT(*) > 1;

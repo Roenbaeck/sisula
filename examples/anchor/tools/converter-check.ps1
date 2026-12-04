@@ -5,8 +5,8 @@
 
     Run under Jint, with the pure part of the converter (convertText), so no browser is needed. It checks
 
-      - the mappings that Snowflake and BigQuery were given, both ways, against a table of what each type has to become,
-      - that every one of the 49 pairs of databases (the six, and Generic) can be converted, that the result is well-formed
+      - the mappings that Snowflake, BigQuery and StarRocks were given, both ways, against a table of what each type has to become,
+      - that every one of the 64 pairs of databases (the seven, and Generic) can be converted, that the result is well-formed
         XML (read by modules/XmlTree.js), and that nothing but the values of the attributes that hold a data type changes,
         on every model of this example, on Anchor's own example.xml, and on a model with names that look like types,
       - that converting a model to the database it is already for changes nothing,
@@ -60,7 +60,7 @@ function fail(message) { failures.push(message); }
 function convert(text, from, to) { return DataTypeConverter.convertText(text, from, to); }
 function value(type, from, to) { return convert(' dataRange="' + type + '"', from, to).replace(/^ dataRange="|"$/g, ''); }
 
-// ---- what the types of Snowflake and BigQuery become, and come from -------------------------------------------------------
+// ---- what the types of Snowflake, BigQuery and StarRocks become, and come from -------------------------------------------------------
 var EXPECT = {
     'Generic>Snowflake': {
         'integer': 'integer', 'datetime': 'datetime', 'double': 'double', 'decimal(10,2)': 'number(10,2)', 'decimal': 'number',
@@ -92,6 +92,22 @@ var EXPECT = {
         'string(4001)': 'nlongvarchar', 'string': 'nlongvarchar', 'bytes(16)': 'varbinary(16)', 'bytes(8001)': 'longvarbinary', 'bytes': 'longvarbinary',
         'current_datetime()': 'current_timestamp', 'current_timestamp()': 'current_timestamp', 'json': 'json', 'geography': 'geography'
     },
+    'Generic>StarRocks': {
+        'tinyint': 'smallint', 'integer': 'int', 'bigint': 'bigint', 'boolean': 'boolean', 'decimal(10,2)': 'decimal(10,2)', 'decimal(12,0)': 'bigint',
+        'decimal(18)': 'bigint', 'decimal(19,0)': 'largeint', 'decimal(38,0)': 'largeint', 'numeric(10,2)': 'decimal(10,2)', 'numeric': 'decimal',
+        'money': 'decimal(19,4)', 'time': 'varchar(21)', 'timetz(3)': 'varchar(21)', 'datetime': 'datetime', 'timestamp': 'datetime',
+        'timestamp(9)': 'datetime', 'timestamptz(6)': 'datetime', 'char(10)': 'char(10)', 'char(300)': 'varchar(300)', 'nchar(10)': 'varchar(40)',
+        'varchar(42)': 'varchar(42)', 'nvarchar(42)': 'varchar(168)', 'nvarchar(400000)': 'varchar(1048576)', 'longvarchar': 'varchar(1048576)',
+        'nclob': 'varchar(1048576)', 'binary(16)': 'varbinary(16)', 'varbinary(16)': 'varbinary(16)', 'blob': 'varbinary(1048576)',
+        'xml': 'varchar(1048576)', 'guid': 'varchar(36)', 'geography': 'varchar(1048576)', 'json': 'json', 'current_timestamp': 'utc_timestamp()'
+    },
+    'StarRocks>Generic': {
+        'int': 'integer', 'tinyint': 'tinyint', 'largeint': 'decimal(38,0)', 'decimal(10,2)': 'decimal(10,2)', 'boolean': 'boolean', 'date': 'date',
+        'datetime': 'timestamp(6)', 'string': 'nlongvarchar', 'varchar(42)': 'nvarchar(42)', 'varchar(4000)': 'nvarchar(4000)',
+        'varchar(4001)': 'nlongvarchar', 'varchar(1048576)': 'nlongvarchar', 'varchar': 'nvarchar(1)', 'char(10)': 'nchar(10)', 'char': 'nchar(1)',
+        'varbinary(16)': 'varbinary(16)', 'binary(16)': 'varbinary(16)', 'varbinary(8001)': 'longvarbinary', 'varbinary': 'longvarbinary',
+        'json': 'json', 'utc_timestamp()': 'current_timestamp', 'now()': 'current_timestamp'
+    },
     // the two that were wrong in the original rule lists, where a rule's result was changed again by the next one
     'SQLServer>Oracle': { 'real': 'binary_float', 'smalldatetime': 'date' },
     'SQLServer>PostgreSQL': { 'real': 'real' }
@@ -107,7 +123,7 @@ for (var pair in EXPECT) {
 
 // ---- the databases ----------------------------------------------------------------------------------------------------------
 var dbs = DataTypeConverter.databases();
-['Generic', 'SQLServer', 'Oracle', 'PostgreSQL', 'Vertica', 'Snowflake', 'BigQuery'].forEach(function(d) {
+['Generic', 'SQLServer', 'Oracle', 'PostgreSQL', 'Vertica', 'Snowflake', 'BigQuery', 'StarRocks'].forEach(function(d) {
     checked++;
     if (dbs.indexOf(d) < 0) fail('the converter does not list ' + d + ' (it lists ' + dbs.join(', ') + ')');
 });
