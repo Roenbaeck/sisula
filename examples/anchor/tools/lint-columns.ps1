@@ -81,7 +81,9 @@ function Test-Columns([System.Collections.Generic.List[string]] $code, [string[]
         $params = $objects[$self].Params
         # aliases: schema.name alias, and TABLE(schema.function(...)) alias
         $aliases = @{}
-        foreach ($m in [regex]::Matches($text, '(?i)(?:\bFROM|\bJOIN|,)\s+(\w+)\.(\w+)\s+(?:AS\s+)?(\w+)')) {
+        # the alias is looked at, not taken, so that in ", a.column FROM schema.table alias" the FROM is still there for the
+        # table after it
+        foreach ($m in [regex]::Matches($text, '(?i)(?:\bFROM|\bJOIN|,)\s+(\w+)\.(\w+)\s+(?:AS\s+)?(?=(\w+))')) {
             if ($script:KeywordsForAlias -contains $m.Groups[3].Value.ToUpper()) { continue }
             $obj = ($m.Groups[1].Value + '.' + $m.Groups[2].Value).ToLower()
             if (-not $aliases.ContainsKey($m.Groups[3].Value.ToLower())) { $aliases[$m.Groups[3].Value.ToLower()] = @() }
@@ -140,6 +142,7 @@ function Test-Columns([System.Collections.Generic.List[string]] $code, [string[]
             $body = $m.Groups['sel'].Value + ' ' + $m.Groups['w'].Value
             $body = [regex]::Replace($body, '::\s*\w+(\(\d+(,\s*\d+)?\))?', ' ')      # casts
             $body = [regex]::Replace($body, '(?i)\bAS\s+\w+', ' ')                     # aliases that the select list gives
+            $body = [regex]::Replace($body, '@\w+', ' ')                               # user variables (StarRocks)
             foreach ($t in [regex]::Matches($body, '\b[A-Za-z_]\w*\b(?!\s*\()')) {
                 $w = $t.Value.ToLower()
                 if ($script:KeywordsInQuery -contains $t.Value.ToUpper() -or $params.ContainsKey($w) -or $objects[$obj].Columns.ContainsKey($w)) { continue }

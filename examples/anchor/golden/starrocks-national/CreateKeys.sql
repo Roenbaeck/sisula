@@ -7,12 +7,13 @@
 --   key_<anchor or nexus>_<route>          the key of every identity, from the latest values, with one column for
 --                                          each value; a value with a checksum is followed by the checksum, which is
 --                                          what it is matched on
+--   pkey_<anchor or nexus>_<route>         the key of every identity at @changingTimepoint, from the point-in-time
+--                                          perspectives, for a route that passes something historized, since its key
+--                                          can change (on other databases a function that takes the time)
 --   ic_key_<anchor or nexus>_<route>       the keys that more than one identity has, and the identities that have
 --                                          more than one key; part of IntegrityViolations
 --
--- The key of every identity at a changing time (pkey_ on other databases) takes a time, and StarRocks has no function
--- that returns a table, so it is not made. Nothing makes a key unique, so a lookup through a key view can find more than
--- one identity when ic_key_ is not empty.
+-- Nothing makes a key unique, so a lookup through a key view can find more than one identity when ic_key_ is not empty.
 --
 -- Key view -----------------------------------------------------------------------------------------------------------
 -- 1st key of ST_Scen
@@ -68,6 +69,16 @@ SELECT
 FROM
     `anchors`.`lST_Scen` `ST`
 ;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Scen at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `anchors`.`pkey_ST_Scen_2nd` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_NAM_Scen_Namn` AS `ST_NAM_Scen_Namn`
+FROM
+    `anchors`.`pST_Scen` `ST`
+;
 -- Key integrity ------------------------------------------------------------------------------------------------------
 -- 2nd key of ST_Scen
 -----------------------------------------------------------------------------------------------------------------------
@@ -110,6 +121,16 @@ SELECT
     `AC`.`AC_NAM_Skådespelare_Namn` AS `AC_NAM_Skådespelare_Namn`
 FROM
     `anchors`.`lAC_Skådespelare` `AC`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 1st key of AC_Skådespelare at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `anchors`.`pkey_AC_Skådespelare_1st` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `AC`.`AC_NAM_Skådespelare_Namn` AS `AC_NAM_Skådespelare_Namn`
+FROM
+    `anchors`.`pAC_Skådespelare` `AC`
 ;
 -- Key integrity ------------------------------------------------------------------------------------------------------
 -- 1st key of AC_Skådespelare

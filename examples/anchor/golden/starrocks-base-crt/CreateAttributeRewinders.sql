@@ -1,0 +1,889 @@
+-- ATTRIBUTE REWINDERS AND FORWARDERS ---------------------------------------------------------------------------------
+--
+-- A rewinder rewinds an attribute to a changing and a positing time: r<posit table> has the posits up to
+-- @changingTimepoint, r<annex table> the annex rows up to @positingTimepoint, and r<attribute> each posit up to
+-- @changingTimepoint with the latest of its annex rows up to @positingTimepoint, of each positor, or of @positor alone
+-- when it is set. A forwarder (f) has the posits after @changingTimepoint instead. They are views that read the times
+-- from the session that queries them, since StarRocks has no function that returns a table:
+--
+--   SET @positor = NULL, @changingTimepoint = '2024-06-01', @positingTimepoint = '2024-07-01';
+--   SELECT * FROM rAC_NAM_Actor_Name;
+--
+-- A static attribute has no changing time, so its r<attribute> does not read @changingTimepoint, and it has no forwarder.
+-- The latest annex row of a posit is found with a GROUP BY of the posit and the positor, and max_by() of the positing time.
+--
+CREATE OR REPLACE VIEW `public`.`rEV_DAT_Event_Date_Annex` AS
+SELECT
+    `Metadata_EV_DAT`,
+    `EV_DAT_ID`,
+    `EV_DAT_PositedAt`,
+    `EV_DAT_Positor`,
+    `EV_DAT_Reliability`,
+    `EV_DAT_Assertion`
+FROM
+    `public`.`EV_DAT_Event_Date_Annex`
+WHERE
+    `EV_DAT_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rEV_DAT_Event_Date` AS
+SELECT
+    a.`Metadata_EV_DAT`,
+    p.`EV_DAT_ID`,
+    a.`EV_DAT_PositedAt`,
+    a.`EV_DAT_Positor`,
+    a.`EV_DAT_Reliability`,
+    a.`EV_DAT_Assertion`,
+    p.`EV_DAT_EV_ID`,
+    p.`EV_DAT_Event_Date`
+FROM
+    `public`.`EV_DAT_Event_Date_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `EV_DAT_ID`,
+        `EV_DAT_Positor`,
+        max(`EV_DAT_PositedAt`) AS `EV_DAT_PositedAt`,
+        max_by(`Metadata_EV_DAT`, `EV_DAT_PositedAt`) AS `Metadata_EV_DAT`,
+        max_by(`EV_DAT_Reliability`, `EV_DAT_PositedAt`) AS `EV_DAT_Reliability`,
+        max_by(`EV_DAT_Assertion`, `EV_DAT_PositedAt`) AS `EV_DAT_Assertion`
+    FROM
+        `public`.`EV_DAT_Event_Date_Annex`
+    WHERE
+        `EV_DAT_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `EV_DAT_Positor` = COALESCE(CAST(@positor AS smallint), `EV_DAT_Positor`)
+    GROUP BY
+        `EV_DAT_ID`,
+        `EV_DAT_Positor`
+) a
+ON
+    a.`EV_DAT_ID` = p.`EV_DAT_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rEV_AUD_Event_Audience_Annex` AS
+SELECT
+    `Metadata_EV_AUD`,
+    `EV_AUD_ID`,
+    `EV_AUD_PositedAt`,
+    `EV_AUD_Positor`,
+    `EV_AUD_Reliability`,
+    `EV_AUD_Assertion`
+FROM
+    `public`.`EV_AUD_Event_Audience_Annex`
+WHERE
+    `EV_AUD_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rEV_AUD_Event_Audience` AS
+SELECT
+    a.`Metadata_EV_AUD`,
+    p.`EV_AUD_ID`,
+    a.`EV_AUD_PositedAt`,
+    a.`EV_AUD_Positor`,
+    a.`EV_AUD_Reliability`,
+    a.`EV_AUD_Assertion`,
+    p.`EV_AUD_EV_ID`,
+    p.`EV_AUD_Event_Audience`
+FROM
+    `public`.`EV_AUD_Event_Audience_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `EV_AUD_ID`,
+        `EV_AUD_Positor`,
+        max(`EV_AUD_PositedAt`) AS `EV_AUD_PositedAt`,
+        max_by(`Metadata_EV_AUD`, `EV_AUD_PositedAt`) AS `Metadata_EV_AUD`,
+        max_by(`EV_AUD_Reliability`, `EV_AUD_PositedAt`) AS `EV_AUD_Reliability`,
+        max_by(`EV_AUD_Assertion`, `EV_AUD_PositedAt`) AS `EV_AUD_Assertion`
+    FROM
+        `public`.`EV_AUD_Event_Audience_Annex`
+    WHERE
+        `EV_AUD_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `EV_AUD_Positor` = COALESCE(CAST(@positor AS smallint), `EV_AUD_Positor`)
+    GROUP BY
+        `EV_AUD_ID`,
+        `EV_AUD_Positor`
+) a
+ON
+    a.`EV_AUD_ID` = p.`EV_AUD_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rEV_REV_Event_Revenue_Annex` AS
+SELECT
+    `Metadata_EV_REV`,
+    `EV_REV_ID`,
+    `EV_REV_PositedAt`,
+    `EV_REV_Positor`,
+    `EV_REV_Reliability`,
+    `EV_REV_Assertion`
+FROM
+    `public`.`EV_REV_Event_Revenue_Annex`
+WHERE
+    `EV_REV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rEV_REV_Event_Revenue` AS
+SELECT
+    a.`Metadata_EV_REV`,
+    p.`EV_REV_ID`,
+    a.`EV_REV_PositedAt`,
+    a.`EV_REV_Positor`,
+    a.`EV_REV_Reliability`,
+    a.`EV_REV_Assertion`,
+    p.`EV_REV_EV_ID`,
+    p.`EV_REV_Event_Revenue`
+FROM
+    `public`.`EV_REV_Event_Revenue_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `EV_REV_ID`,
+        `EV_REV_Positor`,
+        max(`EV_REV_PositedAt`) AS `EV_REV_PositedAt`,
+        max_by(`Metadata_EV_REV`, `EV_REV_PositedAt`) AS `Metadata_EV_REV`,
+        max_by(`EV_REV_Reliability`, `EV_REV_PositedAt`) AS `EV_REV_Reliability`,
+        max_by(`EV_REV_Assertion`, `EV_REV_PositedAt`) AS `EV_REV_Assertion`
+    FROM
+        `public`.`EV_REV_Event_Revenue_Annex`
+    WHERE
+        `EV_REV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `EV_REV_Positor` = COALESCE(CAST(@positor AS smallint), `EV_REV_Positor`)
+    GROUP BY
+        `EV_REV_ID`,
+        `EV_REV_Positor`
+) a
+ON
+    a.`EV_REV_ID` = p.`EV_REV_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rST_NAM_Stage_Name_Posit` AS
+SELECT
+    `ST_NAM_ID`,
+    `ST_NAM_ST_ID`,
+    `ST_NAM_Stage_Name`,
+    `ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit`
+WHERE
+    `ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_NAM_Stage_Name_Posit` AS
+SELECT
+    `ST_NAM_ID`,
+    `ST_NAM_ST_ID`,
+    `ST_NAM_Stage_Name`,
+    `ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit`
+WHERE
+    `ST_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_NAM_Stage_Name_Annex` AS
+SELECT
+    `Metadata_ST_NAM`,
+    `ST_NAM_ID`,
+    `ST_NAM_PositedAt`,
+    `ST_NAM_Positor`,
+    `ST_NAM_Reliability`,
+    `ST_NAM_Assertion`
+FROM
+    `public`.`ST_NAM_Stage_Name_Annex`
+WHERE
+    `ST_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_NAM_Stage_Name` AS
+SELECT
+    a.`Metadata_ST_NAM`,
+    p.`ST_NAM_ID`,
+    a.`ST_NAM_PositedAt`,
+    a.`ST_NAM_Positor`,
+    a.`ST_NAM_Reliability`,
+    a.`ST_NAM_Assertion`,
+    p.`ST_NAM_ST_ID`,
+    p.`ST_NAM_Stage_Name`,
+    p.`ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `ST_NAM_ID`,
+        `ST_NAM_Positor`,
+        max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+        max_by(`Metadata_ST_NAM`, `ST_NAM_PositedAt`) AS `Metadata_ST_NAM`,
+        max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`,
+        max_by(`ST_NAM_Assertion`, `ST_NAM_PositedAt`) AS `ST_NAM_Assertion`
+    FROM
+        `public`.`ST_NAM_Stage_Name_Annex`
+    WHERE
+        `ST_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `ST_NAM_Positor` = COALESCE(CAST(@positor AS smallint), `ST_NAM_Positor`)
+    GROUP BY
+        `ST_NAM_ID`,
+        `ST_NAM_Positor`
+) a
+ON
+    a.`ST_NAM_ID` = p.`ST_NAM_ID`
+WHERE
+    p.`ST_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_NAM_Stage_Name` AS
+SELECT
+    a.`Metadata_ST_NAM`,
+    p.`ST_NAM_ID`,
+    a.`ST_NAM_PositedAt`,
+    a.`ST_NAM_Positor`,
+    a.`ST_NAM_Reliability`,
+    a.`ST_NAM_Assertion`,
+    p.`ST_NAM_ST_ID`,
+    p.`ST_NAM_Stage_Name`,
+    p.`ST_NAM_ChangedAt`
+FROM
+    `public`.`ST_NAM_Stage_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `ST_NAM_ID`,
+        `ST_NAM_Positor`,
+        max(`ST_NAM_PositedAt`) AS `ST_NAM_PositedAt`,
+        max_by(`Metadata_ST_NAM`, `ST_NAM_PositedAt`) AS `Metadata_ST_NAM`,
+        max_by(`ST_NAM_Reliability`, `ST_NAM_PositedAt`) AS `ST_NAM_Reliability`,
+        max_by(`ST_NAM_Assertion`, `ST_NAM_PositedAt`) AS `ST_NAM_Assertion`
+    FROM
+        `public`.`ST_NAM_Stage_Name_Annex`
+    WHERE
+        `ST_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `ST_NAM_Positor` = COALESCE(CAST(@positor AS smallint), `ST_NAM_Positor`)
+    GROUP BY
+        `ST_NAM_ID`,
+        `ST_NAM_Positor`
+) a
+ON
+    a.`ST_NAM_ID` = p.`ST_NAM_ID`
+WHERE
+    p.`ST_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_LOC_Stage_Location_Annex` AS
+SELECT
+    `Metadata_ST_LOC`,
+    `ST_LOC_ID`,
+    `ST_LOC_PositedAt`,
+    `ST_LOC_Positor`,
+    `ST_LOC_Reliability`,
+    `ST_LOC_Assertion`
+FROM
+    `public`.`ST_LOC_Stage_Location_Annex`
+WHERE
+    `ST_LOC_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_LOC_Stage_Location` AS
+SELECT
+    a.`Metadata_ST_LOC`,
+    p.`ST_LOC_ID`,
+    a.`ST_LOC_PositedAt`,
+    a.`ST_LOC_Positor`,
+    a.`ST_LOC_Reliability`,
+    a.`ST_LOC_Assertion`,
+    p.`ST_LOC_ST_ID`,
+    p.`ST_LOC_Checksum`,
+    p.`ST_LOC_Stage_Location`
+FROM
+    `public`.`ST_LOC_Stage_Location_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `ST_LOC_ID`,
+        `ST_LOC_Positor`,
+        max(`ST_LOC_PositedAt`) AS `ST_LOC_PositedAt`,
+        max_by(`Metadata_ST_LOC`, `ST_LOC_PositedAt`) AS `Metadata_ST_LOC`,
+        max_by(`ST_LOC_Reliability`, `ST_LOC_PositedAt`) AS `ST_LOC_Reliability`,
+        max_by(`ST_LOC_Assertion`, `ST_LOC_PositedAt`) AS `ST_LOC_Assertion`
+    FROM
+        `public`.`ST_LOC_Stage_Location_Annex`
+    WHERE
+        `ST_LOC_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `ST_LOC_Positor` = COALESCE(CAST(@positor AS smallint), `ST_LOC_Positor`)
+    GROUP BY
+        `ST_LOC_ID`,
+        `ST_LOC_Positor`
+) a
+ON
+    a.`ST_LOC_ID` = p.`ST_LOC_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rST_AVG_Stage_Average_Posit` AS
+SELECT
+    `ST_AVG_ID`,
+    `ST_AVG_ST_ID`,
+    `ST_AVG_UTL_ID`,
+    `ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit`
+WHERE
+    `ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_AVG_Stage_Average_Posit` AS
+SELECT
+    `ST_AVG_ID`,
+    `ST_AVG_ST_ID`,
+    `ST_AVG_UTL_ID`,
+    `ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit`
+WHERE
+    `ST_AVG_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_AVG_Stage_Average_Annex` AS
+SELECT
+    `Metadata_ST_AVG`,
+    `ST_AVG_ID`,
+    `ST_AVG_PositedAt`,
+    `ST_AVG_Positor`,
+    `ST_AVG_Reliability`,
+    `ST_AVG_Assertion`
+FROM
+    `public`.`ST_AVG_Stage_Average_Annex`
+WHERE
+    `ST_AVG_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_AVG_Stage_Average` AS
+SELECT
+    a.`Metadata_ST_AVG`,
+    p.`ST_AVG_ID`,
+    a.`ST_AVG_PositedAt`,
+    a.`ST_AVG_Positor`,
+    a.`ST_AVG_Reliability`,
+    a.`ST_AVG_Assertion`,
+    p.`ST_AVG_ST_ID`,
+    p.`ST_AVG_UTL_ID`,
+    p.`ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `ST_AVG_ID`,
+        `ST_AVG_Positor`,
+        max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+        max_by(`Metadata_ST_AVG`, `ST_AVG_PositedAt`) AS `Metadata_ST_AVG`,
+        max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`,
+        max_by(`ST_AVG_Assertion`, `ST_AVG_PositedAt`) AS `ST_AVG_Assertion`
+    FROM
+        `public`.`ST_AVG_Stage_Average_Annex`
+    WHERE
+        `ST_AVG_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `ST_AVG_Positor` = COALESCE(CAST(@positor AS smallint), `ST_AVG_Positor`)
+    GROUP BY
+        `ST_AVG_ID`,
+        `ST_AVG_Positor`
+) a
+ON
+    a.`ST_AVG_ID` = p.`ST_AVG_ID`
+WHERE
+    p.`ST_AVG_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fST_AVG_Stage_Average` AS
+SELECT
+    a.`Metadata_ST_AVG`,
+    p.`ST_AVG_ID`,
+    a.`ST_AVG_PositedAt`,
+    a.`ST_AVG_Positor`,
+    a.`ST_AVG_Reliability`,
+    a.`ST_AVG_Assertion`,
+    p.`ST_AVG_ST_ID`,
+    p.`ST_AVG_UTL_ID`,
+    p.`ST_AVG_ChangedAt`
+FROM
+    `public`.`ST_AVG_Stage_Average_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `ST_AVG_ID`,
+        `ST_AVG_Positor`,
+        max(`ST_AVG_PositedAt`) AS `ST_AVG_PositedAt`,
+        max_by(`Metadata_ST_AVG`, `ST_AVG_PositedAt`) AS `Metadata_ST_AVG`,
+        max_by(`ST_AVG_Reliability`, `ST_AVG_PositedAt`) AS `ST_AVG_Reliability`,
+        max_by(`ST_AVG_Assertion`, `ST_AVG_PositedAt`) AS `ST_AVG_Assertion`
+    FROM
+        `public`.`ST_AVG_Stage_Average_Annex`
+    WHERE
+        `ST_AVG_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `ST_AVG_Positor` = COALESCE(CAST(@positor AS smallint), `ST_AVG_Positor`)
+    GROUP BY
+        `ST_AVG_ID`,
+        `ST_AVG_Positor`
+) a
+ON
+    a.`ST_AVG_ID` = p.`ST_AVG_ID`
+WHERE
+    p.`ST_AVG_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_MIN_Stage_Minimum_Annex` AS
+SELECT
+    `Metadata_ST_MIN`,
+    `ST_MIN_ID`,
+    `ST_MIN_PositedAt`,
+    `ST_MIN_Positor`,
+    `ST_MIN_Reliability`,
+    `ST_MIN_Assertion`
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Annex`
+WHERE
+    `ST_MIN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rST_MIN_Stage_Minimum` AS
+SELECT
+    a.`Metadata_ST_MIN`,
+    p.`ST_MIN_ID`,
+    a.`ST_MIN_PositedAt`,
+    a.`ST_MIN_Positor`,
+    a.`ST_MIN_Reliability`,
+    a.`ST_MIN_Assertion`,
+    p.`ST_MIN_ST_ID`,
+    p.`ST_MIN_UTL_ID`
+FROM
+    `public`.`ST_MIN_Stage_Minimum_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `ST_MIN_ID`,
+        `ST_MIN_Positor`,
+        max(`ST_MIN_PositedAt`) AS `ST_MIN_PositedAt`,
+        max_by(`Metadata_ST_MIN`, `ST_MIN_PositedAt`) AS `Metadata_ST_MIN`,
+        max_by(`ST_MIN_Reliability`, `ST_MIN_PositedAt`) AS `ST_MIN_Reliability`,
+        max_by(`ST_MIN_Assertion`, `ST_MIN_PositedAt`) AS `ST_MIN_Assertion`
+    FROM
+        `public`.`ST_MIN_Stage_Minimum_Annex`
+    WHERE
+        `ST_MIN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `ST_MIN_Positor` = COALESCE(CAST(@positor AS smallint), `ST_MIN_Positor`)
+    GROUP BY
+        `ST_MIN_ID`,
+        `ST_MIN_Positor`
+) a
+ON
+    a.`ST_MIN_ID` = p.`ST_MIN_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rAC_NAM_Actor_Name_Posit` AS
+SELECT
+    `AC_NAM_ID`,
+    `AC_NAM_AC_ID`,
+    `AC_NAM_Actor_Name`,
+    `AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit`
+WHERE
+    `AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_NAM_Actor_Name_Posit` AS
+SELECT
+    `AC_NAM_ID`,
+    `AC_NAM_AC_ID`,
+    `AC_NAM_Actor_Name`,
+    `AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit`
+WHERE
+    `AC_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_NAM_Actor_Name_Annex` AS
+SELECT
+    `Metadata_AC_NAM`,
+    `AC_NAM_ID`,
+    `AC_NAM_PositedAt`,
+    `AC_NAM_Positor`,
+    `AC_NAM_Reliability`,
+    `AC_NAM_Assertion`
+FROM
+    `public`.`AC_NAM_Actor_Name_Annex`
+WHERE
+    `AC_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_NAM_Actor_Name` AS
+SELECT
+    a.`Metadata_AC_NAM`,
+    p.`AC_NAM_ID`,
+    a.`AC_NAM_PositedAt`,
+    a.`AC_NAM_Positor`,
+    a.`AC_NAM_Reliability`,
+    a.`AC_NAM_Assertion`,
+    p.`AC_NAM_AC_ID`,
+    p.`AC_NAM_Actor_Name`,
+    p.`AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `AC_NAM_ID`,
+        `AC_NAM_Positor`,
+        max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+        max_by(`Metadata_AC_NAM`, `AC_NAM_PositedAt`) AS `Metadata_AC_NAM`,
+        max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`,
+        max_by(`AC_NAM_Assertion`, `AC_NAM_PositedAt`) AS `AC_NAM_Assertion`
+    FROM
+        `public`.`AC_NAM_Actor_Name_Annex`
+    WHERE
+        `AC_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `AC_NAM_Positor` = COALESCE(CAST(@positor AS smallint), `AC_NAM_Positor`)
+    GROUP BY
+        `AC_NAM_ID`,
+        `AC_NAM_Positor`
+) a
+ON
+    a.`AC_NAM_ID` = p.`AC_NAM_ID`
+WHERE
+    p.`AC_NAM_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_NAM_Actor_Name` AS
+SELECT
+    a.`Metadata_AC_NAM`,
+    p.`AC_NAM_ID`,
+    a.`AC_NAM_PositedAt`,
+    a.`AC_NAM_Positor`,
+    a.`AC_NAM_Reliability`,
+    a.`AC_NAM_Assertion`,
+    p.`AC_NAM_AC_ID`,
+    p.`AC_NAM_Actor_Name`,
+    p.`AC_NAM_ChangedAt`
+FROM
+    `public`.`AC_NAM_Actor_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `AC_NAM_ID`,
+        `AC_NAM_Positor`,
+        max(`AC_NAM_PositedAt`) AS `AC_NAM_PositedAt`,
+        max_by(`Metadata_AC_NAM`, `AC_NAM_PositedAt`) AS `Metadata_AC_NAM`,
+        max_by(`AC_NAM_Reliability`, `AC_NAM_PositedAt`) AS `AC_NAM_Reliability`,
+        max_by(`AC_NAM_Assertion`, `AC_NAM_PositedAt`) AS `AC_NAM_Assertion`
+    FROM
+        `public`.`AC_NAM_Actor_Name_Annex`
+    WHERE
+        `AC_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `AC_NAM_Positor` = COALESCE(CAST(@positor AS smallint), `AC_NAM_Positor`)
+    GROUP BY
+        `AC_NAM_ID`,
+        `AC_NAM_Positor`
+) a
+ON
+    a.`AC_NAM_ID` = p.`AC_NAM_ID`
+WHERE
+    p.`AC_NAM_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_GEN_Actor_Gender_Annex` AS
+SELECT
+    `Metadata_AC_GEN`,
+    `AC_GEN_ID`,
+    `AC_GEN_PositedAt`,
+    `AC_GEN_Positor`,
+    `AC_GEN_Reliability`,
+    `AC_GEN_Assertion`
+FROM
+    `public`.`AC_GEN_Actor_Gender_Annex`
+WHERE
+    `AC_GEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_GEN_Actor_Gender` AS
+SELECT
+    a.`Metadata_AC_GEN`,
+    p.`AC_GEN_ID`,
+    a.`AC_GEN_PositedAt`,
+    a.`AC_GEN_Positor`,
+    a.`AC_GEN_Reliability`,
+    a.`AC_GEN_Assertion`,
+    p.`AC_GEN_AC_ID`,
+    p.`AC_GEN_GEN_ID`
+FROM
+    `public`.`AC_GEN_Actor_Gender_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `AC_GEN_ID`,
+        `AC_GEN_Positor`,
+        max(`AC_GEN_PositedAt`) AS `AC_GEN_PositedAt`,
+        max_by(`Metadata_AC_GEN`, `AC_GEN_PositedAt`) AS `Metadata_AC_GEN`,
+        max_by(`AC_GEN_Reliability`, `AC_GEN_PositedAt`) AS `AC_GEN_Reliability`,
+        max_by(`AC_GEN_Assertion`, `AC_GEN_PositedAt`) AS `AC_GEN_Assertion`
+    FROM
+        `public`.`AC_GEN_Actor_Gender_Annex`
+    WHERE
+        `AC_GEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `AC_GEN_Positor` = COALESCE(CAST(@positor AS smallint), `AC_GEN_Positor`)
+    GROUP BY
+        `AC_GEN_ID`,
+        `AC_GEN_Positor`
+) a
+ON
+    a.`AC_GEN_ID` = p.`AC_GEN_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rAC_PLV_Actor_ProfessionalLevel_Posit` AS
+SELECT
+    `AC_PLV_ID`,
+    `AC_PLV_AC_ID`,
+    `AC_PLV_PLV_ID`,
+    `AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit`
+WHERE
+    `AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_PLV_Actor_ProfessionalLevel_Posit` AS
+SELECT
+    `AC_PLV_ID`,
+    `AC_PLV_AC_ID`,
+    `AC_PLV_PLV_ID`,
+    `AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit`
+WHERE
+    `AC_PLV_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_PLV_Actor_ProfessionalLevel_Annex` AS
+SELECT
+    `Metadata_AC_PLV`,
+    `AC_PLV_ID`,
+    `AC_PLV_PositedAt`,
+    `AC_PLV_Positor`,
+    `AC_PLV_Reliability`,
+    `AC_PLV_Assertion`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+WHERE
+    `AC_PLV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rAC_PLV_Actor_ProfessionalLevel` AS
+SELECT
+    a.`Metadata_AC_PLV`,
+    p.`AC_PLV_ID`,
+    a.`AC_PLV_PositedAt`,
+    a.`AC_PLV_Positor`,
+    a.`AC_PLV_Reliability`,
+    a.`AC_PLV_Assertion`,
+    p.`AC_PLV_AC_ID`,
+    p.`AC_PLV_PLV_ID`,
+    p.`AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `AC_PLV_ID`,
+        `AC_PLV_Positor`,
+        max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+        max_by(`Metadata_AC_PLV`, `AC_PLV_PositedAt`) AS `Metadata_AC_PLV`,
+        max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`,
+        max_by(`AC_PLV_Assertion`, `AC_PLV_PositedAt`) AS `AC_PLV_Assertion`
+    FROM
+        `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+    WHERE
+        `AC_PLV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `AC_PLV_Positor` = COALESCE(CAST(@positor AS smallint), `AC_PLV_Positor`)
+    GROUP BY
+        `AC_PLV_ID`,
+        `AC_PLV_Positor`
+) a
+ON
+    a.`AC_PLV_ID` = p.`AC_PLV_ID`
+WHERE
+    p.`AC_PLV_ChangedAt` <= CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`fAC_PLV_Actor_ProfessionalLevel` AS
+SELECT
+    a.`Metadata_AC_PLV`,
+    p.`AC_PLV_ID`,
+    a.`AC_PLV_PositedAt`,
+    a.`AC_PLV_Positor`,
+    a.`AC_PLV_Reliability`,
+    a.`AC_PLV_Assertion`,
+    p.`AC_PLV_AC_ID`,
+    p.`AC_PLV_PLV_ID`,
+    p.`AC_PLV_ChangedAt`
+FROM
+    `public`.`AC_PLV_Actor_ProfessionalLevel_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `AC_PLV_ID`,
+        `AC_PLV_Positor`,
+        max(`AC_PLV_PositedAt`) AS `AC_PLV_PositedAt`,
+        max_by(`Metadata_AC_PLV`, `AC_PLV_PositedAt`) AS `Metadata_AC_PLV`,
+        max_by(`AC_PLV_Reliability`, `AC_PLV_PositedAt`) AS `AC_PLV_Reliability`,
+        max_by(`AC_PLV_Assertion`, `AC_PLV_PositedAt`) AS `AC_PLV_Assertion`
+    FROM
+        `public`.`AC_PLV_Actor_ProfessionalLevel_Annex`
+    WHERE
+        `AC_PLV_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `AC_PLV_Positor` = COALESCE(CAST(@positor AS smallint), `AC_PLV_Positor`)
+    GROUP BY
+        `AC_PLV_ID`,
+        `AC_PLV_Positor`
+) a
+ON
+    a.`AC_PLV_ID` = p.`AC_PLV_ID`
+WHERE
+    p.`AC_PLV_ChangedAt` > CAST(@changingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_NAM_Program_Name_Annex` AS
+SELECT
+    `Metadata_PR_NAM`,
+    `PR_NAM_ID`,
+    `PR_NAM_PositedAt`,
+    `PR_NAM_Positor`,
+    `PR_NAM_Reliability`,
+    `PR_NAM_Assertion`
+FROM
+    `public`.`PR_NAM_Program_Name_Annex`
+WHERE
+    `PR_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_NAM_Program_Name` AS
+SELECT
+    a.`Metadata_PR_NAM`,
+    p.`PR_NAM_ID`,
+    a.`PR_NAM_PositedAt`,
+    a.`PR_NAM_Positor`,
+    a.`PR_NAM_Reliability`,
+    a.`PR_NAM_Assertion`,
+    p.`PR_NAM_PR_ID`,
+    p.`PR_NAM_Program_Name`
+FROM
+    `public`.`PR_NAM_Program_Name_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `PR_NAM_ID`,
+        `PR_NAM_Positor`,
+        max(`PR_NAM_PositedAt`) AS `PR_NAM_PositedAt`,
+        max_by(`Metadata_PR_NAM`, `PR_NAM_PositedAt`) AS `Metadata_PR_NAM`,
+        max_by(`PR_NAM_Reliability`, `PR_NAM_PositedAt`) AS `PR_NAM_Reliability`,
+        max_by(`PR_NAM_Assertion`, `PR_NAM_PositedAt`) AS `PR_NAM_Assertion`
+    FROM
+        `public`.`PR_NAM_Program_Name_Annex`
+    WHERE
+        `PR_NAM_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `PR_NAM_Positor` = COALESCE(CAST(@positor AS smallint), `PR_NAM_Positor`)
+    GROUP BY
+        `PR_NAM_ID`,
+        `PR_NAM_Positor`
+) a
+ON
+    a.`PR_NAM_ID` = p.`PR_NAM_ID`
+;
+CREATE OR REPLACE VIEW `public`.`rPR_LEN_Program_Length_Posit` AS
+SELECT
+    `PR_LEN_ID`,
+    `PR_LEN_PR_ID`,
+    `PR_LEN_Program_Length`,
+    `PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit`
+WHERE
+    `PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
+;
+CREATE OR REPLACE VIEW `public`.`fPR_LEN_Program_Length_Posit` AS
+SELECT
+    `PR_LEN_ID`,
+    `PR_LEN_PR_ID`,
+    `PR_LEN_Program_Length`,
+    `PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit`
+WHERE
+    `PR_LEN_ChangedAt` > CAST(@changingTimepoint AS date)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_LEN_Program_Length_Annex` AS
+SELECT
+    `Metadata_PR_LEN`,
+    `PR_LEN_ID`,
+    `PR_LEN_PositedAt`,
+    `PR_LEN_Positor`,
+    `PR_LEN_Reliability`,
+    `PR_LEN_Assertion`
+FROM
+    `public`.`PR_LEN_Program_Length_Annex`
+WHERE
+    `PR_LEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+;
+CREATE OR REPLACE VIEW `public`.`rPR_LEN_Program_Length` AS
+SELECT
+    a.`Metadata_PR_LEN`,
+    p.`PR_LEN_ID`,
+    a.`PR_LEN_PositedAt`,
+    a.`PR_LEN_Positor`,
+    a.`PR_LEN_Reliability`,
+    a.`PR_LEN_Assertion`,
+    p.`PR_LEN_PR_ID`,
+    p.`PR_LEN_Program_Length`,
+    p.`PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `PR_LEN_ID`,
+        `PR_LEN_Positor`,
+        max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+        max_by(`Metadata_PR_LEN`, `PR_LEN_PositedAt`) AS `Metadata_PR_LEN`,
+        max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`,
+        max_by(`PR_LEN_Assertion`, `PR_LEN_PositedAt`) AS `PR_LEN_Assertion`
+    FROM
+        `public`.`PR_LEN_Program_Length_Annex`
+    WHERE
+        `PR_LEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `PR_LEN_Positor` = COALESCE(CAST(@positor AS smallint), `PR_LEN_Positor`)
+    GROUP BY
+        `PR_LEN_ID`,
+        `PR_LEN_Positor`
+) a
+ON
+    a.`PR_LEN_ID` = p.`PR_LEN_ID`
+WHERE
+    p.`PR_LEN_ChangedAt` <= CAST(@changingTimepoint AS date)
+;
+CREATE OR REPLACE VIEW `public`.`fPR_LEN_Program_Length` AS
+SELECT
+    a.`Metadata_PR_LEN`,
+    p.`PR_LEN_ID`,
+    a.`PR_LEN_PositedAt`,
+    a.`PR_LEN_Positor`,
+    a.`PR_LEN_Reliability`,
+    a.`PR_LEN_Assertion`,
+    p.`PR_LEN_PR_ID`,
+    p.`PR_LEN_Program_Length`,
+    p.`PR_LEN_ChangedAt`
+FROM
+    `public`.`PR_LEN_Program_Length_Posit` p
+JOIN (
+    -- the latest annex row of each posit and positor up to the positing time
+    SELECT
+        `PR_LEN_ID`,
+        `PR_LEN_Positor`,
+        max(`PR_LEN_PositedAt`) AS `PR_LEN_PositedAt`,
+        max_by(`Metadata_PR_LEN`, `PR_LEN_PositedAt`) AS `Metadata_PR_LEN`,
+        max_by(`PR_LEN_Reliability`, `PR_LEN_PositedAt`) AS `PR_LEN_Reliability`,
+        max_by(`PR_LEN_Assertion`, `PR_LEN_PositedAt`) AS `PR_LEN_Assertion`
+    FROM
+        `public`.`PR_LEN_Program_Length_Annex`
+    WHERE
+        `PR_LEN_PositedAt` <= CAST(@positingTimepoint AS datetime)
+    AND
+        `PR_LEN_Positor` = COALESCE(CAST(@positor AS smallint), `PR_LEN_Positor`)
+    GROUP BY
+        `PR_LEN_ID`,
+        `PR_LEN_Positor`
+) a
+ON
+    a.`PR_LEN_ID` = p.`PR_LEN_ID`
+WHERE
+    p.`PR_LEN_ChangedAt` > CAST(@changingTimepoint AS date)
+;

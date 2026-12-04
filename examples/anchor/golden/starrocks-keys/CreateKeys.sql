@@ -7,12 +7,13 @@
 --   key_<anchor or nexus>_<route>          the key of every identity, from the latest values, with one column for
 --                                          each value; a value with a checksum is followed by the checksum, which is
 --                                          what it is matched on
+--   pkey_<anchor or nexus>_<route>         the key of every identity at @changingTimepoint, from the point-in-time
+--                                          perspectives, for a route that passes something historized, since its key
+--                                          can change (on other databases a function that takes the time)
 --   ic_key_<anchor or nexus>_<route>       the keys that more than one identity has, and the identities that have
 --                                          more than one key; part of IntegrityViolations
 --
--- The key of every identity at a changing time (pkey_ on other databases) takes a time, and StarRocks has no function
--- that returns a table, so it is not made. Nothing makes a key unique, so a lookup through a key view can find more than
--- one identity when ic_key_ is not empty.
+-- Nothing makes a key unique, so a lookup through a key view can find more than one identity when ic_key_ is not empty.
 --
 -- Key view -----------------------------------------------------------------------------------------------------------
 -- 1st key of PN_Person
@@ -29,6 +30,24 @@ ON
     `s1`.`PN_ID_of` = `PN`.`PN_ID`
 LEFT JOIN
     `public`.`lAC_Actor` `s2`
+ON
+    `s2`.`AC_ID` = `s1`.`AC_ID_subset`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 1st key of PN_Person at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_PN_Person_1st` AS
+SELECT
+    `PN`.`PN_ID` AS `PN_ID`,
+    `s2`.`AC_NAM_Actor_Name` AS `subset_AC_NAM_Actor_Name`
+FROM
+    `public`.`PN_Person` `PN`
+LEFT JOIN
+    `public`.`pAC_subset_PN_of` `s1`
+ON
+    `s1`.`PN_ID_of` = `PN`.`PN_ID`
+LEFT JOIN
+    `public`.`pAC_Actor` `s2`
 ON
     `s2`.`AC_ID` = `s1`.`AC_ID_subset`
 ;
@@ -119,6 +138,16 @@ SELECT
 FROM
     `public`.`lST_Stage` `ST`
 ;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 2nd key of ST_Stage at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_ST_Stage_2nd` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_NAM_Stage_Name` AS `ST_NAM_Stage_Name`
+FROM
+    `public`.`pST_Stage` `ST`
+;
 -- Key integrity ------------------------------------------------------------------------------------------------------
 -- 2nd key of ST_Stage
 -----------------------------------------------------------------------------------------------------------------------
@@ -162,6 +191,17 @@ SELECT
     `ST`.`ST_NAM_Stage_Name` AS `ST_NAM_Stage_Name`
 FROM
     `public`.`lST_Stage` `ST`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 3rd key of ST_Stage at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_ST_Stage_3rd` AS
+SELECT
+    `ST`.`ST_ID` AS `ST_ID`,
+    `ST`.`ST_MIN_UTL_Utilization` AS `ST_MIN_UTL_Utilization`,
+    `ST`.`ST_NAM_Stage_Name` AS `ST_NAM_Stage_Name`
+FROM
+    `public`.`pST_Stage` `ST`
 ;
 -- Key integrity ------------------------------------------------------------------------------------------------------
 -- 3rd key of ST_Stage
@@ -259,6 +299,16 @@ SELECT
 FROM
     `public`.`lAC_Actor` `AC`
 ;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 1st key of AC_Actor at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_AC_Actor_1st` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `AC`.`AC_NAM_Actor_Name` AS `AC_NAM_Actor_Name`
+FROM
+    `public`.`pAC_Actor` `AC`
+;
 -- Key integrity ------------------------------------------------------------------------------------------------------
 -- 1st key of AC_Actor
 -----------------------------------------------------------------------------------------------------------------------
@@ -307,6 +357,24 @@ ON
     `s1`.`AC_ID_partner` = `AC`.`AC_ID`
 LEFT JOIN
     `public`.`lAC_Actor` `s2`
+ON
+    `s2`.`AC_ID` = `s1`.`AC_ID_with`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 2nd key of AC_Actor at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_AC_Actor_2nd` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `s2`.`AC_NAM_Actor_Name` AS `with_AC_NAM_Actor_Name`
+FROM
+    `public`.`pAC_Actor` `AC`
+LEFT JOIN
+    `public`.`pAC_partner_AC_with_ONG_currently` `s1`
+ON
+    `s1`.`AC_ID_partner` = `AC`.`AC_ID`
+LEFT JOIN
+    `public`.`pAC_Actor` `s2`
 ON
     `s2`.`AC_ID` = `s1`.`AC_ID_with`
 ;
@@ -364,6 +432,28 @@ ON
     `s3`.`AC_ID_part` = `s1`.`AC_ID_child`
 LEFT JOIN
     `public`.`lPR_Program` `s4`
+ON
+    `s4`.`PR_ID` = `s3`.`PR_ID_in`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 3rd key of AC_Actor at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_AC_Actor_3rd` AS
+SELECT
+    `AC`.`AC_ID` AS `AC_ID`,
+    `s4`.`PR_NAM_Program_Name` AS `child_in_PR_NAM_Program_Name`
+FROM
+    `public`.`pAC_Actor` `AC`
+LEFT JOIN
+    `public`.`pAC_parent_AC_child_PAT_having` `s1`
+ON
+    `s1`.`AC_ID_parent` = `AC`.`AC_ID`
+LEFT JOIN
+    `public`.`pAC_part_PR_in_RAT_got` `s3`
+ON
+    `s3`.`AC_ID_part` = `s1`.`AC_ID_child`
+LEFT JOIN
+    `public`.`pPR_Program` `s4`
 ON
     `s4`.`PR_ID` = `s3`.`PR_ID_in`
 ;
@@ -456,6 +546,20 @@ FROM
     `public`.`lPR_Program` `PR`
 LEFT JOIN
     `public`.`lAC_part_PR_in_RAT_got` `s1`
+ON
+    `s1`.`PR_ID_in` = `PR`.`PR_ID`
+;
+-- Point-in-time key --------------------------------------------------------------------------------------------------
+-- 2nd key of PR_Program at @changingTimepoint
+-----------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW `public`.`pkey_PR_Program_2nd` AS
+SELECT
+    `PR`.`PR_ID` AS `PR_ID`,
+    `s1`.`got_RAT_Rating` AS `got_RAT_Rating`
+FROM
+    `public`.`pPR_Program` `PR`
+LEFT JOIN
+    `public`.`pAC_part_PR_in_RAT_got` `s1`
 ON
     `s1`.`PR_ID_in` = `PR`.`PR_ID`
 ;
