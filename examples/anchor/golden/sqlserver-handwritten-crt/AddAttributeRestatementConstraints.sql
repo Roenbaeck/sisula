@@ -20,7 +20,7 @@ IF Object_ID('attributes.rfEV_STA_Event_Status', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfEV_STA_Event_Status] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -90,7 +90,7 @@ IF Object_ID('attributes.rfEV_LVL_Event_Level', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfEV_LVL_Event_Level] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -160,7 +160,7 @@ IF Object_ID('attributes.rfST_NAM_Stage_Name', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfST_NAM_Stage_Name] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -221,7 +221,7 @@ IF Object_ID('attributes.rfST_AVG_Stage_Average', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfST_AVG_Stage_Average] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -291,7 +291,7 @@ IF Object_ID('attributes.rfAC_NAM_Actor_Name', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfAC_NAM_Actor_Name] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -361,7 +361,7 @@ IF Object_ID('attributes.rfAC_PLV_Actor_ProfessionalLevel', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfAC_PLV_Actor_ProfessionalLevel] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -422,7 +422,7 @@ IF Object_ID('attributes.rfPR_LEN_Program_Length', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfPR_LEN_Program_Length] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)

@@ -3,7 +3,7 @@
 -- BI ties use posit and annex split with changing/positing time and reliability.
 --
 CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Posit" (
-    "AC_partner_AC_with_ONG_currently_ID" not null,
+    "AC_partner_AC_with_ONG_currently_ID" int not null,
     "AC_ID_partner" smallint not null, 
     "AC_ID_with" smallint not null, 
     "ONG_ID_currently" tinyint not null,
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Posit" (
     "AC_partner_AC_with_ONG_currently_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Annex" (
-    "AC_partner_AC_with_ONG_currently_ID" not null,
+    "AC_partner_AC_with_ONG_currently_ID" int not null,
     "AC_partner_AC_with_ONG_currently_PositedAt" datetime not null,
     "AC_partner_AC_with_ONG_currently_Reliability" decimal(5,2) not null,
     "Metadata_AC_partner_AC_with_ONG_currently" int not null,
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_partner_AC_with_ONG_currently_ID", "AC_partner_AC_with_ONG_currently_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Posit" (
-    "AC_subset_PN_of_ID" not null,
+    "AC_subset_PN_of_ID" int not null,
     "AC_ID_subset" smallint not null, 
     "PN_ID_of" bigint not null, 
     constraint "AC_subset_PN_of_Posit_fkAC_subset" foreign key (
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Posit" (
     "PN_ID_of"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Annex" (
-    "AC_subset_PN_of_ID" not null,
+    "AC_subset_PN_of_ID" int not null,
     "AC_subset_PN_of_PositedAt" datetime not null,
     "AC_subset_PN_of_Reliability" decimal(5,2) not null,
     "Metadata_AC_subset_PN_of" int not null,
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_subset_PN_of_ID", "AC_subset_PN_of_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Posit" (
-    "EV_in_AC_wasCast_ID" not null,
+    "EV_in_AC_wasCast_ID" int not null,
     "EV_ID_in" numeric(12,0) not null, 
     "AC_ID_wasCast" smallint not null, 
     constraint "EV_in_AC_wasCast_Posit_fkEV_in" foreign key (
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Posit" (
     "AC_ID_wasCast"
 );
 CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Annex" (
-    "EV_in_AC_wasCast_ID" not null,
+    "EV_in_AC_wasCast_ID" int not null,
     "EV_in_AC_wasCast_PositedAt" datetime not null,
     "EV_in_AC_wasCast_Reliability" decimal(5,2) not null,
     "Metadata_EV_in_AC_wasCast" int not null,
@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Annex" (
     ) RELY
 ) CLUSTER BY ("EV_in_AC_wasCast_ID", "EV_in_AC_wasCast_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Posit" (
-    "AC_part_PR_in_RAT_got_ID" not null,
+    "AC_part_PR_in_RAT_got_ID" int not null,
     "AC_ID_part" smallint not null, 
     "PR_ID_in" number(10,0) not null, 
     "RAT_ID_got" tinyint not null,
@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Posit" (
     "AC_part_PR_in_RAT_got_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Annex" (
-    "AC_part_PR_in_RAT_got_ID" not null,
+    "AC_part_PR_in_RAT_got_ID" int not null,
     "AC_part_PR_in_RAT_got_PositedAt" datetime not null,
     "AC_part_PR_in_RAT_got_Reliability" decimal(5,2) not null,
     "Metadata_AC_part_PR_in_RAT_got" int not null,
@@ -170,7 +170,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_part_PR_in_RAT_got_ID", "AC_part_PR_in_RAT_got_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Posit" (
-    "ST_at_PR_isPlaying_ID" not null,
+    "ST_at_PR_isPlaying_ID" int not null,
     "ST_ID_at" int not null, 
     "PR_ID_isPlaying" number(10,0) not null, 
     "ST_at_PR_isPlaying_ChangedAt" datetime not null,
@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Posit" (
     "ST_at_PR_isPlaying_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Annex" (
-    "ST_at_PR_isPlaying_ID" not null,
+    "ST_at_PR_isPlaying_ID" int not null,
     "ST_at_PR_isPlaying_PositedAt" datetime not null,
     "ST_at_PR_isPlaying_Reliability" decimal(5,2) not null,
     "Metadata_ST_at_PR_isPlaying" int not null,
@@ -207,7 +207,7 @@ CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Annex" (
     ) RELY
 ) CLUSTER BY ("ST_at_PR_isPlaying_ID", "ST_at_PR_isPlaying_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Posit" (
-    "AC_parent_AC_child_PAT_having_ID" not null,
+    "AC_parent_AC_child_PAT_having_ID" int not null,
     "AC_ID_parent" smallint not null, 
     "AC_ID_child" smallint not null, 
     "PAT_ID_having" tinyint not null,
@@ -234,7 +234,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Posit" (
     "PAT_ID_having"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Annex" (
-    "AC_parent_AC_child_PAT_having_ID" not null,
+    "AC_parent_AC_child_PAT_having_ID" int not null,
     "AC_parent_AC_child_PAT_having_PositedAt" datetime not null,
     "AC_parent_AC_child_PAT_having_Reliability" decimal(5,2) not null,
     "Metadata_AC_parent_AC_child_PAT_having" int not null,
@@ -247,7 +247,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_parent_AC_child_PAT_having_ID", "AC_parent_AC_child_PAT_having_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."PR_content_ST_location_EV_of_Posit" (
-    "PR_content_ST_location_EV_of_ID" not null,
+    "PR_content_ST_location_EV_of_ID" int not null,
     "PR_ID_content" number(10,0) not null, 
     "ST_ID_location" int not null, 
     "EV_ID_of" numeric(12,0) not null, 
@@ -285,7 +285,7 @@ CREATE TABLE IF NOT EXISTS ties."PR_content_ST_location_EV_of_Posit" (
     "PR_content_ST_location_EV_of_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."PR_content_ST_location_EV_of_Annex" (
-    "PR_content_ST_location_EV_of_ID" not null,
+    "PR_content_ST_location_EV_of_ID" int not null,
     "PR_content_ST_location_EV_of_PositedAt" datetime not null,
     "PR_content_ST_location_EV_of_Reliability" decimal(5,2) not null,
     "Metadata_PR_content_ST_location_EV_of" int not null,

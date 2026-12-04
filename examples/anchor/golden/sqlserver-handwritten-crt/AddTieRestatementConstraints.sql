@@ -19,7 +19,7 @@ IF Object_ID('ties.rfAC_partner_AC_with_ONG_currently', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [ties].[rfAC_partner_AC_with_ONG_currently] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -117,7 +117,7 @@ IF Object_ID('ties.rfAC_part_PR_in_RAT_got', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [ties].[rfAC_part_PR_in_RAT_got] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -203,7 +203,7 @@ IF Object_ID('ties.rfPR_content_ST_location_EV_of', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [ties].[rfPR_content_ST_location_EV_of] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)

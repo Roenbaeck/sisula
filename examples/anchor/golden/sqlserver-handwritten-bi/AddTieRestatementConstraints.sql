@@ -21,7 +21,7 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @message varchar(max);
     DECLARE @inserted TABLE (
-        PR_content_ST_location_EV_of_ID not null,
+        PR_content_ST_location_EV_of_ID int not null,
         Metadata_PR_content_ST_location_EV_of int not null,
         PR_content_ST_location_EV_of_ChangedAt datetime2 not null,
         PR_content_ST_location_EV_of_PositedAt datetime2 not null,
