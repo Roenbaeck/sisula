@@ -287,7 +287,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_DAT_Event_Date_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[EV_DAT_Event_Date_Posit] (
-    EV_DAT_ID not null,
+    EV_DAT_ID int not null,
     EV_DAT_EV_ID numeric(12,0) not null,
     EV_DAT_Event_Date datetime2 not null,
     constraint fkEV_DAT_Event_Date_Posit foreign key (
@@ -307,7 +307,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_DAT_Event_Date_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[EV_DAT_Event_Date_Annex] (
-    EV_DAT_ID not null,
+    EV_DAT_ID int not null,
     EV_DAT_PositedAt datetime2 not null,
     EV_DAT_Positor tinyint not null,
     EV_DAT_Reliability decimal(5,2) not null,
@@ -334,7 +334,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_AUD_Event_Audience_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[EV_AUD_Event_Audience_Posit] (
-    EV_AUD_ID not null,
+    EV_AUD_ID int not null,
     EV_AUD_EV_ID numeric(12,0) not null,
     EV_AUD_Event_Audience int not null,
     constraint fkEV_AUD_Event_Audience_Posit foreign key (
@@ -354,7 +354,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_AUD_Event_Audience_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[EV_AUD_Event_Audience_Annex] (
-    EV_AUD_ID not null,
+    EV_AUD_ID int not null,
     EV_AUD_PositedAt datetime2 not null,
     EV_AUD_Positor tinyint not null,
     EV_AUD_Reliability decimal(5,2) not null,
@@ -381,7 +381,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_REV_Event_Revenue_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[EV_REV_Event_Revenue_Posit] (
-    EV_REV_ID not null,
+    EV_REV_ID int not null,
     EV_REV_EV_ID numeric(12,0) not null,
     EV_REV_Event_Revenue decimal(19,4) not null,
     constraint fkEV_REV_Event_Revenue_Posit foreign key (
@@ -401,7 +401,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_REV_Event_Revenue_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[EV_REV_Event_Revenue_Annex] (
-    EV_REV_ID not null,
+    EV_REV_ID int not null,
     EV_REV_PositedAt datetime2 not null,
     EV_REV_Positor tinyint not null,
     EV_REV_Reliability decimal(5,2) not null,
@@ -428,7 +428,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_STA_Event_Status_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[EV_STA_Event_Status_Posit] (
-    EV_STA_ID not null,
+    EV_STA_ID int not null,
     EV_STA_EV_ID numeric(12,0) not null,
     EV_STA_Event_Status nvarchar(20) not null,
     EV_STA_ChangedAt datetime2 not null,
@@ -450,7 +450,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_STA_Event_Status_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[EV_STA_Event_Status_Annex] (
-    EV_STA_ID not null,
+    EV_STA_ID int not null,
     EV_STA_PositedAt datetime2 not null,
     EV_STA_Positor tinyint not null,
     EV_STA_Reliability decimal(5,2) not null,
@@ -477,7 +477,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_UTL_Event_Utilization_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[EV_UTL_Event_Utilization_Posit] (
-    EV_UTL_ID not null,
+    EV_UTL_ID int not null,
     EV_UTL_EV_ID numeric(12,0) not null,
     EV_UTL_UTL_ID tinyint not null,
     constraint fk_A_EV_UTL_Event_Utilization_Posit foreign key (
@@ -500,7 +500,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_UTL_Event_Utilization_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[EV_UTL_Event_Utilization_Annex] (
-    EV_UTL_ID not null,
+    EV_UTL_ID int not null,
     EV_UTL_PositedAt datetime2 not null,
     EV_UTL_Positor tinyint not null,
     EV_UTL_Reliability decimal(5,2) not null,
@@ -527,7 +527,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_LVL_Event_Level_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[EV_LVL_Event_Level_Posit] (
-    EV_LVL_ID not null,
+    EV_LVL_ID int not null,
     EV_LVL_EV_ID numeric(12,0) not null,
     EV_LVL_PLV_ID tinyint not null,
     EV_LVL_ChangedAt date not null,
@@ -552,7 +552,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.EV_LVL_Event_Level_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[EV_LVL_Event_Level_Annex] (
-    EV_LVL_ID not null,
+    EV_LVL_ID int not null,
     EV_LVL_PositedAt datetime2 not null,
     EV_LVL_Positor tinyint not null,
     EV_LVL_Reliability decimal(5,2) not null,
@@ -579,7 +579,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_NAM_Stage_Name_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[ST_NAM_Stage_Name_Posit] (
-    ST_NAM_ID not null,
+    ST_NAM_ID int not null,
     ST_NAM_ST_ID int not null,
     ST_NAM_Stage_Name nvarchar(42) not null,
     ST_NAM_ChangedAt datetime2 not null,
@@ -601,7 +601,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_NAM_Stage_Name_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[ST_NAM_Stage_Name_Annex] (
-    ST_NAM_ID not null,
+    ST_NAM_ID int not null,
     ST_NAM_PositedAt datetime2 not null,
     ST_NAM_Positor tinyint not null,
     ST_NAM_Reliability decimal(5,2) not null,
@@ -628,7 +628,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_LOC_Stage_Location_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[ST_LOC_Stage_Location_Posit] (
-    ST_LOC_ID not null,
+    ST_LOC_ID int not null,
     ST_LOC_ST_ID int not null,
     ST_LOC_Stage_Location geography not null,
     ST_LOC_Checksum as cast(dw.MD5(cast(ST_LOC_Stage_Location as varbinary(max))) as varbinary(16)) persisted,
@@ -649,7 +649,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_LOC_Stage_Location_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[ST_LOC_Stage_Location_Annex] (
-    ST_LOC_ID not null,
+    ST_LOC_ID int not null,
     ST_LOC_PositedAt datetime2 not null,
     ST_LOC_Positor tinyint not null,
     ST_LOC_Reliability decimal(5,2) not null,
@@ -676,7 +676,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_AVG_Stage_Average_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[ST_AVG_Stage_Average_Posit] (
-    ST_AVG_ID not null,
+    ST_AVG_ID int not null,
     ST_AVG_ST_ID int not null,
     ST_AVG_UTL_ID tinyint not null,
     ST_AVG_ChangedAt datetime2 not null,
@@ -701,7 +701,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_AVG_Stage_Average_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[ST_AVG_Stage_Average_Annex] (
-    ST_AVG_ID not null,
+    ST_AVG_ID int not null,
     ST_AVG_PositedAt datetime2 not null,
     ST_AVG_Positor tinyint not null,
     ST_AVG_Reliability decimal(5,2) not null,
@@ -728,7 +728,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_MIN_Stage_Minimum_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[ST_MIN_Stage_Minimum_Posit] (
-    ST_MIN_ID not null,
+    ST_MIN_ID int not null,
     ST_MIN_ST_ID int not null,
     ST_MIN_UTL_ID tinyint not null,
     constraint fk_A_ST_MIN_Stage_Minimum_Posit foreign key (
@@ -751,7 +751,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.ST_MIN_Stage_Minimum_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[ST_MIN_Stage_Minimum_Annex] (
-    ST_MIN_ID not null,
+    ST_MIN_ID int not null,
     ST_MIN_PositedAt datetime2 not null,
     ST_MIN_Positor tinyint not null,
     ST_MIN_Reliability decimal(5,2) not null,
@@ -780,7 +780,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.AC_NAM_Actor_Name_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[AC_NAM_Actor_Name_Posit] (
-    AC_NAM_ID not null,
+    AC_NAM_ID int not null,
     AC_NAM_AC_ID smallint not null,
     AC_NAM_Actor_Name nvarchar(42) not null,
     AC_NAM_ChangedAt datetime2 not null,
@@ -802,7 +802,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.AC_NAM_Actor_Name_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[AC_NAM_Actor_Name_Annex] (
-    AC_NAM_ID not null,
+    AC_NAM_ID int not null,
     AC_NAM_PositedAt datetime2 not null,
     AC_NAM_Positor tinyint not null,
     AC_NAM_Reliability decimal(5,2) not null,
@@ -829,7 +829,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.AC_GEN_Actor_Gender_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[AC_GEN_Actor_Gender_Posit] (
-    AC_GEN_ID not null,
+    AC_GEN_ID int not null,
     AC_GEN_AC_ID smallint not null,
     AC_GEN_GEN_ID tinyint not null,
     constraint fk_A_AC_GEN_Actor_Gender_Posit foreign key (
@@ -852,7 +852,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.AC_GEN_Actor_Gender_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[AC_GEN_Actor_Gender_Annex] (
-    AC_GEN_ID not null,
+    AC_GEN_ID int not null,
     AC_GEN_PositedAt datetime2 not null,
     AC_GEN_Positor tinyint not null,
     AC_GEN_Reliability decimal(5,2) not null,
@@ -879,7 +879,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.AC_PLV_Actor_ProfessionalLevel_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[AC_PLV_Actor_ProfessionalLevel_Posit] (
-    AC_PLV_ID not null,
+    AC_PLV_ID int not null,
     AC_PLV_AC_ID smallint not null,
     AC_PLV_PLV_ID tinyint not null,
     AC_PLV_ChangedAt datetime2 not null,
@@ -904,7 +904,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.AC_PLV_Actor_ProfessionalLevel_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[AC_PLV_Actor_ProfessionalLevel_Annex] (
-    AC_PLV_ID not null,
+    AC_PLV_ID int not null,
     AC_PLV_PositedAt datetime2 not null,
     AC_PLV_Positor tinyint not null,
     AC_PLV_Reliability decimal(5,2) not null,
@@ -931,7 +931,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.PR_NAM_Program_Name_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[PR_NAM_Program_Name_Posit] (
-    PR_NAM_ID not null,
+    PR_NAM_ID int not null,
     PR_NAM_PR_ID bigint not null,
     PR_NAM_Program_Name nvarchar(42) not null,
     constraint fkPR_NAM_Program_Name_Posit foreign key (
@@ -951,7 +951,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.PR_NAM_Program_Name_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[PR_NAM_Program_Name_Annex] (
-    PR_NAM_ID not null,
+    PR_NAM_ID int not null,
     PR_NAM_PositedAt datetime2 not null,
     PR_NAM_Positor tinyint not null,
     PR_NAM_Reliability decimal(5,2) not null,
@@ -978,7 +978,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.PR_LEN_Program_Length_Posit', 'U') IS NULL
 CREATE TABLE [attributes].[PR_LEN_Program_Length_Posit] (
-    PR_LEN_ID not null,
+    PR_LEN_ID int not null,
     PR_LEN_PR_ID bigint not null,
     PR_LEN_Program_Length time not null,
     PR_LEN_ChangedAt date not null,
@@ -1000,7 +1000,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('attributes.PR_LEN_Program_Length_Annex', 'U') IS NULL
 CREATE TABLE [attributes].[PR_LEN_Program_Length_Annex] (
-    PR_LEN_ID not null,
+    PR_LEN_ID int not null,
     PR_LEN_PositedAt datetime2 not null,
     PR_LEN_Positor tinyint not null,
     PR_LEN_Reliability decimal(5,2) not null,
@@ -3830,7 +3830,7 @@ IF Object_ID('attributes.rfEV_STA_Event_Status', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfEV_STA_Event_Status] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -3900,7 +3900,7 @@ IF Object_ID('attributes.rfEV_LVL_Event_Level', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfEV_LVL_Event_Level] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -3970,7 +3970,7 @@ IF Object_ID('attributes.rfST_NAM_Stage_Name', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfST_NAM_Stage_Name] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -4031,7 +4031,7 @@ IF Object_ID('attributes.rfST_AVG_Stage_Average', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfST_AVG_Stage_Average] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -4101,7 +4101,7 @@ IF Object_ID('attributes.rfAC_NAM_Actor_Name', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfAC_NAM_Actor_Name] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -4171,7 +4171,7 @@ IF Object_ID('attributes.rfAC_PLV_Actor_ProfessionalLevel', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfAC_PLV_Actor_ProfessionalLevel] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -4232,7 +4232,7 @@ IF Object_ID('attributes.rfPR_LEN_Program_Length', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [attributes].[rfPR_LEN_Program_Length] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -14365,7 +14365,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_partner_AC_with_ONG_currently_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_partner_AC_with_ONG_currently_Posit] (
-    AC_partner_AC_with_ONG_currently_ID not null,
+    AC_partner_AC_with_ONG_currently_ID int not null,
     AC_ID_partner smallint not null,
     AC_ID_with smallint not null,
     ONG_ID_currently tinyint not null,
@@ -14402,7 +14402,7 @@ CREATE TABLE [ties].[AC_partner_AC_with_ONG_currently_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_partner_AC_with_ONG_currently_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_partner_AC_with_ONG_currently_Annex] (
-    AC_partner_AC_with_ONG_currently_ID not null,
+    AC_partner_AC_with_ONG_currently_ID int not null,
     AC_partner_AC_with_ONG_currently_PositedAt datetime2 not null,
     AC_partner_AC_with_ONG_currently_Positor tinyint not null,
     AC_partner_AC_with_ONG_currently_Reliability decimal(5,2) not null,
@@ -14429,7 +14429,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_subset_PN_of_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_subset_PN_of_Posit] (
-    AC_subset_PN_of_ID not null,
+    AC_subset_PN_of_ID int not null,
     AC_ID_subset smallint not null,
     PN_ID_of bigint not null,
     constraint AC_subset_PN_of_Posit_fkAC_subset foreign key (
@@ -14457,7 +14457,7 @@ CREATE TABLE [ties].[AC_subset_PN_of_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_subset_PN_of_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_subset_PN_of_Annex] (
-    AC_subset_PN_of_ID not null,
+    AC_subset_PN_of_ID int not null,
     AC_subset_PN_of_PositedAt datetime2 not null,
     AC_subset_PN_of_Positor tinyint not null,
     AC_subset_PN_of_Reliability decimal(5,2) not null,
@@ -14484,7 +14484,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.EV_in_AC_wasCast_Posit', 'U') IS NULL
 CREATE TABLE [ties].[EV_in_AC_wasCast_Posit] (
-    EV_in_AC_wasCast_ID not null,
+    EV_in_AC_wasCast_ID int not null,
     EV_ID_in numeric(12,0) not null,
     AC_ID_wasCast smallint not null,
     constraint EV_in_AC_wasCast_Posit_fkEV_in foreign key (
@@ -14506,7 +14506,7 @@ CREATE TABLE [ties].[EV_in_AC_wasCast_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.EV_in_AC_wasCast_Annex', 'U') IS NULL
 CREATE TABLE [ties].[EV_in_AC_wasCast_Annex] (
-    EV_in_AC_wasCast_ID not null,
+    EV_in_AC_wasCast_ID int not null,
     EV_in_AC_wasCast_PositedAt datetime2 not null,
     EV_in_AC_wasCast_Positor tinyint not null,
     EV_in_AC_wasCast_Reliability decimal(5,2) not null,
@@ -14533,7 +14533,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_part_PR_in_RAT_got_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_part_PR_in_RAT_got_Posit] (
-    AC_part_PR_in_RAT_got_ID not null,
+    AC_part_PR_in_RAT_got_ID int not null,
     AC_ID_part smallint not null,
     PR_ID_in bigint not null,
     RAT_ID_got tinyint not null,
@@ -14562,7 +14562,7 @@ CREATE TABLE [ties].[AC_part_PR_in_RAT_got_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_part_PR_in_RAT_got_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_part_PR_in_RAT_got_Annex] (
-    AC_part_PR_in_RAT_got_ID not null,
+    AC_part_PR_in_RAT_got_ID int not null,
     AC_part_PR_in_RAT_got_PositedAt datetime2 not null,
     AC_part_PR_in_RAT_got_Positor tinyint not null,
     AC_part_PR_in_RAT_got_Reliability decimal(5,2) not null,
@@ -14589,7 +14589,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.ST_at_PR_isPlaying_Posit', 'U') IS NULL
 CREATE TABLE [ties].[ST_at_PR_isPlaying_Posit] (
-    ST_at_PR_isPlaying_ID not null,
+    ST_at_PR_isPlaying_ID int not null,
     ST_ID_at int not null,
     PR_ID_isPlaying bigint not null,
     ST_at_PR_isPlaying_ChangedAt datetime2 not null,
@@ -14613,7 +14613,7 @@ CREATE TABLE [ties].[ST_at_PR_isPlaying_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.ST_at_PR_isPlaying_Annex', 'U') IS NULL
 CREATE TABLE [ties].[ST_at_PR_isPlaying_Annex] (
-    ST_at_PR_isPlaying_ID not null,
+    ST_at_PR_isPlaying_ID int not null,
     ST_at_PR_isPlaying_PositedAt datetime2 not null,
     ST_at_PR_isPlaying_Positor tinyint not null,
     ST_at_PR_isPlaying_Reliability decimal(5,2) not null,
@@ -14640,7 +14640,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_parent_AC_child_PAT_having_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_parent_AC_child_PAT_having_Posit] (
-    AC_parent_AC_child_PAT_having_ID not null,
+    AC_parent_AC_child_PAT_having_ID int not null,
     AC_ID_parent smallint not null,
     AC_ID_child smallint not null,
     PAT_ID_having tinyint not null,
@@ -14667,7 +14667,7 @@ CREATE TABLE [ties].[AC_parent_AC_child_PAT_having_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_parent_AC_child_PAT_having_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_parent_AC_child_PAT_having_Annex] (
-    AC_parent_AC_child_PAT_having_ID not null,
+    AC_parent_AC_child_PAT_having_ID int not null,
     AC_parent_AC_child_PAT_having_PositedAt datetime2 not null,
     AC_parent_AC_child_PAT_having_Positor tinyint not null,
     AC_parent_AC_child_PAT_having_Reliability decimal(5,2) not null,
@@ -14694,7 +14694,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.PR_content_ST_location_EV_of_Posit', 'U') IS NULL
 CREATE TABLE [ties].[PR_content_ST_location_EV_of_Posit] (
-    PR_content_ST_location_EV_of_ID not null,
+    PR_content_ST_location_EV_of_ID int not null,
     PR_ID_content bigint not null,
     ST_ID_location int not null,
     EV_ID_of numeric(12,0) not null,
@@ -14731,7 +14731,7 @@ CREATE TABLE [ties].[PR_content_ST_location_EV_of_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.PR_content_ST_location_EV_of_Annex', 'U') IS NULL
 CREATE TABLE [ties].[PR_content_ST_location_EV_of_Annex] (
-    PR_content_ST_location_EV_of_ID not null,
+    PR_content_ST_location_EV_of_ID int not null,
     PR_content_ST_location_EV_of_PositedAt datetime2 not null,
     PR_content_ST_location_EV_of_Positor tinyint not null,
     PR_content_ST_location_EV_of_Reliability decimal(5,2) not null,
@@ -15061,7 +15061,7 @@ IF Object_ID('ties.rfAC_partner_AC_with_ONG_currently', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [ties].[rfAC_partner_AC_with_ONG_currently] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -15159,7 +15159,7 @@ IF Object_ID('ties.rfAC_part_PR_in_RAT_got', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [ties].[rfAC_part_PR_in_RAT_got] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)
@@ -15245,7 +15245,7 @@ IF Object_ID('ties.rfPR_content_ST_location_EV_of', 'FN') IS NULL
 BEGIN
     EXEC('
     CREATE FUNCTION [ties].[rfPR_content_ST_location_EV_of] (
-        @posit ,
+        @posit int,
         @posited datetime2,
         @positor tinyint,
         @assertion char(1)

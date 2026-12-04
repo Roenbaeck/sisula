@@ -11,7 +11,7 @@
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_partner_AC_with_ONG_currently_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_partner_AC_with_ONG_currently_Posit] (
-    AC_partner_AC_with_ONG_currently_ID not null,
+    AC_partner_AC_with_ONG_currently_ID int not null,
     AC_ID_partner smallint not null,
     AC_ID_with smallint not null,
     ONG_ID_currently tinyint not null,
@@ -48,7 +48,7 @@ CREATE TABLE [ties].[AC_partner_AC_with_ONG_currently_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_partner_AC_with_ONG_currently_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_partner_AC_with_ONG_currently_Annex] (
-    AC_partner_AC_with_ONG_currently_ID not null,
+    AC_partner_AC_with_ONG_currently_ID int not null,
     AC_partner_AC_with_ONG_currently_PositedAt datetime2 not null,
     AC_partner_AC_with_ONG_currently_Positor tinyint not null,
     AC_partner_AC_with_ONG_currently_Reliability decimal(5,2) not null,
@@ -75,7 +75,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_subset_PN_of_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_subset_PN_of_Posit] (
-    AC_subset_PN_of_ID not null,
+    AC_subset_PN_of_ID int not null,
     AC_ID_subset smallint not null,
     PN_ID_of bigint not null,
     constraint AC_subset_PN_of_Posit_fkAC_subset foreign key (
@@ -103,7 +103,7 @@ CREATE TABLE [ties].[AC_subset_PN_of_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_subset_PN_of_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_subset_PN_of_Annex] (
-    AC_subset_PN_of_ID not null,
+    AC_subset_PN_of_ID int not null,
     AC_subset_PN_of_PositedAt datetime2 not null,
     AC_subset_PN_of_Positor tinyint not null,
     AC_subset_PN_of_Reliability decimal(5,2) not null,
@@ -130,7 +130,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.EV_in_AC_wasCast_Posit', 'U') IS NULL
 CREATE TABLE [ties].[EV_in_AC_wasCast_Posit] (
-    EV_in_AC_wasCast_ID not null,
+    EV_in_AC_wasCast_ID int not null,
     EV_ID_in numeric(12,0) not null,
     AC_ID_wasCast smallint not null,
     constraint EV_in_AC_wasCast_Posit_fkEV_in foreign key (
@@ -152,7 +152,7 @@ CREATE TABLE [ties].[EV_in_AC_wasCast_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.EV_in_AC_wasCast_Annex', 'U') IS NULL
 CREATE TABLE [ties].[EV_in_AC_wasCast_Annex] (
-    EV_in_AC_wasCast_ID not null,
+    EV_in_AC_wasCast_ID int not null,
     EV_in_AC_wasCast_PositedAt datetime2 not null,
     EV_in_AC_wasCast_Positor tinyint not null,
     EV_in_AC_wasCast_Reliability decimal(5,2) not null,
@@ -179,7 +179,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_part_PR_in_RAT_got_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_part_PR_in_RAT_got_Posit] (
-    AC_part_PR_in_RAT_got_ID not null,
+    AC_part_PR_in_RAT_got_ID int not null,
     AC_ID_part smallint not null,
     PR_ID_in bigint not null,
     RAT_ID_got tinyint not null,
@@ -208,7 +208,7 @@ CREATE TABLE [ties].[AC_part_PR_in_RAT_got_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_part_PR_in_RAT_got_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_part_PR_in_RAT_got_Annex] (
-    AC_part_PR_in_RAT_got_ID not null,
+    AC_part_PR_in_RAT_got_ID int not null,
     AC_part_PR_in_RAT_got_PositedAt datetime2 not null,
     AC_part_PR_in_RAT_got_Positor tinyint not null,
     AC_part_PR_in_RAT_got_Reliability decimal(5,2) not null,
@@ -235,7 +235,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.ST_at_PR_isPlaying_Posit', 'U') IS NULL
 CREATE TABLE [ties].[ST_at_PR_isPlaying_Posit] (
-    ST_at_PR_isPlaying_ID not null,
+    ST_at_PR_isPlaying_ID int not null,
     ST_ID_at int not null,
     PR_ID_isPlaying bigint not null,
     ST_at_PR_isPlaying_ChangedAt datetime2 not null,
@@ -259,7 +259,7 @@ CREATE TABLE [ties].[ST_at_PR_isPlaying_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.ST_at_PR_isPlaying_Annex', 'U') IS NULL
 CREATE TABLE [ties].[ST_at_PR_isPlaying_Annex] (
-    ST_at_PR_isPlaying_ID not null,
+    ST_at_PR_isPlaying_ID int not null,
     ST_at_PR_isPlaying_PositedAt datetime2 not null,
     ST_at_PR_isPlaying_Positor tinyint not null,
     ST_at_PR_isPlaying_Reliability decimal(5,2) not null,
@@ -286,7 +286,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_parent_AC_child_PAT_having_Posit', 'U') IS NULL
 CREATE TABLE [ties].[AC_parent_AC_child_PAT_having_Posit] (
-    AC_parent_AC_child_PAT_having_ID not null,
+    AC_parent_AC_child_PAT_having_ID int not null,
     AC_ID_parent smallint not null,
     AC_ID_child smallint not null,
     PAT_ID_having tinyint not null,
@@ -313,7 +313,7 @@ CREATE TABLE [ties].[AC_parent_AC_child_PAT_having_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.AC_parent_AC_child_PAT_having_Annex', 'U') IS NULL
 CREATE TABLE [ties].[AC_parent_AC_child_PAT_having_Annex] (
-    AC_parent_AC_child_PAT_having_ID not null,
+    AC_parent_AC_child_PAT_having_ID int not null,
     AC_parent_AC_child_PAT_having_PositedAt datetime2 not null,
     AC_parent_AC_child_PAT_having_Positor tinyint not null,
     AC_parent_AC_child_PAT_having_Reliability decimal(5,2) not null,
@@ -340,7 +340,7 @@ GO
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.PR_content_ST_location_EV_of_Posit', 'U') IS NULL
 CREATE TABLE [ties].[PR_content_ST_location_EV_of_Posit] (
-    PR_content_ST_location_EV_of_ID not null,
+    PR_content_ST_location_EV_of_ID int not null,
     PR_ID_content bigint not null,
     ST_ID_location int not null,
     EV_ID_of numeric(12,0) not null,
@@ -377,7 +377,7 @@ CREATE TABLE [ties].[PR_content_ST_location_EV_of_Posit] (
 -----------------------------------------------------------------------------------------------------------------------
 IF Object_ID('ties.PR_content_ST_location_EV_of_Annex', 'U') IS NULL
 CREATE TABLE [ties].[PR_content_ST_location_EV_of_Annex] (
-    PR_content_ST_location_EV_of_ID not null,
+    PR_content_ST_location_EV_of_ID int not null,
     PR_content_ST_location_EV_of_PositedAt datetime2 not null,
     PR_content_ST_location_EV_of_Positor tinyint not null,
     PR_content_ST_location_EV_of_Reliability decimal(5,2) not null,

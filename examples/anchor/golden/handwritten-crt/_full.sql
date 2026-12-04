@@ -216,7 +216,7 @@ CREATE TABLE IF NOT EXISTS nexuses."EV_Event" (
 -- EV_DAT_Event_Date_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Posit" (
-    "EV_DAT_ID" not null,
+    "EV_DAT_ID" int not null,
     "EV_DAT_EV_ID" numeric(12,0) not null,
     "EV_DAT_Event_Date" datetime not null,
     constraint "fkEV_DAT_Event_Date_Posit" foreign key (
@@ -234,7 +234,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Posit" (
 -- EV_DAT_Event_Date_Annex table (of EV_DAT_Event_Date_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Annex" (
-    "EV_DAT_ID" not null,
+    "EV_DAT_ID" int not null,
     "EV_DAT_PositedAt" datetime not null,
     "EV_DAT_Positor" tinyint not null,
     "EV_DAT_Reliability" decimal(5,2) not null,
@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Annex" (
 -- EV_AUD_Event_Audience_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Posit" (
-    "EV_AUD_ID" not null,
+    "EV_AUD_ID" int not null,
     "EV_AUD_EV_ID" numeric(12,0) not null,
     "EV_AUD_Event_Audience" int not null,
     constraint "fkEV_AUD_Event_Audience_Posit" foreign key (
@@ -277,7 +277,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Posit" (
 -- EV_AUD_Event_Audience_Annex table (of EV_AUD_Event_Audience_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Annex" (
-    "EV_AUD_ID" not null,
+    "EV_AUD_ID" int not null,
     "EV_AUD_PositedAt" datetime not null,
     "EV_AUD_Positor" tinyint not null,
     "EV_AUD_Reliability" decimal(5,2) not null,
@@ -302,7 +302,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Annex" (
 -- EV_REV_Event_Revenue_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Posit" (
-    "EV_REV_ID" not null,
+    "EV_REV_ID" int not null,
     "EV_REV_EV_ID" numeric(12,0) not null,
     "EV_REV_Event_Revenue" number(19,4) not null,
     constraint "fkEV_REV_Event_Revenue_Posit" foreign key (
@@ -320,7 +320,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Posit" (
 -- EV_REV_Event_Revenue_Annex table (of EV_REV_Event_Revenue_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Annex" (
-    "EV_REV_ID" not null,
+    "EV_REV_ID" int not null,
     "EV_REV_PositedAt" datetime not null,
     "EV_REV_Positor" tinyint not null,
     "EV_REV_Reliability" decimal(5,2) not null,
@@ -345,7 +345,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Annex" (
 -- EV_STA_Event_Status_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Posit" (
-    "EV_STA_ID" not null,
+    "EV_STA_ID" int not null,
     "EV_STA_EV_ID" numeric(12,0) not null,
     "EV_STA_Event_Status" varchar(20) not null,
     "EV_STA_ChangedAt" datetime not null,
@@ -365,7 +365,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Posit" (
 -- EV_STA_Event_Status_Annex table (of EV_STA_Event_Status_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Annex" (
-    "EV_STA_ID" not null,
+    "EV_STA_ID" int not null,
     "EV_STA_PositedAt" datetime not null,
     "EV_STA_Positor" tinyint not null,
     "EV_STA_Reliability" decimal(5,2) not null,
@@ -390,7 +390,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Annex" (
 -- EV_UTL_Event_Utilization_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Posit" (
-    "EV_UTL_ID" not null,
+    "EV_UTL_ID" int not null,
     "EV_UTL_EV_ID" numeric(12,0) not null,
     "EV_UTL_UTL_ID" tinyint not null,
     constraint "fk_A_EV_UTL_Event_Utilization_Posit" foreign key (
@@ -411,7 +411,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Posit" (
 -- EV_UTL_Event_Utilization_Annex table (of EV_UTL_Event_Utilization_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Annex" (
-    "EV_UTL_ID" not null,
+    "EV_UTL_ID" int not null,
     "EV_UTL_PositedAt" datetime not null,
     "EV_UTL_Positor" tinyint not null,
     "EV_UTL_Reliability" decimal(5,2) not null,
@@ -436,7 +436,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Annex" (
 -- EV_LVL_Event_Level_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Posit" (
-    "EV_LVL_ID" not null,
+    "EV_LVL_ID" int not null,
     "EV_LVL_EV_ID" numeric(12,0) not null,
     "EV_LVL_PLV_ID" tinyint not null,
     "EV_LVL_ChangedAt" date not null,
@@ -459,7 +459,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Posit" (
 -- EV_LVL_Event_Level_Annex table (of EV_LVL_Event_Level_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Annex" (
-    "EV_LVL_ID" not null,
+    "EV_LVL_ID" int not null,
     "EV_LVL_PositedAt" datetime not null,
     "EV_LVL_Positor" tinyint not null,
     "EV_LVL_Reliability" decimal(5,2) not null,
@@ -484,7 +484,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Annex" (
 -- ST_NAM_Stage_Name_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Posit" (
-    "ST_NAM_ID" not null,
+    "ST_NAM_ID" int not null,
     "ST_NAM_ST_ID" int not null,
     "ST_NAM_Stage_Name" varchar(42) not null,
     "ST_NAM_ChangedAt" datetime not null,
@@ -504,7 +504,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Posit" (
 -- ST_NAM_Stage_Name_Annex table (of ST_NAM_Stage_Name_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Annex" (
-    "ST_NAM_ID" not null,
+    "ST_NAM_ID" int not null,
     "ST_NAM_PositedAt" datetime not null,
     "ST_NAM_Positor" tinyint not null,
     "ST_NAM_Reliability" decimal(5,2) not null,
@@ -529,7 +529,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Annex" (
 -- ST_LOC_Stage_Location_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Posit" (
-    "ST_LOC_ID" not null,
+    "ST_LOC_ID" int not null,
     "ST_LOC_ST_ID" int not null,
     "ST_LOC_Stage_Location" geography not null,
     "ST_LOC_Checksum" numeric(19,0) default hash("ST_LOC_Stage_Location"),
@@ -548,7 +548,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Posit" (
 -- ST_LOC_Stage_Location_Annex table (of ST_LOC_Stage_Location_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Annex" (
-    "ST_LOC_ID" not null,
+    "ST_LOC_ID" int not null,
     "ST_LOC_PositedAt" datetime not null,
     "ST_LOC_Positor" tinyint not null,
     "ST_LOC_Reliability" decimal(5,2) not null,
@@ -573,7 +573,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Annex" (
 -- ST_AVG_Stage_Average_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Posit" (
-    "ST_AVG_ID" not null,
+    "ST_AVG_ID" int not null,
     "ST_AVG_ST_ID" int not null,
     "ST_AVG_UTL_ID" tinyint not null,
     "ST_AVG_ChangedAt" datetime not null,
@@ -596,7 +596,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Posit" (
 -- ST_AVG_Stage_Average_Annex table (of ST_AVG_Stage_Average_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Annex" (
-    "ST_AVG_ID" not null,
+    "ST_AVG_ID" int not null,
     "ST_AVG_PositedAt" datetime not null,
     "ST_AVG_Positor" tinyint not null,
     "ST_AVG_Reliability" decimal(5,2) not null,
@@ -621,7 +621,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Annex" (
 -- ST_MIN_Stage_Minimum_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Posit" (
-    "ST_MIN_ID" not null,
+    "ST_MIN_ID" int not null,
     "ST_MIN_ST_ID" int not null,
     "ST_MIN_UTL_ID" tinyint not null,
     constraint "fk_A_ST_MIN_Stage_Minimum_Posit" foreign key (
@@ -642,7 +642,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Posit" (
 -- ST_MIN_Stage_Minimum_Annex table (of ST_MIN_Stage_Minimum_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Annex" (
-    "ST_MIN_ID" not null,
+    "ST_MIN_ID" int not null,
     "ST_MIN_PositedAt" datetime not null,
     "ST_MIN_Positor" tinyint not null,
     "ST_MIN_Reliability" decimal(5,2) not null,
@@ -669,7 +669,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Annex" (
 -- AC_NAM_Actor_Name_Posit table (on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Posit" (
-    "AC_NAM_ID" not null,
+    "AC_NAM_ID" int not null,
     "AC_NAM_AC_ID" smallint not null,
     "AC_NAM_Actor_Name" varchar(42) not null,
     "AC_NAM_ChangedAt" datetime not null,
@@ -689,7 +689,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Posit" (
 -- AC_NAM_Actor_Name_Annex table (of AC_NAM_Actor_Name_Posit on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Annex" (
-    "AC_NAM_ID" not null,
+    "AC_NAM_ID" int not null,
     "AC_NAM_PositedAt" datetime not null,
     "AC_NAM_Positor" tinyint not null,
     "AC_NAM_Reliability" decimal(5,2) not null,
@@ -714,7 +714,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Annex" (
 -- AC_GEN_Actor_Gender_Posit table (on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Posit" (
-    "AC_GEN_ID" not null,
+    "AC_GEN_ID" int not null,
     "AC_GEN_AC_ID" smallint not null,
     "AC_GEN_GEN_ID" number(1,0) not null,
     constraint "fk_A_AC_GEN_Actor_Gender_Posit" foreign key (
@@ -735,7 +735,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Posit" (
 -- AC_GEN_Actor_Gender_Annex table (of AC_GEN_Actor_Gender_Posit on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Annex" (
-    "AC_GEN_ID" not null,
+    "AC_GEN_ID" int not null,
     "AC_GEN_PositedAt" datetime not null,
     "AC_GEN_Positor" tinyint not null,
     "AC_GEN_Reliability" decimal(5,2) not null,
@@ -760,7 +760,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Annex" (
 -- AC_PLV_Actor_ProfessionalLevel_Posit table (on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Posit" (
-    "AC_PLV_ID" not null,
+    "AC_PLV_ID" int not null,
     "AC_PLV_AC_ID" smallint not null,
     "AC_PLV_PLV_ID" tinyint not null,
     "AC_PLV_ChangedAt" datetime not null,
@@ -783,7 +783,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Posit" (
 -- AC_PLV_Actor_ProfessionalLevel_Annex table (of AC_PLV_Actor_ProfessionalLevel_Posit on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Annex" (
-    "AC_PLV_ID" not null,
+    "AC_PLV_ID" int not null,
     "AC_PLV_PositedAt" datetime not null,
     "AC_PLV_Positor" tinyint not null,
     "AC_PLV_Reliability" decimal(5,2) not null,
@@ -808,7 +808,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Annex" (
 -- PR_NAM_Program_Name_Posit table (on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Posit" (
-    "PR_NAM_ID" not null,
+    "PR_NAM_ID" int not null,
     "PR_NAM_PR_ID" number(10,0) not null,
     "PR_NAM_Program_Name" varchar(42) not null,
     constraint "fkPR_NAM_Program_Name_Posit" foreign key (
@@ -826,7 +826,7 @@ CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Posit" (
 -- PR_NAM_Program_Name_Annex table (of PR_NAM_Program_Name_Posit on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Annex" (
-    "PR_NAM_ID" not null,
+    "PR_NAM_ID" int not null,
     "PR_NAM_PositedAt" datetime not null,
     "PR_NAM_Positor" tinyint not null,
     "PR_NAM_Reliability" decimal(5,2) not null,
@@ -851,7 +851,7 @@ CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Annex" (
 -- PR_LEN_Program_Length_Posit table (on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_LEN_Program_Length_Posit" (
-    "PR_LEN_ID" not null,
+    "PR_LEN_ID" int not null,
     "PR_LEN_PR_ID" number(10,0) not null,
     "PR_LEN_Program_Length" time not null,
     "PR_LEN_ChangedAt" date not null,
@@ -871,7 +871,7 @@ CREATE TABLE IF NOT EXISTS attributes."PR_LEN_Program_Length_Posit" (
 -- PR_LEN_Program_Length_Annex table (of PR_LEN_Program_Length_Posit on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_LEN_Program_Length_Annex" (
-    "PR_LEN_ID" not null,
+    "PR_LEN_ID" int not null,
     "PR_LEN_PositedAt" datetime not null,
     "PR_LEN_Positor" tinyint not null,
     "PR_LEN_Reliability" decimal(5,2) not null,
@@ -1181,7 +1181,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_DAT_Event_Date_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_DAT" int,
-    "EV_DAT_ID" ,
+    "EV_DAT_ID" int,
     "EV_DAT_PositedAt" datetime,
     "EV_DAT_Positor" tinyint,
     "EV_DAT_Reliability" decimal(5,2),
@@ -1211,7 +1211,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_DAT_Event_Date" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_DAT" int,
-    "EV_DAT_ID" ,
+    "EV_DAT_ID" int,
     "EV_DAT_PositedAt" datetime,
     "EV_DAT_Positor" tinyint,
     "EV_DAT_Reliability" decimal(5,2),
@@ -1253,7 +1253,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_AUD_Event_Audience_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_AUD" int,
-    "EV_AUD_ID" ,
+    "EV_AUD_ID" int,
     "EV_AUD_PositedAt" datetime,
     "EV_AUD_Positor" tinyint,
     "EV_AUD_Reliability" decimal(5,2),
@@ -1283,7 +1283,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_AUD_Event_Audience" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_AUD" int,
-    "EV_AUD_ID" ,
+    "EV_AUD_ID" int,
     "EV_AUD_PositedAt" datetime,
     "EV_AUD_Positor" tinyint,
     "EV_AUD_Reliability" decimal(5,2),
@@ -1325,7 +1325,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_REV_Event_Revenue_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_REV" int,
-    "EV_REV_ID" ,
+    "EV_REV_ID" int,
     "EV_REV_PositedAt" datetime,
     "EV_REV_Positor" tinyint,
     "EV_REV_Reliability" decimal(5,2),
@@ -1355,7 +1355,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_REV_Event_Revenue" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_REV" int,
-    "EV_REV_ID" ,
+    "EV_REV_ID" int,
     "EV_REV_PositedAt" datetime,
     "EV_REV_Positor" tinyint,
     "EV_REV_Reliability" decimal(5,2),
@@ -1396,7 +1396,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_STA_Event_Status_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_EV_ID" numeric(12,0),
     "EV_STA_Event_Status" varchar(20),
     "EV_STA_ChangedAt" datetime
@@ -1421,7 +1421,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_STA_Event_Status_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_EV_ID" numeric(12,0),
     "EV_STA_Event_Status" varchar(20),
     "EV_STA_ChangedAt" datetime
@@ -1447,7 +1447,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_STA_Event_Status_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Positor" tinyint,
     "EV_STA_Reliability" decimal(5,2),
@@ -1478,7 +1478,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_STA_Event_Status" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Positor" tinyint,
     "EV_STA_Reliability" decimal(5,2),
@@ -1524,7 +1524,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_STA_Event_Status" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Positor" tinyint,
     "EV_STA_Reliability" decimal(5,2),
@@ -1626,7 +1626,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_UTL_Event_Utilization_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_UTL" int,
-    "EV_UTL_ID" ,
+    "EV_UTL_ID" int,
     "EV_UTL_PositedAt" datetime,
     "EV_UTL_Positor" tinyint,
     "EV_UTL_Reliability" decimal(5,2),
@@ -1656,7 +1656,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_UTL_Event_Utilization" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_UTL" int,
-    "EV_UTL_ID" ,
+    "EV_UTL_ID" int,
     "EV_UTL_PositedAt" datetime,
     "EV_UTL_Positor" tinyint,
     "EV_UTL_Reliability" decimal(5,2),
@@ -1697,7 +1697,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_LVL_Event_Level_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_EV_ID" numeric(12,0),
     "EV_LVL_PLV_ID" tinyint, 
     "EV_LVL_ChangedAt" date
@@ -1722,7 +1722,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_LVL_Event_Level_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_EV_ID" numeric(12,0),
     "EV_LVL_PLV_ID" tinyint, 
     "EV_LVL_ChangedAt" date
@@ -1748,7 +1748,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_LVL_Event_Level_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Positor" tinyint,
     "EV_LVL_Reliability" decimal(5,2),
@@ -1779,7 +1779,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_LVL_Event_Level" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Positor" tinyint,
     "EV_LVL_Reliability" decimal(5,2),
@@ -1825,7 +1825,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_LVL_Event_Level" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Positor" tinyint,
     "EV_LVL_Reliability" decimal(5,2),
@@ -1926,7 +1926,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_NAM_Stage_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_ST_ID" int,
     "ST_NAM_Stage_Name" varchar(42),
     "ST_NAM_ChangedAt" datetime
@@ -1951,7 +1951,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_NAM_Stage_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_ST_ID" int,
     "ST_NAM_Stage_Name" varchar(42),
     "ST_NAM_ChangedAt" datetime
@@ -1977,7 +1977,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_NAM_Stage_Name_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Positor" tinyint,
     "ST_NAM_Reliability" decimal(5,2),
@@ -2008,7 +2008,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_NAM_Stage_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Positor" tinyint,
     "ST_NAM_Reliability" decimal(5,2),
@@ -2054,7 +2054,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_NAM_Stage_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Positor" tinyint,
     "ST_NAM_Reliability" decimal(5,2),
@@ -2156,7 +2156,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_LOC_Stage_Location_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_LOC" int,
-    "ST_LOC_ID" ,
+    "ST_LOC_ID" int,
     "ST_LOC_PositedAt" datetime,
     "ST_LOC_Positor" tinyint,
     "ST_LOC_Reliability" decimal(5,2),
@@ -2186,7 +2186,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_LOC_Stage_Location" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_LOC" int,
-    "ST_LOC_ID" ,
+    "ST_LOC_ID" int,
     "ST_LOC_PositedAt" datetime,
     "ST_LOC_Positor" tinyint,
     "ST_LOC_Reliability" decimal(5,2),
@@ -2229,7 +2229,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_AVG_Stage_Average_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_ST_ID" int,
     "ST_AVG_UTL_ID" tinyint, 
     "ST_AVG_ChangedAt" datetime
@@ -2254,7 +2254,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_AVG_Stage_Average_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_ST_ID" int,
     "ST_AVG_UTL_ID" tinyint, 
     "ST_AVG_ChangedAt" datetime
@@ -2280,7 +2280,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_AVG_Stage_Average_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Positor" tinyint,
     "ST_AVG_Reliability" decimal(5,2),
@@ -2311,7 +2311,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_AVG_Stage_Average" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Positor" tinyint,
     "ST_AVG_Reliability" decimal(5,2),
@@ -2357,7 +2357,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_AVG_Stage_Average" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Positor" tinyint,
     "ST_AVG_Reliability" decimal(5,2),
@@ -2459,7 +2459,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_MIN_Stage_Minimum_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_MIN" int,
-    "ST_MIN_ID" ,
+    "ST_MIN_ID" int,
     "ST_MIN_PositedAt" datetime,
     "ST_MIN_Positor" tinyint,
     "ST_MIN_Reliability" decimal(5,2),
@@ -2489,7 +2489,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_MIN_Stage_Minimum" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_MIN" int,
-    "ST_MIN_ID" ,
+    "ST_MIN_ID" int,
     "ST_MIN_PositedAt" datetime,
     "ST_MIN_Positor" tinyint,
     "ST_MIN_Reliability" decimal(5,2),
@@ -2530,7 +2530,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_NAM_Actor_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_AC_ID" smallint,
     "AC_NAM_Actor_Name" varchar(42),
     "AC_NAM_ChangedAt" datetime
@@ -2555,7 +2555,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_NAM_Actor_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_AC_ID" smallint,
     "AC_NAM_Actor_Name" varchar(42),
     "AC_NAM_ChangedAt" datetime
@@ -2581,7 +2581,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_NAM_Actor_Name_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Positor" tinyint,
     "AC_NAM_Reliability" decimal(5,2),
@@ -2612,7 +2612,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_NAM_Actor_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Positor" tinyint,
     "AC_NAM_Reliability" decimal(5,2),
@@ -2658,7 +2658,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_NAM_Actor_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Positor" tinyint,
     "AC_NAM_Reliability" decimal(5,2),
@@ -2760,7 +2760,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_GEN_Actor_Gender_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_GEN" int,
-    "AC_GEN_ID" ,
+    "AC_GEN_ID" int,
     "AC_GEN_PositedAt" datetime,
     "AC_GEN_Positor" tinyint,
     "AC_GEN_Reliability" decimal(5,2),
@@ -2790,7 +2790,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_GEN_Actor_Gender" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_GEN" int,
-    "AC_GEN_ID" ,
+    "AC_GEN_ID" int,
     "AC_GEN_PositedAt" datetime,
     "AC_GEN_Positor" tinyint,
     "AC_GEN_Reliability" decimal(5,2),
@@ -2831,7 +2831,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_PLV_Actor_ProfessionalLevel_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_AC_ID" smallint,
     "AC_PLV_PLV_ID" tinyint, 
     "AC_PLV_ChangedAt" datetime
@@ -2856,7 +2856,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_PLV_Actor_ProfessionalLevel_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_AC_ID" smallint,
     "AC_PLV_PLV_ID" tinyint, 
     "AC_PLV_ChangedAt" datetime
@@ -2882,7 +2882,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_PLV_Actor_ProfessionalLevel_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Positor" tinyint,
     "AC_PLV_Reliability" decimal(5,2),
@@ -2913,7 +2913,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_PLV_Actor_ProfessionalLevel" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Positor" tinyint,
     "AC_PLV_Reliability" decimal(5,2),
@@ -2959,7 +2959,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_PLV_Actor_ProfessionalLevel" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Positor" tinyint,
     "AC_PLV_Reliability" decimal(5,2),
@@ -3061,7 +3061,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_NAM_Program_Name_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_NAM" int,
-    "PR_NAM_ID" ,
+    "PR_NAM_ID" int,
     "PR_NAM_PositedAt" datetime,
     "PR_NAM_Positor" tinyint,
     "PR_NAM_Reliability" decimal(5,2),
@@ -3091,7 +3091,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_NAM_Program_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_NAM" int,
-    "PR_NAM_ID" ,
+    "PR_NAM_ID" int,
     "PR_NAM_PositedAt" datetime,
     "PR_NAM_Positor" tinyint,
     "PR_NAM_Reliability" decimal(5,2),
@@ -3132,7 +3132,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_LEN_Program_Length_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PR_ID" number(10,0),
     "PR_LEN_Program_Length" time,
     "PR_LEN_ChangedAt" date
@@ -3157,7 +3157,7 @@ CREATE OR REPLACE FUNCTION attributes."fPR_LEN_Program_Length_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PR_ID" number(10,0),
     "PR_LEN_Program_Length" time,
     "PR_LEN_ChangedAt" date
@@ -3183,7 +3183,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_LEN_Program_Length_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Positor" tinyint,
     "PR_LEN_Reliability" decimal(5,2),
@@ -3214,7 +3214,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_LEN_Program_Length" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Positor" tinyint,
     "PR_LEN_Reliability" decimal(5,2),
@@ -3260,7 +3260,7 @@ CREATE OR REPLACE FUNCTION attributes."fPR_LEN_Program_Length" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Positor" tinyint,
     "PR_LEN_Reliability" decimal(5,2),
@@ -3359,7 +3359,7 @@ $$
 -- CRT ties use posit and annex split with changing/positing time, positor, reliability, and assertion.
 --
 CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Posit" (
-    "AC_partner_AC_with_ONG_currently_ID" not null,
+    "AC_partner_AC_with_ONG_currently_ID" int not null,
     "AC_ID_partner" smallint not null, 
     "AC_ID_with" smallint not null, 
     "ONG_ID_currently" tinyint not null,
@@ -3397,7 +3397,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Posit" (
     "AC_partner_AC_with_ONG_currently_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Annex" (
-    "AC_partner_AC_with_ONG_currently_ID" not null,
+    "AC_partner_AC_with_ONG_currently_ID" int not null,
     "AC_partner_AC_with_ONG_currently_PositedAt" datetime not null,
     "AC_partner_AC_with_ONG_currently_Positor" tinyint not null,
     "AC_partner_AC_with_ONG_currently_Reliability" decimal(5,2) not null,
@@ -3419,7 +3419,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_partner_AC_with_ONG_currently_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_partner_AC_with_ONG_currently_ID", "AC_partner_AC_with_ONG_currently_Positor", "AC_partner_AC_with_ONG_currently_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Posit" (
-    "AC_subset_PN_of_ID" not null,
+    "AC_subset_PN_of_ID" int not null,
     "AC_ID_subset" smallint not null, 
     "PN_ID_of" bigint not null, 
     constraint "AC_subset_PN_of_Posit_fkAC_subset" foreign key (
@@ -3446,7 +3446,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Posit" (
     "PN_ID_of"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Annex" (
-    "AC_subset_PN_of_ID" not null,
+    "AC_subset_PN_of_ID" int not null,
     "AC_subset_PN_of_PositedAt" datetime not null,
     "AC_subset_PN_of_Positor" tinyint not null,
     "AC_subset_PN_of_Reliability" decimal(5,2) not null,
@@ -3468,7 +3468,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_subset_PN_of_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_subset_PN_of_ID", "AC_subset_PN_of_Positor", "AC_subset_PN_of_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Posit" (
-    "EV_in_AC_wasCast_ID" not null,
+    "EV_in_AC_wasCast_ID" int not null,
     "EV_ID_in" numeric(12,0) not null, 
     "AC_ID_wasCast" smallint not null, 
     constraint "EV_in_AC_wasCast_Posit_fkEV_in" foreign key (
@@ -3489,7 +3489,7 @@ CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Posit" (
     "AC_ID_wasCast"
 );
 CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Annex" (
-    "EV_in_AC_wasCast_ID" not null,
+    "EV_in_AC_wasCast_ID" int not null,
     "EV_in_AC_wasCast_PositedAt" datetime not null,
     "EV_in_AC_wasCast_Positor" tinyint not null,
     "EV_in_AC_wasCast_Reliability" decimal(5,2) not null,
@@ -3511,7 +3511,7 @@ CREATE TABLE IF NOT EXISTS ties."EV_in_AC_wasCast_Annex" (
     ) RELY
 ) CLUSTER BY ("EV_in_AC_wasCast_ID", "EV_in_AC_wasCast_Positor", "EV_in_AC_wasCast_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Posit" (
-    "AC_part_PR_in_RAT_got_ID" not null,
+    "AC_part_PR_in_RAT_got_ID" int not null,
     "AC_ID_part" smallint not null, 
     "PR_ID_in" number(10,0) not null, 
     "RAT_ID_got" tinyint not null,
@@ -3540,7 +3540,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Posit" (
     "AC_part_PR_in_RAT_got_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Annex" (
-    "AC_part_PR_in_RAT_got_ID" not null,
+    "AC_part_PR_in_RAT_got_ID" int not null,
     "AC_part_PR_in_RAT_got_PositedAt" datetime not null,
     "AC_part_PR_in_RAT_got_Positor" tinyint not null,
     "AC_part_PR_in_RAT_got_Reliability" decimal(5,2) not null,
@@ -3562,7 +3562,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_part_PR_in_RAT_got_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_part_PR_in_RAT_got_ID", "AC_part_PR_in_RAT_got_Positor", "AC_part_PR_in_RAT_got_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Posit" (
-    "ST_at_PR_isPlaying_ID" not null,
+    "ST_at_PR_isPlaying_ID" int not null,
     "ST_ID_at" int not null, 
     "PR_ID_isPlaying" number(10,0) not null, 
     "ST_at_PR_isPlaying_ChangedAt" datetime not null,
@@ -3586,7 +3586,7 @@ CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Posit" (
     "ST_at_PR_isPlaying_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Annex" (
-    "ST_at_PR_isPlaying_ID" not null,
+    "ST_at_PR_isPlaying_ID" int not null,
     "ST_at_PR_isPlaying_PositedAt" datetime not null,
     "ST_at_PR_isPlaying_Positor" tinyint not null,
     "ST_at_PR_isPlaying_Reliability" decimal(5,2) not null,
@@ -3608,7 +3608,7 @@ CREATE TABLE IF NOT EXISTS ties."ST_at_PR_isPlaying_Annex" (
     ) RELY
 ) CLUSTER BY ("ST_at_PR_isPlaying_ID", "ST_at_PR_isPlaying_Positor", "ST_at_PR_isPlaying_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Posit" (
-    "AC_parent_AC_child_PAT_having_ID" not null,
+    "AC_parent_AC_child_PAT_having_ID" int not null,
     "AC_ID_parent" smallint not null, 
     "AC_ID_child" smallint not null, 
     "PAT_ID_having" tinyint not null,
@@ -3635,7 +3635,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Posit" (
     "PAT_ID_having"
 );
 CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Annex" (
-    "AC_parent_AC_child_PAT_having_ID" not null,
+    "AC_parent_AC_child_PAT_having_ID" int not null,
     "AC_parent_AC_child_PAT_having_PositedAt" datetime not null,
     "AC_parent_AC_child_PAT_having_Positor" tinyint not null,
     "AC_parent_AC_child_PAT_having_Reliability" decimal(5,2) not null,
@@ -3657,7 +3657,7 @@ CREATE TABLE IF NOT EXISTS ties."AC_parent_AC_child_PAT_having_Annex" (
     ) RELY
 ) CLUSTER BY ("AC_parent_AC_child_PAT_having_ID", "AC_parent_AC_child_PAT_having_Positor", "AC_parent_AC_child_PAT_having_PositedAt");
 CREATE TABLE IF NOT EXISTS ties."PR_content_ST_location_EV_of_Posit" (
-    "PR_content_ST_location_EV_of_ID" not null,
+    "PR_content_ST_location_EV_of_ID" int not null,
     "PR_ID_content" number(10,0) not null, 
     "ST_ID_location" int not null, 
     "EV_ID_of" numeric(12,0) not null, 
@@ -3695,7 +3695,7 @@ CREATE TABLE IF NOT EXISTS ties."PR_content_ST_location_EV_of_Posit" (
     "PR_content_ST_location_EV_of_ChangedAt"
 );
 CREATE TABLE IF NOT EXISTS ties."PR_content_ST_location_EV_of_Annex" (
-    "PR_content_ST_location_EV_of_ID" not null,
+    "PR_content_ST_location_EV_of_ID" int not null,
     "PR_content_ST_location_EV_of_PositedAt" datetime not null,
     "PR_content_ST_location_EV_of_Positor" tinyint not null,
     "PR_content_ST_location_EV_of_Reliability" decimal(5,2) not null,
@@ -3858,7 +3858,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_partner_AC_with_ONG_currently_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -3883,7 +3883,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_partner_AC_with_ONG_currently_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -3909,7 +3909,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_partner_AC_with_ONG_currently_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_partner_AC_with_ONG_currently" int,
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_partner_AC_with_ONG_currently_PositedAt" datetime,
     "AC_partner_AC_with_ONG_currently_Positor" tinyint,
     "AC_partner_AC_with_ONG_currently_Reliability" decimal(5,2),
@@ -3938,7 +3938,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_partner_AC_with_ONG_currently" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_partner_AC_with_ONG_currently" int,
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -3984,7 +3984,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_partner_AC_with_ONG_currently" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_partner_AC_with_ONG_currently" int,
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -4028,7 +4028,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_subset_PN_of_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_subset_PN_of" int,
-    "AC_subset_PN_of_ID" ,
+    "AC_subset_PN_of_ID" int,
     "AC_subset_PN_of_PositedAt" datetime,
     "AC_subset_PN_of_Positor" tinyint,
     "AC_subset_PN_of_Reliability" decimal(5,2),
@@ -4056,7 +4056,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_subset_PN_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_subset_PN_of" int,
-    "AC_subset_PN_of_ID" ,
+    "AC_subset_PN_of_ID" int,
     "AC_ID_subset" smallint, 
     "PN_ID_of" bigint, 
     "AC_subset_PN_of_PositedAt" datetime,
@@ -4097,7 +4097,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_subset_PN_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_subset_PN_of" int,
-    "AC_subset_PN_of_ID" ,
+    "AC_subset_PN_of_ID" int,
     "AC_ID_subset" smallint, 
     "PN_ID_of" bigint, 
     "AC_subset_PN_of_PositedAt" datetime,
@@ -4137,7 +4137,7 @@ CREATE OR REPLACE FUNCTION ties."rEV_in_AC_wasCast_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_in_AC_wasCast" int,
-    "EV_in_AC_wasCast_ID" ,
+    "EV_in_AC_wasCast_ID" int,
     "EV_in_AC_wasCast_PositedAt" datetime,
     "EV_in_AC_wasCast_Positor" tinyint,
     "EV_in_AC_wasCast_Reliability" decimal(5,2),
@@ -4165,7 +4165,7 @@ CREATE OR REPLACE FUNCTION ties."rEV_in_AC_wasCast" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_in_AC_wasCast" int,
-    "EV_in_AC_wasCast_ID" ,
+    "EV_in_AC_wasCast_ID" int,
     "EV_ID_in" numeric(12,0), 
     "AC_ID_wasCast" smallint, 
     "EV_in_AC_wasCast_PositedAt" datetime,
@@ -4206,7 +4206,7 @@ CREATE OR REPLACE FUNCTION ties."fEV_in_AC_wasCast" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_in_AC_wasCast" int,
-    "EV_in_AC_wasCast_ID" ,
+    "EV_in_AC_wasCast_ID" int,
     "EV_ID_in" numeric(12,0), 
     "AC_ID_wasCast" smallint, 
     "EV_in_AC_wasCast_PositedAt" datetime,
@@ -4245,7 +4245,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_part_PR_in_RAT_got_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -4270,7 +4270,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_part_PR_in_RAT_got_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -4296,7 +4296,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_part_PR_in_RAT_got_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_part_PR_in_RAT_got" int,
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_part_PR_in_RAT_got_PositedAt" datetime,
     "AC_part_PR_in_RAT_got_Positor" tinyint,
     "AC_part_PR_in_RAT_got_Reliability" decimal(5,2),
@@ -4325,7 +4325,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_part_PR_in_RAT_got" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_part_PR_in_RAT_got" int,
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -4371,7 +4371,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_part_PR_in_RAT_got" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_part_PR_in_RAT_got" int,
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -4414,7 +4414,7 @@ CREATE OR REPLACE FUNCTION ties."rST_at_PR_isPlaying_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime
@@ -4437,7 +4437,7 @@ CREATE OR REPLACE FUNCTION ties."fST_at_PR_isPlaying_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime
@@ -4461,7 +4461,7 @@ CREATE OR REPLACE FUNCTION ties."rST_at_PR_isPlaying_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_at_PR_isPlaying" int,
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_at_PR_isPlaying_PositedAt" datetime,
     "ST_at_PR_isPlaying_Positor" tinyint,
     "ST_at_PR_isPlaying_Reliability" decimal(5,2),
@@ -4490,7 +4490,7 @@ CREATE OR REPLACE FUNCTION ties."rST_at_PR_isPlaying" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_at_PR_isPlaying" int,
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime,
@@ -4534,7 +4534,7 @@ CREATE OR REPLACE FUNCTION ties."fST_at_PR_isPlaying" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_at_PR_isPlaying" int,
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime,
@@ -4576,7 +4576,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_parent_AC_child_PAT_having_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_parent_AC_child_PAT_having" int,
-    "AC_parent_AC_child_PAT_having_ID" ,
+    "AC_parent_AC_child_PAT_having_ID" int,
     "AC_parent_AC_child_PAT_having_PositedAt" datetime,
     "AC_parent_AC_child_PAT_having_Positor" tinyint,
     "AC_parent_AC_child_PAT_having_Reliability" decimal(5,2),
@@ -4604,7 +4604,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_parent_AC_child_PAT_having" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_parent_AC_child_PAT_having" int,
-    "AC_parent_AC_child_PAT_having_ID" ,
+    "AC_parent_AC_child_PAT_having_ID" int,
     "AC_ID_parent" smallint, 
     "AC_ID_child" smallint, 
     "PAT_ID_having" tinyint,
@@ -4647,7 +4647,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_parent_AC_child_PAT_having" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_parent_AC_child_PAT_having" int,
-    "AC_parent_AC_child_PAT_having_ID" ,
+    "AC_parent_AC_child_PAT_having_ID" int,
     "AC_ID_parent" smallint, 
     "AC_ID_child" smallint, 
     "PAT_ID_having" tinyint,
@@ -4688,7 +4688,7 @@ CREATE OR REPLACE FUNCTION ties."rPR_content_ST_location_EV_of_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
@@ -4713,7 +4713,7 @@ CREATE OR REPLACE FUNCTION ties."fPR_content_ST_location_EV_of_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
@@ -4739,7 +4739,7 @@ CREATE OR REPLACE FUNCTION ties."rPR_content_ST_location_EV_of_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_content_ST_location_EV_of" int,
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_content_ST_location_EV_of_PositedAt" datetime,
     "PR_content_ST_location_EV_of_Positor" tinyint,
     "PR_content_ST_location_EV_of_Reliability" decimal(5,2),
@@ -4768,7 +4768,7 @@ CREATE OR REPLACE FUNCTION ties."rPR_content_ST_location_EV_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_content_ST_location_EV_of" int,
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
@@ -4814,7 +4814,7 @@ CREATE OR REPLACE FUNCTION ties."fPR_content_ST_location_EV_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_content_ST_location_EV_of" int,
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
@@ -4870,7 +4870,7 @@ RETURNS TABLE (
     "Metadata_ST" int,
     "ST_NAM_ST_ID" int,
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_ChangedAt" datetime,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Positor" tinyint,
@@ -4879,7 +4879,7 @@ RETURNS TABLE (
     "ST_NAM_Stage_Name" varchar(42),
     "ST_LOC_ST_ID" int,
     "Metadata_ST_LOC" int,
-    "ST_LOC_ID" ,
+    "ST_LOC_ID" int,
     "ST_LOC_PositedAt" datetime,
     "ST_LOC_Positor" tinyint,
     "ST_LOC_Reliability" decimal(5,2),
@@ -4888,7 +4888,7 @@ RETURNS TABLE (
     "ST_LOC_Stage_Location" geography,
     "ST_AVG_ST_ID" int,
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_ChangedAt" datetime,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Positor" tinyint,
@@ -4899,7 +4899,7 @@ RETURNS TABLE (
     "ST_AVG_UTL_ID" tinyint,
     "ST_MIN_ST_ID" int,
     "Metadata_ST_MIN" int,
-    "ST_MIN_ID" ,
+    "ST_MIN_ID" int,
     "ST_MIN_PositedAt" datetime,
     "ST_MIN_Positor" tinyint,
     "ST_MIN_Reliability" decimal(5,2),
@@ -5150,7 +5150,7 @@ RETURNS TABLE (
     "Metadata_ST" int,
     "ST_NAM_ST_ID" int,
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_ChangedAt" datetime,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Positor" tinyint,
@@ -5159,7 +5159,7 @@ RETURNS TABLE (
     "ST_NAM_Stage_Name" varchar(42),
     "ST_LOC_ST_ID" int,
     "Metadata_ST_LOC" int,
-    "ST_LOC_ID" ,
+    "ST_LOC_ID" int,
     "ST_LOC_PositedAt" datetime,
     "ST_LOC_Positor" tinyint,
     "ST_LOC_Reliability" decimal(5,2),
@@ -5168,7 +5168,7 @@ RETURNS TABLE (
     "ST_LOC_Stage_Location" geography,
     "ST_AVG_ST_ID" int,
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_ChangedAt" datetime,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Positor" tinyint,
@@ -5179,7 +5179,7 @@ RETURNS TABLE (
     "ST_AVG_UTL_ID" tinyint,
     "ST_MIN_ST_ID" int,
     "Metadata_ST_MIN" int,
-    "ST_MIN_ID" ,
+    "ST_MIN_ID" int,
     "ST_MIN_PositedAt" datetime,
     "ST_MIN_Positor" tinyint,
     "ST_MIN_Reliability" decimal(5,2),
@@ -5275,7 +5275,7 @@ RETURNS TABLE (
     "Metadata_ST" int,
     "ST_NAM_ST_ID" int,
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_ChangedAt" datetime,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Positor" tinyint,
@@ -5284,7 +5284,7 @@ RETURNS TABLE (
     "ST_NAM_Stage_Name" varchar(42),
     "ST_LOC_ST_ID" int,
     "Metadata_ST_LOC" int,
-    "ST_LOC_ID" ,
+    "ST_LOC_ID" int,
     "ST_LOC_PositedAt" datetime,
     "ST_LOC_Positor" tinyint,
     "ST_LOC_Reliability" decimal(5,2),
@@ -5293,7 +5293,7 @@ RETURNS TABLE (
     "ST_LOC_Stage_Location" geography,
     "ST_AVG_ST_ID" int,
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_ChangedAt" datetime,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Positor" tinyint,
@@ -5304,7 +5304,7 @@ RETURNS TABLE (
     "ST_AVG_UTL_ID" tinyint,
     "ST_MIN_ST_ID" int,
     "Metadata_ST_MIN" int,
-    "ST_MIN_ID" ,
+    "ST_MIN_ID" int,
     "ST_MIN_PositedAt" datetime,
     "ST_MIN_Positor" tinyint,
     "ST_MIN_Reliability" decimal(5,2),
@@ -5552,7 +5552,7 @@ RETURNS TABLE (
     "Metadata_AC" int,
     "AC_NAM_AC_ID" smallint,
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_ChangedAt" datetime,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Positor" tinyint,
@@ -5561,7 +5561,7 @@ RETURNS TABLE (
     "AC_NAM_Actor_Name" varchar(42),
     "AC_GEN_AC_ID" smallint,
     "Metadata_AC_GEN" int,
-    "AC_GEN_ID" ,
+    "AC_GEN_ID" int,
     "AC_GEN_PositedAt" datetime,
     "AC_GEN_Positor" tinyint,
     "AC_GEN_Reliability" decimal(5,2),
@@ -5572,7 +5572,7 @@ RETURNS TABLE (
     "AC_GEN_GEN_ID" number(1,0),
     "AC_PLV_AC_ID" smallint,
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_ChangedAt" datetime,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Positor" tinyint,
@@ -5792,7 +5792,7 @@ RETURNS TABLE (
     "Metadata_AC" int,
     "AC_NAM_AC_ID" smallint,
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_ChangedAt" datetime,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Positor" tinyint,
@@ -5801,7 +5801,7 @@ RETURNS TABLE (
     "AC_NAM_Actor_Name" varchar(42),
     "AC_GEN_AC_ID" smallint,
     "Metadata_AC_GEN" int,
-    "AC_GEN_ID" ,
+    "AC_GEN_ID" int,
     "AC_GEN_PositedAt" datetime,
     "AC_GEN_Positor" tinyint,
     "AC_GEN_Reliability" decimal(5,2),
@@ -5812,7 +5812,7 @@ RETURNS TABLE (
     "AC_GEN_GEN_ID" number(1,0),
     "AC_PLV_AC_ID" smallint,
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_ChangedAt" datetime,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Positor" tinyint,
@@ -5903,7 +5903,7 @@ RETURNS TABLE (
     "Metadata_AC" int,
     "AC_NAM_AC_ID" smallint,
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_ChangedAt" datetime,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Positor" tinyint,
@@ -5912,7 +5912,7 @@ RETURNS TABLE (
     "AC_NAM_Actor_Name" varchar(42),
     "AC_GEN_AC_ID" smallint,
     "Metadata_AC_GEN" int,
-    "AC_GEN_ID" ,
+    "AC_GEN_ID" int,
     "AC_GEN_PositedAt" datetime,
     "AC_GEN_Positor" tinyint,
     "AC_GEN_Reliability" decimal(5,2),
@@ -5923,7 +5923,7 @@ RETURNS TABLE (
     "AC_GEN_GEN_ID" number(1,0),
     "AC_PLV_AC_ID" smallint,
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_ChangedAt" datetime,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Positor" tinyint,
@@ -6144,7 +6144,7 @@ RETURNS TABLE (
     "Metadata_PR" int,
     "PR_NAM_PR_ID" number(10,0),
     "Metadata_PR_NAM" int,
-    "PR_NAM_ID" ,
+    "PR_NAM_ID" int,
     "PR_NAM_PositedAt" datetime,
     "PR_NAM_Positor" tinyint,
     "PR_NAM_Reliability" decimal(5,2),
@@ -6152,7 +6152,7 @@ RETURNS TABLE (
     "PR_NAM_Program_Name" varchar(42),
     "PR_LEN_PR_ID" number(10,0),
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_ChangedAt" date,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Positor" tinyint,
@@ -6290,7 +6290,7 @@ RETURNS TABLE (
     "Metadata_PR" int,
     "PR_NAM_PR_ID" number(10,0),
     "Metadata_PR_NAM" int,
-    "PR_NAM_ID" ,
+    "PR_NAM_ID" int,
     "PR_NAM_PositedAt" datetime,
     "PR_NAM_Positor" tinyint,
     "PR_NAM_Reliability" decimal(5,2),
@@ -6298,7 +6298,7 @@ RETURNS TABLE (
     "PR_NAM_Program_Name" varchar(42),
     "PR_LEN_PR_ID" number(10,0),
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_ChangedAt" date,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Positor" tinyint,
@@ -6371,7 +6371,7 @@ RETURNS TABLE (
     "Metadata_PR" int,
     "PR_NAM_PR_ID" number(10,0),
     "Metadata_PR_NAM" int,
-    "PR_NAM_ID" ,
+    "PR_NAM_ID" int,
     "PR_NAM_PositedAt" datetime,
     "PR_NAM_Positor" tinyint,
     "PR_NAM_Reliability" decimal(5,2),
@@ -6379,7 +6379,7 @@ RETURNS TABLE (
     "PR_NAM_Program_Name" varchar(42),
     "PR_LEN_PR_ID" number(10,0),
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_ChangedAt" date,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Positor" tinyint,
@@ -6530,7 +6530,7 @@ RETURNS TABLE (
     "ETY_ID_of" tinyint,
     "EV_DAT_EV_ID" numeric(12,0),
     "Metadata_EV_DAT" int,
-    "EV_DAT_ID" ,
+    "EV_DAT_ID" int,
     "EV_DAT_PositedAt" datetime,
     "EV_DAT_Positor" tinyint,
     "EV_DAT_Reliability" decimal(5,2),
@@ -6538,7 +6538,7 @@ RETURNS TABLE (
     "EV_DAT_Event_Date" datetime,
     "EV_AUD_EV_ID" numeric(12,0),
     "Metadata_EV_AUD" int,
-    "EV_AUD_ID" ,
+    "EV_AUD_ID" int,
     "EV_AUD_PositedAt" datetime,
     "EV_AUD_Positor" tinyint,
     "EV_AUD_Reliability" decimal(5,2),
@@ -6546,7 +6546,7 @@ RETURNS TABLE (
     "EV_AUD_Event_Audience" int,
     "EV_REV_EV_ID" numeric(12,0),
     "Metadata_EV_REV" int,
-    "EV_REV_ID" ,
+    "EV_REV_ID" int,
     "EV_REV_PositedAt" datetime,
     "EV_REV_Positor" tinyint,
     "EV_REV_Reliability" decimal(5,2),
@@ -6554,7 +6554,7 @@ RETURNS TABLE (
     "EV_REV_Event_Revenue" number(19,4),
     "EV_STA_EV_ID" numeric(12,0),
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_ChangedAt" datetime,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Positor" tinyint,
@@ -6563,7 +6563,7 @@ RETURNS TABLE (
     "EV_STA_Event_Status" varchar(20),
     "EV_UTL_EV_ID" numeric(12,0),
     "Metadata_EV_UTL" int,
-    "EV_UTL_ID" ,
+    "EV_UTL_ID" int,
     "EV_UTL_PositedAt" datetime,
     "EV_UTL_Positor" tinyint,
     "EV_UTL_Reliability" decimal(5,2),
@@ -6573,7 +6573,7 @@ RETURNS TABLE (
     "EV_UTL_UTL_ID" tinyint,
     "EV_LVL_EV_ID" numeric(12,0),
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_ChangedAt" date,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Positor" tinyint,
@@ -6915,7 +6915,7 @@ RETURNS TABLE (
     "ETY_ID_of" tinyint,
     "EV_DAT_EV_ID" numeric(12,0),
     "Metadata_EV_DAT" int,
-    "EV_DAT_ID" ,
+    "EV_DAT_ID" int,
     "EV_DAT_PositedAt" datetime,
     "EV_DAT_Positor" tinyint,
     "EV_DAT_Reliability" decimal(5,2),
@@ -6923,7 +6923,7 @@ RETURNS TABLE (
     "EV_DAT_Event_Date" datetime,
     "EV_AUD_EV_ID" numeric(12,0),
     "Metadata_EV_AUD" int,
-    "EV_AUD_ID" ,
+    "EV_AUD_ID" int,
     "EV_AUD_PositedAt" datetime,
     "EV_AUD_Positor" tinyint,
     "EV_AUD_Reliability" decimal(5,2),
@@ -6931,7 +6931,7 @@ RETURNS TABLE (
     "EV_AUD_Event_Audience" int,
     "EV_REV_EV_ID" numeric(12,0),
     "Metadata_EV_REV" int,
-    "EV_REV_ID" ,
+    "EV_REV_ID" int,
     "EV_REV_PositedAt" datetime,
     "EV_REV_Positor" tinyint,
     "EV_REV_Reliability" decimal(5,2),
@@ -6939,7 +6939,7 @@ RETURNS TABLE (
     "EV_REV_Event_Revenue" number(19,4),
     "EV_STA_EV_ID" numeric(12,0),
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_ChangedAt" datetime,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Positor" tinyint,
@@ -6948,7 +6948,7 @@ RETURNS TABLE (
     "EV_STA_Event_Status" varchar(20),
     "EV_UTL_EV_ID" numeric(12,0),
     "Metadata_EV_UTL" int,
-    "EV_UTL_ID" ,
+    "EV_UTL_ID" int,
     "EV_UTL_PositedAt" datetime,
     "EV_UTL_Positor" tinyint,
     "EV_UTL_Reliability" decimal(5,2),
@@ -6958,7 +6958,7 @@ RETURNS TABLE (
     "EV_UTL_UTL_ID" tinyint,
     "EV_LVL_EV_ID" numeric(12,0),
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_ChangedAt" date,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Positor" tinyint,
@@ -7084,7 +7084,7 @@ RETURNS TABLE (
     "ETY_ID_of" tinyint,
     "EV_DAT_EV_ID" numeric(12,0),
     "Metadata_EV_DAT" int,
-    "EV_DAT_ID" ,
+    "EV_DAT_ID" int,
     "EV_DAT_PositedAt" datetime,
     "EV_DAT_Positor" tinyint,
     "EV_DAT_Reliability" decimal(5,2),
@@ -7092,7 +7092,7 @@ RETURNS TABLE (
     "EV_DAT_Event_Date" datetime,
     "EV_AUD_EV_ID" numeric(12,0),
     "Metadata_EV_AUD" int,
-    "EV_AUD_ID" ,
+    "EV_AUD_ID" int,
     "EV_AUD_PositedAt" datetime,
     "EV_AUD_Positor" tinyint,
     "EV_AUD_Reliability" decimal(5,2),
@@ -7100,7 +7100,7 @@ RETURNS TABLE (
     "EV_AUD_Event_Audience" int,
     "EV_REV_EV_ID" numeric(12,0),
     "Metadata_EV_REV" int,
-    "EV_REV_ID" ,
+    "EV_REV_ID" int,
     "EV_REV_PositedAt" datetime,
     "EV_REV_Positor" tinyint,
     "EV_REV_Reliability" decimal(5,2),
@@ -7108,7 +7108,7 @@ RETURNS TABLE (
     "EV_REV_Event_Revenue" number(19,4),
     "EV_STA_EV_ID" numeric(12,0),
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_ChangedAt" datetime,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Positor" tinyint,
@@ -7117,7 +7117,7 @@ RETURNS TABLE (
     "EV_STA_Event_Status" varchar(20),
     "EV_UTL_EV_ID" numeric(12,0),
     "Metadata_EV_UTL" int,
-    "EV_UTL_ID" ,
+    "EV_UTL_ID" int,
     "EV_UTL_PositedAt" datetime,
     "EV_UTL_Positor" tinyint,
     "EV_UTL_Reliability" decimal(5,2),
@@ -7127,7 +7127,7 @@ RETURNS TABLE (
     "EV_UTL_UTL_ID" tinyint,
     "EV_LVL_EV_ID" numeric(12,0),
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_ChangedAt" date,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Positor" tinyint,

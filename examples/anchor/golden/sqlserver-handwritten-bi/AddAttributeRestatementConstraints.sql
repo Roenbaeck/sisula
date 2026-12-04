@@ -21,7 +21,7 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @message varchar(max);
     DECLARE @EV_STA_Event_Status TABLE (
-        EV_STA_ID not null,
+        EV_STA_ID int not null,
         EV_STA_EV_ID numeric(12,0) not null,
         Metadata_EV_STA int not null,
         EV_STA_ChangedAt datetime2 not null,
@@ -174,7 +174,7 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @message varchar(max);
     DECLARE @EV_LVL_Event_Level TABLE (
-        EV_LVL_ID not null,
+        EV_LVL_ID int not null,
         EV_LVL_EV_ID numeric(12,0) not null,
         Metadata_EV_LVL int not null,
         EV_LVL_ChangedAt date not null,
@@ -327,7 +327,7 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @message varchar(max);
     DECLARE @ST_AVG_Stage_Average TABLE (
-        ST_AVG_ID not null,
+        ST_AVG_ID int not null,
         ST_AVG_ST_ID int not null,
         Metadata_ST_AVG int not null,
         ST_AVG_ChangedAt datetime2 not null,
@@ -480,7 +480,7 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @message varchar(max);
     DECLARE @AC_NAM_Actor_Name TABLE (
-        AC_NAM_ID not null,
+        AC_NAM_ID int not null,
         AC_NAM_AC_ID smallint not null,
         Metadata_AC_NAM int not null,
         AC_NAM_ChangedAt datetime2 not null,

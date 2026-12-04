@@ -7,7 +7,7 @@
 -- EV_DAT_Event_Date_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Posit" (
-    "EV_DAT_ID" not null,
+    "EV_DAT_ID" int not null,
     "EV_DAT_EV_ID" numeric(12,0) not null,
     "EV_DAT_Event_Date" datetime not null,
     constraint "fkEV_DAT_Event_Date_Posit" foreign key (
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Posit" (
 -- EV_DAT_Event_Date_Annex table (of EV_DAT_Event_Date_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Annex" (
-    "EV_DAT_ID" not null,
+    "EV_DAT_ID" int not null,
     "EV_DAT_PositedAt" datetime not null,
     "EV_DAT_Positor" tinyint not null,
     "EV_DAT_Reliability" decimal(5,2) not null,
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_DAT_Event_Date_Annex" (
 -- EV_AUD_Event_Audience_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Posit" (
-    "EV_AUD_ID" not null,
+    "EV_AUD_ID" int not null,
     "EV_AUD_EV_ID" numeric(12,0) not null,
     "EV_AUD_Event_Audience" int not null,
     constraint "fkEV_AUD_Event_Audience_Posit" foreign key (
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Posit" (
 -- EV_AUD_Event_Audience_Annex table (of EV_AUD_Event_Audience_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Annex" (
-    "EV_AUD_ID" not null,
+    "EV_AUD_ID" int not null,
     "EV_AUD_PositedAt" datetime not null,
     "EV_AUD_Positor" tinyint not null,
     "EV_AUD_Reliability" decimal(5,2) not null,
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_AUD_Event_Audience_Annex" (
 -- EV_REV_Event_Revenue_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Posit" (
-    "EV_REV_ID" not null,
+    "EV_REV_ID" int not null,
     "EV_REV_EV_ID" numeric(12,0) not null,
     "EV_REV_Event_Revenue" number(19,4) not null,
     constraint "fkEV_REV_Event_Revenue_Posit" foreign key (
@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Posit" (
 -- EV_REV_Event_Revenue_Annex table (of EV_REV_Event_Revenue_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Annex" (
-    "EV_REV_ID" not null,
+    "EV_REV_ID" int not null,
     "EV_REV_PositedAt" datetime not null,
     "EV_REV_Positor" tinyint not null,
     "EV_REV_Reliability" decimal(5,2) not null,
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_REV_Event_Revenue_Annex" (
 -- EV_STA_Event_Status_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Posit" (
-    "EV_STA_ID" not null,
+    "EV_STA_ID" int not null,
     "EV_STA_EV_ID" numeric(12,0) not null,
     "EV_STA_Event_Status" varchar(20) not null,
     "EV_STA_ChangedAt" datetime not null,
@@ -156,7 +156,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Posit" (
 -- EV_STA_Event_Status_Annex table (of EV_STA_Event_Status_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Annex" (
-    "EV_STA_ID" not null,
+    "EV_STA_ID" int not null,
     "EV_STA_PositedAt" datetime not null,
     "EV_STA_Positor" tinyint not null,
     "EV_STA_Reliability" decimal(5,2) not null,
@@ -181,7 +181,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_STA_Event_Status_Annex" (
 -- EV_UTL_Event_Utilization_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Posit" (
-    "EV_UTL_ID" not null,
+    "EV_UTL_ID" int not null,
     "EV_UTL_EV_ID" numeric(12,0) not null,
     "EV_UTL_UTL_ID" tinyint not null,
     constraint "fk_A_EV_UTL_Event_Utilization_Posit" foreign key (
@@ -202,7 +202,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Posit" (
 -- EV_UTL_Event_Utilization_Annex table (of EV_UTL_Event_Utilization_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Annex" (
-    "EV_UTL_ID" not null,
+    "EV_UTL_ID" int not null,
     "EV_UTL_PositedAt" datetime not null,
     "EV_UTL_Positor" tinyint not null,
     "EV_UTL_Reliability" decimal(5,2) not null,
@@ -227,7 +227,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_UTL_Event_Utilization_Annex" (
 -- EV_LVL_Event_Level_Posit table (on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Posit" (
-    "EV_LVL_ID" not null,
+    "EV_LVL_ID" int not null,
     "EV_LVL_EV_ID" numeric(12,0) not null,
     "EV_LVL_PLV_ID" tinyint not null,
     "EV_LVL_ChangedAt" date not null,
@@ -250,7 +250,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Posit" (
 -- EV_LVL_Event_Level_Annex table (of EV_LVL_Event_Level_Posit on EV_Event)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Annex" (
-    "EV_LVL_ID" not null,
+    "EV_LVL_ID" int not null,
     "EV_LVL_PositedAt" datetime not null,
     "EV_LVL_Positor" tinyint not null,
     "EV_LVL_Reliability" decimal(5,2) not null,
@@ -275,7 +275,7 @@ CREATE TABLE IF NOT EXISTS attributes."EV_LVL_Event_Level_Annex" (
 -- ST_NAM_Stage_Name_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Posit" (
-    "ST_NAM_ID" not null,
+    "ST_NAM_ID" int not null,
     "ST_NAM_ST_ID" int not null,
     "ST_NAM_Stage_Name" varchar(42) not null,
     "ST_NAM_ChangedAt" datetime not null,
@@ -295,7 +295,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Posit" (
 -- ST_NAM_Stage_Name_Annex table (of ST_NAM_Stage_Name_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Annex" (
-    "ST_NAM_ID" not null,
+    "ST_NAM_ID" int not null,
     "ST_NAM_PositedAt" datetime not null,
     "ST_NAM_Positor" tinyint not null,
     "ST_NAM_Reliability" decimal(5,2) not null,
@@ -320,7 +320,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_NAM_Stage_Name_Annex" (
 -- ST_LOC_Stage_Location_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Posit" (
-    "ST_LOC_ID" not null,
+    "ST_LOC_ID" int not null,
     "ST_LOC_ST_ID" int not null,
     "ST_LOC_Stage_Location" geography not null,
     "ST_LOC_Checksum" numeric(19,0) default hash("ST_LOC_Stage_Location"),
@@ -339,7 +339,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Posit" (
 -- ST_LOC_Stage_Location_Annex table (of ST_LOC_Stage_Location_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Annex" (
-    "ST_LOC_ID" not null,
+    "ST_LOC_ID" int not null,
     "ST_LOC_PositedAt" datetime not null,
     "ST_LOC_Positor" tinyint not null,
     "ST_LOC_Reliability" decimal(5,2) not null,
@@ -364,7 +364,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_LOC_Stage_Location_Annex" (
 -- ST_AVG_Stage_Average_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Posit" (
-    "ST_AVG_ID" not null,
+    "ST_AVG_ID" int not null,
     "ST_AVG_ST_ID" int not null,
     "ST_AVG_UTL_ID" tinyint not null,
     "ST_AVG_ChangedAt" datetime not null,
@@ -387,7 +387,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Posit" (
 -- ST_AVG_Stage_Average_Annex table (of ST_AVG_Stage_Average_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Annex" (
-    "ST_AVG_ID" not null,
+    "ST_AVG_ID" int not null,
     "ST_AVG_PositedAt" datetime not null,
     "ST_AVG_Positor" tinyint not null,
     "ST_AVG_Reliability" decimal(5,2) not null,
@@ -412,7 +412,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_AVG_Stage_Average_Annex" (
 -- ST_MIN_Stage_Minimum_Posit table (on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Posit" (
-    "ST_MIN_ID" not null,
+    "ST_MIN_ID" int not null,
     "ST_MIN_ST_ID" int not null,
     "ST_MIN_UTL_ID" tinyint not null,
     constraint "fk_A_ST_MIN_Stage_Minimum_Posit" foreign key (
@@ -433,7 +433,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Posit" (
 -- ST_MIN_Stage_Minimum_Annex table (of ST_MIN_Stage_Minimum_Posit on ST_Stage)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Annex" (
-    "ST_MIN_ID" not null,
+    "ST_MIN_ID" int not null,
     "ST_MIN_PositedAt" datetime not null,
     "ST_MIN_Positor" tinyint not null,
     "ST_MIN_Reliability" decimal(5,2) not null,
@@ -460,7 +460,7 @@ CREATE TABLE IF NOT EXISTS attributes."ST_MIN_Stage_Minimum_Annex" (
 -- AC_NAM_Actor_Name_Posit table (on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Posit" (
-    "AC_NAM_ID" not null,
+    "AC_NAM_ID" int not null,
     "AC_NAM_AC_ID" smallint not null,
     "AC_NAM_Actor_Name" varchar(42) not null,
     "AC_NAM_ChangedAt" datetime not null,
@@ -480,7 +480,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Posit" (
 -- AC_NAM_Actor_Name_Annex table (of AC_NAM_Actor_Name_Posit on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Annex" (
-    "AC_NAM_ID" not null,
+    "AC_NAM_ID" int not null,
     "AC_NAM_PositedAt" datetime not null,
     "AC_NAM_Positor" tinyint not null,
     "AC_NAM_Reliability" decimal(5,2) not null,
@@ -505,7 +505,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_NAM_Actor_Name_Annex" (
 -- AC_GEN_Actor_Gender_Posit table (on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Posit" (
-    "AC_GEN_ID" not null,
+    "AC_GEN_ID" int not null,
     "AC_GEN_AC_ID" smallint not null,
     "AC_GEN_GEN_ID" number(1,0) not null,
     constraint "fk_A_AC_GEN_Actor_Gender_Posit" foreign key (
@@ -526,7 +526,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Posit" (
 -- AC_GEN_Actor_Gender_Annex table (of AC_GEN_Actor_Gender_Posit on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Annex" (
-    "AC_GEN_ID" not null,
+    "AC_GEN_ID" int not null,
     "AC_GEN_PositedAt" datetime not null,
     "AC_GEN_Positor" tinyint not null,
     "AC_GEN_Reliability" decimal(5,2) not null,
@@ -551,7 +551,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_GEN_Actor_Gender_Annex" (
 -- AC_PLV_Actor_ProfessionalLevel_Posit table (on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Posit" (
-    "AC_PLV_ID" not null,
+    "AC_PLV_ID" int not null,
     "AC_PLV_AC_ID" smallint not null,
     "AC_PLV_PLV_ID" tinyint not null,
     "AC_PLV_ChangedAt" datetime not null,
@@ -574,7 +574,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Posit" (
 -- AC_PLV_Actor_ProfessionalLevel_Annex table (of AC_PLV_Actor_ProfessionalLevel_Posit on AC_Actor)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Annex" (
-    "AC_PLV_ID" not null,
+    "AC_PLV_ID" int not null,
     "AC_PLV_PositedAt" datetime not null,
     "AC_PLV_Positor" tinyint not null,
     "AC_PLV_Reliability" decimal(5,2) not null,
@@ -599,7 +599,7 @@ CREATE TABLE IF NOT EXISTS attributes."AC_PLV_Actor_ProfessionalLevel_Annex" (
 -- PR_NAM_Program_Name_Posit table (on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Posit" (
-    "PR_NAM_ID" not null,
+    "PR_NAM_ID" int not null,
     "PR_NAM_PR_ID" number(10,0) not null,
     "PR_NAM_Program_Name" varchar(42) not null,
     constraint "fkPR_NAM_Program_Name_Posit" foreign key (
@@ -617,7 +617,7 @@ CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Posit" (
 -- PR_NAM_Program_Name_Annex table (of PR_NAM_Program_Name_Posit on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Annex" (
-    "PR_NAM_ID" not null,
+    "PR_NAM_ID" int not null,
     "PR_NAM_PositedAt" datetime not null,
     "PR_NAM_Positor" tinyint not null,
     "PR_NAM_Reliability" decimal(5,2) not null,
@@ -642,7 +642,7 @@ CREATE TABLE IF NOT EXISTS attributes."PR_NAM_Program_Name_Annex" (
 -- PR_LEN_Program_Length_Posit table (on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_LEN_Program_Length_Posit" (
-    "PR_LEN_ID" not null,
+    "PR_LEN_ID" int not null,
     "PR_LEN_PR_ID" number(10,0) not null,
     "PR_LEN_Program_Length" time not null,
     "PR_LEN_ChangedAt" date not null,
@@ -662,7 +662,7 @@ CREATE TABLE IF NOT EXISTS attributes."PR_LEN_Program_Length_Posit" (
 -- PR_LEN_Program_Length_Annex table (of PR_LEN_Program_Length_Posit on PR_Program)
 -----------------------------------------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS attributes."PR_LEN_Program_Length_Annex" (
-    "PR_LEN_ID" not null,
+    "PR_LEN_ID" int not null,
     "PR_LEN_PositedAt" datetime not null,
     "PR_LEN_Positor" tinyint not null,
     "PR_LEN_Reliability" decimal(5,2) not null,

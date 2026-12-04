@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_DAT_Event_Date_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_DAT" int,
-    "EV_DAT_ID" ,
+    "EV_DAT_ID" int,
     "EV_DAT_PositedAt" datetime,
     "EV_DAT_Reliability" decimal(5,2)
 )
@@ -31,7 +31,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_DAT_Event_Date" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_DAT" int,
-    "EV_DAT_ID" ,
+    "EV_DAT_ID" int,
     "EV_DAT_PositedAt" datetime,
     "EV_DAT_Reliability" decimal(5,2),
     "EV_DAT_EV_ID" numeric(12,0),
@@ -65,7 +65,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_AUD_Event_Audience_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_AUD" int,
-    "EV_AUD_ID" ,
+    "EV_AUD_ID" int,
     "EV_AUD_PositedAt" datetime,
     "EV_AUD_Reliability" decimal(5,2)
 )
@@ -88,7 +88,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_AUD_Event_Audience" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_AUD" int,
-    "EV_AUD_ID" ,
+    "EV_AUD_ID" int,
     "EV_AUD_PositedAt" datetime,
     "EV_AUD_Reliability" decimal(5,2),
     "EV_AUD_EV_ID" numeric(12,0),
@@ -122,7 +122,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_REV_Event_Revenue_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_REV" int,
-    "EV_REV_ID" ,
+    "EV_REV_ID" int,
     "EV_REV_PositedAt" datetime,
     "EV_REV_Reliability" decimal(5,2)
 )
@@ -145,7 +145,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_REV_Event_Revenue" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_REV" int,
-    "EV_REV_ID" ,
+    "EV_REV_ID" int,
     "EV_REV_PositedAt" datetime,
     "EV_REV_Reliability" decimal(5,2),
     "EV_REV_EV_ID" numeric(12,0),
@@ -178,7 +178,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_STA_Event_Status_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_EV_ID" numeric(12,0),
     "EV_STA_Event_Status" varchar(20),
     "EV_STA_ChangedAt" datetime
@@ -201,7 +201,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_STA_Event_Status_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_EV_ID" numeric(12,0),
     "EV_STA_Event_Status" varchar(20),
     "EV_STA_ChangedAt" datetime
@@ -225,7 +225,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_STA_Event_Status_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Reliability" decimal(5,2)
 )
@@ -249,7 +249,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_STA_Event_Status" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Reliability" decimal(5,2),
     "EV_STA_EV_ID" numeric(12,0),
@@ -286,7 +286,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_STA_Event_Status" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_STA" int,
-    "EV_STA_ID" ,
+    "EV_STA_ID" int,
     "EV_STA_PositedAt" datetime,
     "EV_STA_Reliability" decimal(5,2),
     "EV_STA_EV_ID" numeric(12,0),
@@ -372,7 +372,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_UTL_Event_Utilization_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_UTL" int,
-    "EV_UTL_ID" ,
+    "EV_UTL_ID" int,
     "EV_UTL_PositedAt" datetime,
     "EV_UTL_Reliability" decimal(5,2)
 )
@@ -395,7 +395,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_UTL_Event_Utilization" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_UTL" int,
-    "EV_UTL_ID" ,
+    "EV_UTL_ID" int,
     "EV_UTL_PositedAt" datetime,
     "EV_UTL_Reliability" decimal(5,2),
     "EV_UTL_EV_ID" numeric(12,0),
@@ -428,7 +428,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_LVL_Event_Level_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_EV_ID" numeric(12,0),
     "EV_LVL_PLV_ID" tinyint, 
     "EV_LVL_ChangedAt" date
@@ -451,7 +451,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_LVL_Event_Level_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_EV_ID" numeric(12,0),
     "EV_LVL_PLV_ID" tinyint, 
     "EV_LVL_ChangedAt" date
@@ -475,7 +475,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_LVL_Event_Level_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Reliability" decimal(5,2)
 )
@@ -499,7 +499,7 @@ CREATE OR REPLACE FUNCTION attributes."rEV_LVL_Event_Level" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Reliability" decimal(5,2),
     "EV_LVL_EV_ID" numeric(12,0),
@@ -536,7 +536,7 @@ CREATE OR REPLACE FUNCTION attributes."fEV_LVL_Event_Level" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_LVL" int,
-    "EV_LVL_ID" ,
+    "EV_LVL_ID" int,
     "EV_LVL_PositedAt" datetime,
     "EV_LVL_Reliability" decimal(5,2),
     "EV_LVL_EV_ID" numeric(12,0),
@@ -621,7 +621,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_NAM_Stage_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_ST_ID" int,
     "ST_NAM_Stage_Name" varchar(42),
     "ST_NAM_ChangedAt" datetime
@@ -644,7 +644,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_NAM_Stage_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_ST_ID" int,
     "ST_NAM_Stage_Name" varchar(42),
     "ST_NAM_ChangedAt" datetime
@@ -668,7 +668,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_NAM_Stage_Name_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Reliability" decimal(5,2)
 )
@@ -692,7 +692,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_NAM_Stage_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Reliability" decimal(5,2),
     "ST_NAM_ST_ID" int,
@@ -729,7 +729,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_NAM_Stage_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_NAM" int,
-    "ST_NAM_ID" ,
+    "ST_NAM_ID" int,
     "ST_NAM_PositedAt" datetime,
     "ST_NAM_Reliability" decimal(5,2),
     "ST_NAM_ST_ID" int,
@@ -815,7 +815,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_LOC_Stage_Location_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_LOC" int,
-    "ST_LOC_ID" ,
+    "ST_LOC_ID" int,
     "ST_LOC_PositedAt" datetime,
     "ST_LOC_Reliability" decimal(5,2)
 )
@@ -838,7 +838,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_LOC_Stage_Location" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_LOC" int,
-    "ST_LOC_ID" ,
+    "ST_LOC_ID" int,
     "ST_LOC_PositedAt" datetime,
     "ST_LOC_Reliability" decimal(5,2),
     "ST_LOC_ST_ID" int,
@@ -873,7 +873,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_AVG_Stage_Average_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_ST_ID" int,
     "ST_AVG_UTL_ID" tinyint, 
     "ST_AVG_ChangedAt" datetime
@@ -896,7 +896,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_AVG_Stage_Average_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_ST_ID" int,
     "ST_AVG_UTL_ID" tinyint, 
     "ST_AVG_ChangedAt" datetime
@@ -920,7 +920,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_AVG_Stage_Average_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Reliability" decimal(5,2)
 )
@@ -944,7 +944,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_AVG_Stage_Average" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Reliability" decimal(5,2),
     "ST_AVG_ST_ID" int,
@@ -981,7 +981,7 @@ CREATE OR REPLACE FUNCTION attributes."fST_AVG_Stage_Average" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_AVG" int,
-    "ST_AVG_ID" ,
+    "ST_AVG_ID" int,
     "ST_AVG_PositedAt" datetime,
     "ST_AVG_Reliability" decimal(5,2),
     "ST_AVG_ST_ID" int,
@@ -1067,7 +1067,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_MIN_Stage_Minimum_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_MIN" int,
-    "ST_MIN_ID" ,
+    "ST_MIN_ID" int,
     "ST_MIN_PositedAt" datetime,
     "ST_MIN_Reliability" decimal(5,2)
 )
@@ -1090,7 +1090,7 @@ CREATE OR REPLACE FUNCTION attributes."rST_MIN_Stage_Minimum" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_MIN" int,
-    "ST_MIN_ID" ,
+    "ST_MIN_ID" int,
     "ST_MIN_PositedAt" datetime,
     "ST_MIN_Reliability" decimal(5,2),
     "ST_MIN_ST_ID" int,
@@ -1123,7 +1123,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_NAM_Actor_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_AC_ID" smallint,
     "AC_NAM_Actor_Name" varchar(42),
     "AC_NAM_ChangedAt" datetime
@@ -1146,7 +1146,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_NAM_Actor_Name_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_AC_ID" smallint,
     "AC_NAM_Actor_Name" varchar(42),
     "AC_NAM_ChangedAt" datetime
@@ -1170,7 +1170,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_NAM_Actor_Name_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Reliability" decimal(5,2)
 )
@@ -1194,7 +1194,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_NAM_Actor_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Reliability" decimal(5,2),
     "AC_NAM_AC_ID" smallint,
@@ -1231,7 +1231,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_NAM_Actor_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_NAM" int,
-    "AC_NAM_ID" ,
+    "AC_NAM_ID" int,
     "AC_NAM_PositedAt" datetime,
     "AC_NAM_Reliability" decimal(5,2),
     "AC_NAM_AC_ID" smallint,
@@ -1317,7 +1317,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_GEN_Actor_Gender_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_GEN" int,
-    "AC_GEN_ID" ,
+    "AC_GEN_ID" int,
     "AC_GEN_PositedAt" datetime,
     "AC_GEN_Reliability" decimal(5,2)
 )
@@ -1340,7 +1340,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_GEN_Actor_Gender" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_GEN" int,
-    "AC_GEN_ID" ,
+    "AC_GEN_ID" int,
     "AC_GEN_PositedAt" datetime,
     "AC_GEN_Reliability" decimal(5,2),
     "AC_GEN_AC_ID" smallint,
@@ -1373,7 +1373,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_PLV_Actor_ProfessionalLevel_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_AC_ID" smallint,
     "AC_PLV_PLV_ID" tinyint, 
     "AC_PLV_ChangedAt" datetime
@@ -1396,7 +1396,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_PLV_Actor_ProfessionalLevel_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_AC_ID" smallint,
     "AC_PLV_PLV_ID" tinyint, 
     "AC_PLV_ChangedAt" datetime
@@ -1420,7 +1420,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_PLV_Actor_ProfessionalLevel_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Reliability" decimal(5,2)
 )
@@ -1444,7 +1444,7 @@ CREATE OR REPLACE FUNCTION attributes."rAC_PLV_Actor_ProfessionalLevel" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Reliability" decimal(5,2),
     "AC_PLV_AC_ID" smallint,
@@ -1481,7 +1481,7 @@ CREATE OR REPLACE FUNCTION attributes."fAC_PLV_Actor_ProfessionalLevel" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_PLV" int,
-    "AC_PLV_ID" ,
+    "AC_PLV_ID" int,
     "AC_PLV_PositedAt" datetime,
     "AC_PLV_Reliability" decimal(5,2),
     "AC_PLV_AC_ID" smallint,
@@ -1567,7 +1567,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_NAM_Program_Name_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_NAM" int,
-    "PR_NAM_ID" ,
+    "PR_NAM_ID" int,
     "PR_NAM_PositedAt" datetime,
     "PR_NAM_Reliability" decimal(5,2)
 )
@@ -1590,7 +1590,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_NAM_Program_Name" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_NAM" int,
-    "PR_NAM_ID" ,
+    "PR_NAM_ID" int,
     "PR_NAM_PositedAt" datetime,
     "PR_NAM_Reliability" decimal(5,2),
     "PR_NAM_PR_ID" number(10,0),
@@ -1623,7 +1623,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_LEN_Program_Length_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PR_ID" number(10,0),
     "PR_LEN_Program_Length" time,
     "PR_LEN_ChangedAt" date
@@ -1646,7 +1646,7 @@ CREATE OR REPLACE FUNCTION attributes."fPR_LEN_Program_Length_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PR_ID" number(10,0),
     "PR_LEN_Program_Length" time,
     "PR_LEN_ChangedAt" date
@@ -1670,7 +1670,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_LEN_Program_Length_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Reliability" decimal(5,2)
 )
@@ -1694,7 +1694,7 @@ CREATE OR REPLACE FUNCTION attributes."rPR_LEN_Program_Length" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Reliability" decimal(5,2),
     "PR_LEN_PR_ID" number(10,0),
@@ -1731,7 +1731,7 @@ CREATE OR REPLACE FUNCTION attributes."fPR_LEN_Program_Length" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_LEN" int,
-    "PR_LEN_ID" ,
+    "PR_LEN_ID" int,
     "PR_LEN_PositedAt" datetime,
     "PR_LEN_Reliability" decimal(5,2),
     "PR_LEN_PR_ID" number(10,0),

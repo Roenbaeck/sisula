@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_partner_AC_with_ONG_currently_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -33,7 +33,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_partner_AC_with_ONG_currently_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -59,7 +59,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_partner_AC_with_ONG_currently_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_partner_AC_with_ONG_currently" int,
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_partner_AC_with_ONG_currently_PositedAt" datetime,
     "AC_partner_AC_with_ONG_currently_Positor" tinyint,
     "AC_partner_AC_with_ONG_currently_Reliability" decimal(5,2),
@@ -88,7 +88,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_partner_AC_with_ONG_currently" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_partner_AC_with_ONG_currently" int,
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -134,7 +134,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_partner_AC_with_ONG_currently" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_partner_AC_with_ONG_currently" int,
-    "AC_partner_AC_with_ONG_currently_ID" ,
+    "AC_partner_AC_with_ONG_currently_ID" int,
     "AC_ID_partner" smallint, 
     "AC_ID_with" smallint, 
     "ONG_ID_currently" tinyint,
@@ -178,7 +178,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_subset_PN_of_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_subset_PN_of" int,
-    "AC_subset_PN_of_ID" ,
+    "AC_subset_PN_of_ID" int,
     "AC_subset_PN_of_PositedAt" datetime,
     "AC_subset_PN_of_Positor" tinyint,
     "AC_subset_PN_of_Reliability" decimal(5,2),
@@ -206,7 +206,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_subset_PN_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_subset_PN_of" int,
-    "AC_subset_PN_of_ID" ,
+    "AC_subset_PN_of_ID" int,
     "AC_ID_subset" smallint, 
     "PN_ID_of" bigint, 
     "AC_subset_PN_of_PositedAt" datetime,
@@ -247,7 +247,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_subset_PN_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_subset_PN_of" int,
-    "AC_subset_PN_of_ID" ,
+    "AC_subset_PN_of_ID" int,
     "AC_ID_subset" smallint, 
     "PN_ID_of" bigint, 
     "AC_subset_PN_of_PositedAt" datetime,
@@ -287,7 +287,7 @@ CREATE OR REPLACE FUNCTION ties."rEV_in_AC_wasCast_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_in_AC_wasCast" int,
-    "EV_in_AC_wasCast_ID" ,
+    "EV_in_AC_wasCast_ID" int,
     "EV_in_AC_wasCast_PositedAt" datetime,
     "EV_in_AC_wasCast_Positor" tinyint,
     "EV_in_AC_wasCast_Reliability" decimal(5,2),
@@ -315,7 +315,7 @@ CREATE OR REPLACE FUNCTION ties."rEV_in_AC_wasCast" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_in_AC_wasCast" int,
-    "EV_in_AC_wasCast_ID" ,
+    "EV_in_AC_wasCast_ID" int,
     "EV_ID_in" numeric(12,0), 
     "AC_ID_wasCast" smallint, 
     "EV_in_AC_wasCast_PositedAt" datetime,
@@ -356,7 +356,7 @@ CREATE OR REPLACE FUNCTION ties."fEV_in_AC_wasCast" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_EV_in_AC_wasCast" int,
-    "EV_in_AC_wasCast_ID" ,
+    "EV_in_AC_wasCast_ID" int,
     "EV_ID_in" numeric(12,0), 
     "AC_ID_wasCast" smallint, 
     "EV_in_AC_wasCast_PositedAt" datetime,
@@ -395,7 +395,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_part_PR_in_RAT_got_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -420,7 +420,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_part_PR_in_RAT_got_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -446,7 +446,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_part_PR_in_RAT_got_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_part_PR_in_RAT_got" int,
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_part_PR_in_RAT_got_PositedAt" datetime,
     "AC_part_PR_in_RAT_got_Positor" tinyint,
     "AC_part_PR_in_RAT_got_Reliability" decimal(5,2),
@@ -475,7 +475,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_part_PR_in_RAT_got" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_part_PR_in_RAT_got" int,
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -521,7 +521,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_part_PR_in_RAT_got" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_part_PR_in_RAT_got" int,
-    "AC_part_PR_in_RAT_got_ID" ,
+    "AC_part_PR_in_RAT_got_ID" int,
     "AC_ID_part" smallint, 
     "PR_ID_in" number(10,0), 
     "RAT_ID_got" tinyint,
@@ -564,7 +564,7 @@ CREATE OR REPLACE FUNCTION ties."rST_at_PR_isPlaying_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime
@@ -587,7 +587,7 @@ CREATE OR REPLACE FUNCTION ties."fST_at_PR_isPlaying_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime
@@ -611,7 +611,7 @@ CREATE OR REPLACE FUNCTION ties."rST_at_PR_isPlaying_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_at_PR_isPlaying" int,
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_at_PR_isPlaying_PositedAt" datetime,
     "ST_at_PR_isPlaying_Positor" tinyint,
     "ST_at_PR_isPlaying_Reliability" decimal(5,2),
@@ -640,7 +640,7 @@ CREATE OR REPLACE FUNCTION ties."rST_at_PR_isPlaying" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_at_PR_isPlaying" int,
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime,
@@ -684,7 +684,7 @@ CREATE OR REPLACE FUNCTION ties."fST_at_PR_isPlaying" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_ST_at_PR_isPlaying" int,
-    "ST_at_PR_isPlaying_ID" ,
+    "ST_at_PR_isPlaying_ID" int,
     "ST_ID_at" int, 
     "PR_ID_isPlaying" number(10,0), 
     "ST_at_PR_isPlaying_ChangedAt" datetime,
@@ -726,7 +726,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_parent_AC_child_PAT_having_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_parent_AC_child_PAT_having" int,
-    "AC_parent_AC_child_PAT_having_ID" ,
+    "AC_parent_AC_child_PAT_having_ID" int,
     "AC_parent_AC_child_PAT_having_PositedAt" datetime,
     "AC_parent_AC_child_PAT_having_Positor" tinyint,
     "AC_parent_AC_child_PAT_having_Reliability" decimal(5,2),
@@ -754,7 +754,7 @@ CREATE OR REPLACE FUNCTION ties."rAC_parent_AC_child_PAT_having" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_parent_AC_child_PAT_having" int,
-    "AC_parent_AC_child_PAT_having_ID" ,
+    "AC_parent_AC_child_PAT_having_ID" int,
     "AC_ID_parent" smallint, 
     "AC_ID_child" smallint, 
     "PAT_ID_having" tinyint,
@@ -797,7 +797,7 @@ CREATE OR REPLACE FUNCTION ties."fAC_parent_AC_child_PAT_having" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_AC_parent_AC_child_PAT_having" int,
-    "AC_parent_AC_child_PAT_having_ID" ,
+    "AC_parent_AC_child_PAT_having_ID" int,
     "AC_ID_parent" smallint, 
     "AC_ID_child" smallint, 
     "PAT_ID_having" tinyint,
@@ -838,7 +838,7 @@ CREATE OR REPLACE FUNCTION ties."rPR_content_ST_location_EV_of_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
@@ -863,7 +863,7 @@ CREATE OR REPLACE FUNCTION ties."fPR_content_ST_location_EV_of_Posit" (
 )
 COPY GRANTS
 RETURNS TABLE (
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
@@ -889,7 +889,7 @@ CREATE OR REPLACE FUNCTION ties."rPR_content_ST_location_EV_of_Annex" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_content_ST_location_EV_of" int,
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_content_ST_location_EV_of_PositedAt" datetime,
     "PR_content_ST_location_EV_of_Positor" tinyint,
     "PR_content_ST_location_EV_of_Reliability" decimal(5,2),
@@ -918,7 +918,7 @@ CREATE OR REPLACE FUNCTION ties."rPR_content_ST_location_EV_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_content_ST_location_EV_of" int,
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
@@ -964,7 +964,7 @@ CREATE OR REPLACE FUNCTION ties."fPR_content_ST_location_EV_of" (
 COPY GRANTS
 RETURNS TABLE (
     "Metadata_PR_content_ST_location_EV_of" int,
-    "PR_content_ST_location_EV_of_ID" ,
+    "PR_content_ST_location_EV_of_ID" int,
     "PR_ID_content" number(10,0), 
     "ST_ID_location" int, 
     "EV_ID_of" numeric(12,0), 
