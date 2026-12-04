@@ -1743,60 +1743,62 @@
         for (var i = 0; i < 100 && DrawingEngine.running; i++) DrawingEngine.engine();
         expect(!DrawingEngine.running, 'the drawing did not finish in 100 frames');
     }
+    // a whole layout: a new one takes some hundreds of frames, and cooling ends any of them by about 2100
+    function settle() {
+        for (var i = 0; i < 3000 && DrawingEngine.running; i++) DrawingEngine.engine();
+        expect(!DrawingEngine.running, 'the layout did not settle in 3000 frames');
+    }
     function positions() { return Model.visibleNodes.map(n => [n.xPosition, n.yPosition]); }
     function samePositions(a, b) { return a.length === b.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.02); }
 
-    test('a fresh layout compacts at rest, but a partly positioned file does not', async function () {
-        var owners = '<anchor mnemonic="AA" descriptor="First" identity="int">PLACE</anchor><anchor mnemonic="BB" descriptor="Second" identity="int"/>';
-        function gap() { var [a, b] = ofType(NodeType.ANCHOR).map(c => c.node); return Math.hypot(a.xPosition - b.xPosition, a.yPosition - b.yPosition); }
-        Actions._applyLoadedModel(new DOMParser().parseFromString('<schema>' + owners.replace('PLACE', '') + '</schema>', 'text/xml'), false);
-        var before = gap(); finishDrawing();
-        expect(gap() < before * 0.6 && Model.version === 0, 'a fresh drawing did not compact in its initial history entry');
-        await load('<schema>' + owners.replace('PLACE', '<layout x="5000" y="100" fixed="true"/>') + '</schema>'); finishDrawing();
-        expect(gap() > 1000, 'a partly positioned drawing was silently packed');
+    test('a new layout untangles before its springs tighten, and a model with places is laid out with them tightened', async function () {
+        // the same new layout of the example (Placement puts a model without places by what is tied to what, the same way
+        // every time), without tightening and with it
+        function extent() {
+            var P = Model.visibleNodes.filter(n => n.type !== NodeType.EDGE), xs = P.map(n => n.xPosition), ys = P.map(n => n.yPosition);
+            return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+        }
+        var tightening = LayoutEngine.tightening;
+        try {
+            LayoutEngine.tightening = 1;
+            Actions._applyLoadedModel(new DOMParser().parseFromString(window.__MODELS['example.xml'], 'text/xml'), false);
+            settle();
+            var loose = extent();
+            LayoutEngine.tightening = tightening;
+            Actions._applyLoadedModel(new DOMParser().parseFromString(window.__MODELS['example.xml'], 'text/xml'), false);
+            expect(LayoutEngine.tightness === 0, 'a model without places did not start with the springs at their normal strength');
+            settle();
+            var from = LayoutEngine.growingFrom, tight = extent();
+            expect(LayoutEngine.tightness === 1 && from >= 10 && from <= LayoutEngine.coolingAfter / 2 && LayoutEngine.looseSteps === 2 * from,
+                'the springs did not grow once the graph had untangled, over as many steps again: from step ' + from + ' to ' + LayoutEngine.looseSteps);
+            expect(tight < 0.9 * loose && Model.version === 0,
+                'the tightened layout covers ' + Math.round(100 * tight / loose) + ' % of the loose one, or it took more than the initial history entry');
+            var saved = new XMLSerializer().serializeToString(Model.toXML(false));
+            LayoutEngine.loosen();
+            await load(saved);
+            expect(LayoutEngine.tightness === 1, 'a model with places was not laid out with the springs tightened');
+        } finally {
+            LayoutEngine.tightening = tightening;
+        }
     });
 
-    test('Compact shortens a leaf along the existing curve, but not into a foreign name', async function () {
-        var owner = placedAnchor('AA', 100, placedAttribute('ONE', 400, 100, '0 -50') + placedAttribute('TWO', 70, -90, '0 0'), true);
-        await load('<schema>' + owner + '</schema>');
-        Actions.compactLayout(); finishDrawing();
-        var leaf = ofType(NodeType.ATTRIBUTE)[0].node, edge = leaf.edges[0];
-        var t = (edge.xPosition - 100) / 150, x = leaf.xPosition, y = leaf.yPosition;
-        // Old control (250,50), endpoints (100,100) and (400,100): the retained quadratic must be the same arc.
-        expect(t > 0 && t < 0.95 && Math.abs(x - (100 + 300*t)) < 0.01 &&
-            Math.abs(y - (100 - 100*t*(1-t))) < 0.01 && Math.abs(edge.yPosition - (100 - 50*t)) < 0.01,
-            'the leaf did not move along the old curve: ' + [t, x, y]);
-
-        await load('<schema><knot mnemonic="BLK" descriptor="OccupiedByThisLongName" identity="int" dataRange="int"><layout x="200" y="200" fixed="true"/></knot>' + owner + '</schema>');
-        var knot = ofType(NodeType.KNOT)[0], label = sv(knot).nameElement;
-        DrawingEngine.draw();
-        var r = label.getBBox();
-        knot.node.xPosition += x - (r.x + r.width / 2);
-        knot.node.yPosition += y - (r.y + r.height / 2);
-        Actions.compactLayout(); finishDrawing();
-        var text = label.getBoundingClientRect(), glyph = sv(ofType(NodeType.ATTRIBUTE)[0]).graphicsElement.getBoundingClientRect();
-        expect(text.right < glyph.left || text.left > glyph.right || text.bottom < glyph.top || text.top > glyph.bottom, 'the shortened leaf covers the foreign name');
-    });
-
-    test('Compact closes an empty gap, keeps pins and bends, and is one undoable change', async function () {
-        var xml = '<schema>' + placedAnchor('AA', 100, placedAttribute('ONE', 200, 100, '10 40'), true)
-            + placedAnchor('BB', 1000, placedAttribute('TWO', 1100, 100, '0 -50')) + '</schema>';
-        await load(xml); finishDrawing();
-        var before = positions(), version = Model.version;
-        Actions.compactLayout(); finishDrawing();
-        var anchors = ofType(NodeType.ANCHOR), after = positions(), saved = new XMLSerializer().serializeToString(Model.toXML(false));
-        expect(anchors[0].getFixed() && anchors[0].node.xPosition === 100 && anchors[0].node.yPosition === 100, 'a pin moved');
-        expect(anchors[1].node.xPosition < 700 && DrawingEngine.paused && Model.version === version + 1, 'no gap closed or the history is wrong');
-        Actions.compactLayout(); finishDrawing();
-        expect(Model.version === version + 1, 'a no-op added an undo step');
-        ControlButtons.undo(); finishDrawing(); expect(samePositions(positions(), before), 'undo did not restore the old curves');
-        ControlButtons.redo(); finishDrawing(); expect(samePositions(positions(), after), 'redo did not restore the compacted curves');
-        DrawingEngine.start(true);
+    test('a tightened drawing does not swell when it is laid out again, Randomize is a new layout, and a saved drawing reopens as it was', async function () {
+        await load(window.__MODELS['example.xml']); settle();
+        var before = positions();
+        // Play: the springs stay as strong as they settled with, so nothing pulls the drawing apart
+        DrawingEngine.start(true); settle();
+        var moved = Math.max(...positions().map((p, i) => Math.hypot(p[0] - before[i][0], p[1] - before[i][1])));
+        expect(LayoutEngine.tightness === 1 && moved < 1, 'laying the settled drawing out again moved a construct ' + moved.toFixed(2) + ' px');
+        Actions.randomizeLayout();
+        expect(LayoutEngine.tightness === 0, 'Randomize did not start a new layout');
+        settle();
+        expect(LayoutEngine.tightness === 1, 'the randomized layout did not tighten');
+        var after = positions(), saved = new XMLSerializer().serializeToString(Model.toXML(false));
         await load(saved); finishDrawing();
-        expect(samePositions(positions(), after), 'reopening a saved drawing moved it');
+        expect(samePositions(positions(), after) && LayoutEngine.tightness === 1, 'reopening the saved drawing moved it');
     });
 
-    test('dragging cancels pending compaction, owns one frame, and leaves distant free nodes alone', async function () {
+    test('dragging owns one frame, and leaves distant free nodes alone', async function () {
         await load('<schema>' + placedAnchor('AA', 100, placedAttribute('ONE', 280, 100, '0 30'))
             + placedAnchor('BB', 1000, placedAttribute('TWO', 1250, 100, '0 -50')) + '</schema>');
         finishDrawing();
@@ -1813,11 +1815,6 @@
             var stale = queue.values().next().value;
             DrawingEngine.pause();
             expect(stale && !queue.size, 'Pause did not cancel the next frame');
-            Actions.compactLayout();
-            var before = positions(), version = Model.version;
-            window.dispatchEvent(new PointerEvent('pointerdown'));
-            frame();
-            expect(samePositions(positions(), before) && Model.version === version, 'a canceled plan still moved the drawing');
 
             var focus = ofType(NodeType.ANCHOR)[0], other = ofType(NodeType.ANCHOR)[1], far = [other.node, other.node.edges[0], ofType(NodeType.ATTRIBUTE)[1].node];
             var farPositions = far.map(n => [n.xPosition, n.yPosition]);
