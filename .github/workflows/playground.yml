@@ -1,0 +1,47 @@
+name: Publish Sisula playground
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Test the renderer and playground examples
+        run: node tests/run.js
+      - name: Stage the static site
+        run: |
+          mkdir -p _site/core _site/docs _site/tests/fixtures
+          cp index.html _site/
+          cp -R playground _site/
+          cp core/sisula.js _site/core/
+          cp docs/LANGUAGE.md _site/docs/
+          cp tests/fixtures/playground.json _site/tests/fixtures/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

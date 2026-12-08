@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122925">
+  <meta name="description" content="Try Sisula templates with JSON bindings in an interactive, local-first playground.">
+  <title>Sisula Playground</title>
+  <link rel="icon" href="playground/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="playground/style.css">
+  <script defer src="playground/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="braces" viewBox="0 0 24 24"><path d="M9 3H7c-2 0-2 2-2 4v2c0 2-1 3-3 3 2 0 3 1 3 3v2c0 2 0 4 2 4h2M15 3h2c2 0 2 2 2 4v2c0 2 1 3 3 3-2 0-3 1-3 3v2c0 2 0 4-2 4h-2"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <a class="brand" href="#top"><img src="playground/mark.svg" width="34" height="34" alt="">sisula</a>
+      <span class="brand-tag">Language tools</span>
+      <nav aria-label="Main navigation">
+        <a href="#reference"><svg class="icon"><use href="#book"/></svg>Reference</a>
+        <a href="https://github.com/Roenbaeck/sisula">GitHub <svg class="icon"><use href="#arrow"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <main id="top" class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <div class="eyebrow"><span class="accent-line"></span> Interactive evaluator</div>
+        <h1 id="title">Template <em>playground.</em></h1>
+        <p>Write a Sisula template, give it JSON data, and see the text it makes.</p>
+      </div>
+      <svg class="diagram" viewBox="0 0 280 88" aria-hidden="true">
+        <defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#b9c9b9"/></pattern></defs>
+        <rect width="280" height="88" rx="12" fill="url(#dots)"/>
+        <g fill="none" stroke="#688679" stroke-width="1.5"><path d="M70 23h18c22 0 14 21 35 21h7M70 65h18c22 0 14-21 35-21M169 44h36m-5-4 5 4-5 4"/></g>
+        <g fill="#f3f5ef" stroke="#bdcbbf"><rect x="6" y="10" width="65" height="26" rx="5"/><rect x="6" y="52" width="65" height="26" rx="5"/><rect x="208" y="31" width="64" height="26" rx="5"/></g>
+        <g fill="#325345" font-family="monospace" font-size="10" text-anchor="middle"><text x="38" y="27">TEMPLATE</text><text x="38" y="69">JSON</text><text x="240" y="48">TEXT</text></g>
+        <image href="playground/mark.svg" x="127" y="24" width="40" height="40"/>
+      </svg>
+    </section>
+
+    <section class="workbench" aria-label="Evaluator">
+      <div class="toolbar">
+        <div class="example-picker">
+          <label for="examples" class="eyebrow">Example library</label>
+          <select id="examples" disabled aria-describedby="example-note"><option>Loading examples…</option></select>
+        </div>
+        <button id="run" class="run" disabled><span aria-hidden="true">▶</span> Run template <kbd id="shortcut">Ctrl ↵</kbd></button>
+      </div>
+      <p id="example-note" class="example-note">Choose an example to explore.</p>
+      <div class="editors">
+        <section class="panel">
+          <div class="panel-head"><label for="template"><svg class="icon"><use href="#code"/></svg>Template</label><span class="filetype">Sisula</span></div>
+          <div class="editor">
+            <div class="gutter" aria-hidden="true"></div>
+            <pre class="highlight" aria-hidden="true"></pre>
+            <textarea id="template" aria-label="Sisula template" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><label for="bindings"><svg class="icon"><use href="#braces"/></svg>Bindings</label><span class="filetype">JSON</span></div>
+          <div class="editor">
+            <div class="gutter" aria-hidden="true"></div>
+            <pre class="highlight" aria-hidden="true"></pre>
+            <textarea id="bindings" aria-label="JSON bindings" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          </div>
+        </section>
+      </div>
+      <section class="result" aria-labelledby="result-title">
+        <div class="result-bar">
+          <h2 id="result-title"><svg class="icon"><use href="#terminal"/></svg>Rendered output</h2>
+          <span id="status" role="status">Loading</span>
+          <button id="copy" class="copy" disabled><svg class="icon"><use href="#copy-icon"/></svg>Copy</button>
+        </div>
+        <pre id="output" tabindex="0" aria-label="Rendered output text"></pre>
+      </section>
+    </section>
+    <noscript><p>JavaScript is required to run the Sisula evaluator. The reference below works without it.</p></noscript>
+    <p class="local-note"><span class="local-dot"></span> Runs in your browser. Your inputs stay on this device.</p>
+
+    <section id="reference" aria-labelledby="reference-title">
+      <div class="eyebrow"><span class="accent-line"></span> Field guide</div>
+      <div class="guide-head"><h2 id="reference-title">Language reference</h2><a id="open-spec" href="docs/LANGUAGE.md">Full specification <svg class="icon"><use href="#book"/></svg></a></div>
+      <div class="cards">
+        <article><span class="card-no">01 / TOKENS</span><h3>Insert a value</h3><code>$star.name$</code><p>A token reads a path from the bindings. Use dots for properties and <code>[0]</code> for array elements. Missing paths render as empty text.</p></article>
+        <article><span class="card-no">02 / LOOPS</span><h3>Repeat a section</h3><code>$/ foreach s in stars</code><p>Close with <code>$/ endfor</code>. Add <code>where</code> to filter or <code>order by</code> to sort. Use <code>${not s.last() ? ","}$</code> for a comma between items.</p></article>
+        <article><span class="card-no">03 / CONDITIONS</span><h3>Choose a branch</h3><code>${star.visible ? "up" : "down"}$</code><p>Choose between two literal strings, or omit the false branch for no text. For whole template sections use <code>$/ if</code>, optional <code>$/ else</code>, and <code>$/ endif</code>.</p></article>
+        <article><span class="card-no">04 / ESCAPING</span><h3>Write SQL literals</h3><code>$'star.name'$</code><p>Quote and escape a value as a SQL string. Use <code>$|note|$</code> inside a single-line SQL comment. Plain tokens insert text verbatim.</p></article>
+        <article><span class="card-no">05 / BLOCKS</span><h3>Mix in plain text</h3><code>/*~ $star.name$ ~*/</code><p>With block markers, only the enclosed text is evaluated. Without markers, the entire template is a Sisula script.</p></article>
+        <article><span class="card-no">06 / COMMENTS</span><h3>Leave a note</h3><code>$- explain this line</code><p>A line starting with <code>$-</code> disappears, newline and all. Use <code>$- note -$</code> inside a line to remove just the comment.</p></article>
+      </div>
+    </section>
+  </main>
+  <dialog id="spec" aria-labelledby="spec-title">
+    <div class="result-bar">
+      <h2 id="spec-title"><svg class="icon"><use href="#book"/></svg>Language specification</h2>
+      <form method="dialog"><button class="copy" autofocus>Close</button></form>
+    </div>
+    <pre id="spec-text" tabindex="0" aria-label="Full language reference"></pre>
+  </dialog>
+  <footer class="wrap"><span>sisula <span class="sep">/</span> simple substitution language</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

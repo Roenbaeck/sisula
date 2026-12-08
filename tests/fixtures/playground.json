@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Build a SELECT",
+    "description": "Loop over columns, adding a comma only between items.",
+    "template": "SELECT\n$/ foreach c in columns\n  $c$${not c.last() ? \",\"}$\n$/ endfor\nFROM $schema$.$table$;",
+    "bindings": { "schema": "observatory", "table": "stars", "columns": ["name", "magnitude", "distance"] },
+    "expected": "SELECT\n  name,\n  magnitude,\n  distance\nFROM observatory.stars;"
+  },
+  {
+    "name": "Hello, explorer",
+    "description": "Start with a token. Change the name in the bindings and run it again.",
+    "template": "Hello, $explorer.name$!\nNext stop: ${route[0]}$.",
+    "bindings": { "explorer": { "name": "Ada" }, "route": ["Europa", "Titan"] },
+    "expected": "Hello, Ada!\nNext stop: Europa."
+  },
+  {
+    "name": "Filter a star catalog",
+    "description": "Keep visible stars and sort them by magnitude, brightest first.",
+    "template": "$/ foreach s in stars where s.visible order by s.mag\n$s.name$ ($s.mag$)\n$/ endfor",
+    "bindings": { "stars": [{ "name": "Vega", "mag": 0.03, "visible": true }, { "name": "Polaris", "mag": 1.98, "visible": false }, { "name": "Sirius", "mag": -1.46, "visible": true }] },
+    "expected": "Sirius (-1.46)\nVega (0.03)\n"
+  },
+  {
+    "name": "Switch a message",
+    "description": "Flip the boolean to choose the other branch. The template comment never appears in the result.",
+    "template": "$- Report the current telescope status.\n$/ if telescope.online\n$telescope.name$ is ready to observe.\n$/ else\n$telescope.name$ is offline.\n$/ endif",
+    "bindings": { "telescope": { "name": "Meridian", "online": true } },
+    "expected": "Meridian is ready to observe.\n"
+  },
+  {
+    "name": "Quote SQL safely",
+    "description": "Compare a quoted literal and a single-line comment with the same input.",
+    "template": "-- Note: $|note|$\nINSERT INTO logbook (note)\nVALUES ($'note'$);",
+    "bindings": { "note": "Tonight's target:\nOrion" },
+    "expected": "-- Note: Tonight's target: Orion\nINSERT INTO logbook (note)\nVALUES ('Tonight''s target:\\nOrion');"
+  }
+]
