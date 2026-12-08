@@ -1,0 +1,56 @@
+[
+  {
+    "name": "first and last select literal text in a filtered, sorted loop",
+    "template": "$/ foreach c in columns where c.show order by c.n\n${c.first() ? \"SELECT \" : \"       \"}$${c.name}$${c.last() ? \" -- last item\" : \",\"}$\n$/ endfor",
+    "bindings": { "columns": [{ "n": 2, "name": "b", "show": true }, { "n": 0, "name": "hidden" }, { "n": 1, "name": "a", "show": true }] },
+    "expected": "SELECT a,\n       b -- last item\n"
+  },
+  {
+    "name": "nested loop scopes and an omitted false branch in an inline foreach",
+    "template": "$/ foreach t in tables\n[$/ foreach c in t.cols $c$${not c.last() ? \", \"}$$/ endfor]${not t.last() ? \";\"}$\n$/ endfor",
+    "bindings": { "tables": [{ "cols": ["a", "b"] }, { "cols": ["c"] }, { "cols": [] }] },
+    "expected": "[a, b];\n[c];\n[]\n"
+  },
+  {
+    "name": "question marks in conditions, doubled quotes, and punctuation in literals",
+    "template": "A${contains(label, \"?\") and not disabled ? \" \"\"yes\"\": ? }$ \" : \"\"}$B${missing ? \"no\"}$C",
+    "bindings": { "label": "ready?" },
+    "expected": "A \"yes\": ? }$ BC"
+  },
+  {
+    "name": "conditional branches are text, even inside another inline directive",
+    "template": "BEGIN $/ foreach c in cols ${c.last() ? \"$name$ $/ if x Y$/ endif $- keep -$ /*~\" : \"~*/\"}$$/ endfor END",
+    "bindings": { "cols": [1, 2], "name": "wrong", "x": true },
+    "expected": "BEGIN ~*/$name$ $/ if x Y$/ endif $- keep -$ /*~ END"
+  },
+  {
+    "name": "outside blocks and values from bindings are not evaluated",
+    "template": "${enabled ? \"outside\"}$ /*~$payload$:${enabled ? \"inside\"}$~*/",
+    "bindings": { "enabled": true, "payload": "${enabled ? \"wrong\"}$" },
+    "expected": "${enabled ? \"outside\"}$ ${enabled ? \"wrong\"}$:inside"
+  },
+  {
+    "name": "ordinary interpolation syntax without the closing dollar is still template text",
+    "template": "${enabled ? \"on\" : \"off\"} | ${enabled}$ | ${enabled ? \"on\"}$",
+    "bindings": { "enabled": true },
+    "expected": "${enabled ? \"on\" : \"off\"} | true | on"
+  },
+  {
+    "name": "an unquoted branch is an error even on the unselected side",
+    "template": "${enabled ? \"yes\" : name}$",
+    "bindings": { "enabled": true },
+    "error": "conditional token"
+  },
+  {
+    "name": "an absent condition is not an implicit true",
+    "template": "${ ? \"unexpected\"}$",
+    "bindings": {},
+    "error": "conditional token"
+  },
+  {
+    "name": "invalid conditions propagate the normal if error",
+    "template": "${x y z ? \"unexpected\"}$",
+    "bindings": {},
+    "error": "cannot parse condition"
+  }
+]

@@ -4,12 +4,12 @@
 // which is maintained separately and must track this file. See docs/LANGUAGE.md.
 
 var RE_FOREACH = /^\s*\$\/\s*foreach\s+(\w+)\s+in\s+(.+?)\s*$/i;
-var RE_FOREACH_INLINE = /^\s*\$\/\s*foreach\s+(\w+)\s+in\s+(.+?)\s+(.*?)\$\/\s*endfor\s*$/i;
-var RE_FOREACH_INLINE_EMBEDDED = /\$\/\s*foreach\s+(\w+)\s+in\s+(.+?)\s+(.*?)\$\/\s*endfor/gi;
+var INLINE_FOREACH_HEAD = "\\$\\/\\s*foreach\\s+(\\w+)\\s+in\\s+(.+?)\\s+";
+var INLINE_FOREACH_BODY = "(.*?)\\$\\/\\s*endfor";
+var RE_FOREACH_INLINE = new RegExp("^(\\s*" + INLINE_FOREACH_HEAD + ")" + INLINE_FOREACH_BODY + "\\s*$", "i");
+var INLINE_DIRECTIVE_SOURCE = "(" + INLINE_FOREACH_HEAD + ")" + INLINE_FOREACH_BODY +
+    "|(\\$\\/\\s*if\\s+)(.*?)\\$\\/\\s*endif\\s*";
 var RE_ENDFOR = /^\s*\$\/\s*endfor\s*$/i;
-// [\s\S] rather than the dotAll flag, which ES5 hosts such as Jint do not parse.
-var RE_IF_INLINE = /^\s*\$\/\s*if\s+([\s\S]*?)\s*\$\/\s*endif\s*$/i;
-var RE_IF_INLINE_EMBEDDED = /\$\/\s*if\s+(.*?)\$\/\s*endif\s*/gi;
 var RE_IF = /^\s*\$\/\s*if\s+(.+?)\s*$/i;
 var RE_ENDIF = /^\s*\$\/\s*endif\s*$/i;
 var RE_ELSE = /^\s*\$\/\s*else\s*$/i;
@@ -18,12 +18,17 @@ var RE_INLINE_COMMENT = /\$-.*?-\$/g;
 
 // Use ASCII-safe token patterns for Snowflake's JS engine compatibility.
 var PATH_SOURCE = "[A-Za-z0-9_]+(?:\\[\\d+\\])?(?:\\.[A-Za-z0-9_]+(?:\\[\\d+\\])?)*(?:\\(\\))?";
-// All three token forms in one pattern, so a single pass renders them. $'path'$ emits a
-// quoted SQL string literal and $|path|$ emits text that is safe on one SQL comment line.
+// In a condition two adjacent quote-delimited spans also cover a doubled quote inside a string.
+// Recognize malformed branches in a closed token too, but leave ordinary ${...} text alone.
+var STRING_SOURCE = '"(?:[^"\\r\\n]|"")*"';
+var CONDITIONAL_SOURCE = '\\$\\{((?:[^"{}?\\r\\n]|"[^"\\r\\n]*")*)\\?' +
+    '(?:[ \\t]*(' + STRING_SOURCE + ')[ \\t]*(?::[ \\t]*(' + STRING_SOURCE + ')[ \\t]*)?|[^{}\\r\\n]*)\\}\\$';
+var RE_CONDITIONAL = new RegExp(CONDITIONAL_SOURCE, "g");
 var TOKEN_PATTERN = new RegExp(
     "\\$'(" + PATH_SOURCE + ")'\\$" +
     "|\\$\\|(" + PATH_SOURCE + ")\\|\\$" +
-    "|\\$\\{?(" + PATH_SOURCE + ")\\}?\\$", "g");
+    "|\\$\\{?(" + PATH_SOURCE + ")\\}?\\$" +
+    "|" + CONDITIONAL_SOURCE, "g");
 
 var RE_FUNC_CALL = /^(\w+)\s*\(([\s\S]*)\)$/;
 var RE_METHOD_CALL = /^(\w+)\.(first|last|index|count)\s*\(\s*\)\s*$/i;
@@ -42,18 +47,28 @@ function sisulate(template, bindings) {
 
 function render(tpl, ctx, loopVars) {
     if (!tpl) return "";
-    if (tpl.indexOf("/*~") < 0 && loopVars === undefined) {
+    var syntax = tpl.indexOf("/*~") < 0 ? tpl : directiveView(tpl);
+    if (syntax.indexOf("/*~") < 0 && loopVars === undefined) {
         return renderScript(tpl, ctx, null);
     }
-    return renderBlocks(tpl, ctx, loopVars || null);
+    return renderBlocks(tpl, ctx, loopVars || null, syntax);
 }
 
-function renderBlocks(tpl, ctx, loopVars) {
+// Structural markers inside a conditional token are data. Match directives on this view,
+// then slice the original source at the same offsets; the view is never rendered.
+function directiveView(text) {
+    if (text.indexOf("${") < 0 || text.indexOf("?") < 0) return text;
+    return text.replace(RE_CONDITIONAL, function (token) {
+        return new Array(token.length + 1).join("_");
+    });
+}
+
+function renderBlocks(tpl, ctx, loopVars, syntax) {
     if (!tpl) return "";
     var sb = [];
     var i = 0;
     while (i < tpl.length) {
-        var open = tpl.indexOf("/*~", i);
+        var open = syntax.indexOf("/*~", i);
         if (open < 0) {
             sb.push(tpl.substring(i));
             break;
@@ -63,8 +78,8 @@ function renderBlocks(tpl, ctx, loopVars) {
         var pos = open + 3;
         var depth = 1;
         while (pos < tpl.length && depth > 0) {
-            var nextOpen = tpl.indexOf("/*~", pos);
-            var nextClose = tpl.indexOf("~*/", pos);
+            var nextOpen = syntax.indexOf("/*~", pos);
+            var nextClose = syntax.indexOf("~*/", pos);
             if (nextClose < 0) {
                 sb.push(tpl.substring(open));
                 i = tpl.length;
@@ -106,6 +121,17 @@ function opensBlockForeach(line) {
     return RE_FOREACH.test(line) && !/\$\/\s*endfor/i.test(line);
 }
 
+function stripInlineComments(line, syntax) {
+    if (line === syntax) return line.replace(RE_INLINE_COMMENT, "");
+    var parts = [], end = 0, m;
+    RE_INLINE_COMMENT.lastIndex = 0;
+    while ((m = RE_INLINE_COMMENT.exec(syntax)) !== null) {
+        parts.push(line.substring(end, m.index));
+        end = m.index + m[0].length;
+    }
+    return parts.join("") + line.substring(end);
+}
+
 function renderScript(text, ctx, loopVars) {
     if (!text) return "";
     var sb = [];
@@ -124,12 +150,16 @@ function renderScript(text, ctx, loopVars) {
             continue;
         }
 
-        line = line.replace(RE_INLINE_COMMENT, "");
+        var syntax = directiveView(line);
+        if (syntax.indexOf("$-") >= 0) {
+            line = stripInlineComments(line, syntax);
+            syntax = directiveView(line);
+        }
 
-        var mForInline = RE_FOREACH_INLINE.exec(line);
+        var mForInline = RE_FOREACH_INLINE.exec(syntax);
         if (mForInline) {
             pos = hasNewline ? (lineEnd + 1) : text.length;
-            var rendered = renderInlineForeachMatch(mForInline, ctx, loopVars);
+            var rendered = renderInlineForeachMatch(mForInline, line, ctx, loopVars);
             sb.push(rendered);
             if (hasNewline) sb.push("\n");
             continue;
@@ -148,7 +178,7 @@ function renderScript(text, ctx, loopVars) {
                 if (stopTrim > pos && text[stopTrim - 1] === "\r") stopTrim--;
                 var innerLine = text.substring(pos, stopTrim);
 
-                if (opensBlockForeach(innerLine)) depth++;
+                if (opensBlockForeach(directiveView(innerLine))) depth++;
                 else if (RE_ENDFOR.test(innerLine)) {
                     depth--;
                     if (depth === 0) {
@@ -192,31 +222,8 @@ function renderScript(text, ctx, loopVars) {
             continue;
         }
 
-        // Expand inline directives on content lines BEFORE checking block directives.
-        // This prevents inline $/ if ... $/ endif on a content line from being
-        // mistaken for a block-level if.
-        if (RE_FOREACH_INLINE_EMBEDDED.test(line)) {
-            line = expandInlineForeach(line, ctx, loopVars);
-        }
-        if (RE_IF_INLINE_EMBEDDED.test(line)) {
-            line = expandInlineIfs(line, ctx, loopVars);
-        }
-
-        var mIfInline = RE_IF_INLINE.exec(line);
-        if (mIfInline) {
-            var parts = splitInlineIfBody(mIfInline[1]);
-            var condResult = evalConditionInContext(parts.condition, ctx, loopVars);
-            var branch = condResult ? parts.whenTrue : parts.whenFalse;
-            if (branch) {
-                sb.push(renderInline(branch, ctx, loopVars));
-            }
-            if (hasNewline) sb.push("\n");
-            pos = hasNewline ? (lineEnd + 1) : text.length;
-            continue;
-        }
-
-        var mIf = RE_IF.exec(line);
-        if (mIf) {
+        if (opensBlockIf(syntax)) {
+            var mIf = RE_IF.exec(line);
             pos = hasNewline ? (lineEnd + 1) : text.length;
             var bodyStart = pos;
             var depth = 1;
@@ -232,7 +239,7 @@ function renderScript(text, ctx, loopVars) {
                 if (stopTrim > pos && text[stopTrim - 1] === "\r") stopTrim--;
                 var innerLine = text.substring(pos, stopTrim);
 
-                if (opensBlockIf(innerLine)) depth++;
+                if (opensBlockIf(directiveView(innerLine))) depth++;
                 else if (depth === 1 && RE_ELSE.test(innerLine)) {
                     elseFound = true;
                     trueBodyEnd = pos;
@@ -271,9 +278,7 @@ function renderScript(text, ctx, loopVars) {
             continue;
         }
 
-        if (line.trim().length > 0) {
-            sb.push(renderInline(line, ctx, loopVars));
-        }
+        sb.push(renderContent(line, ctx, loopVars, true));
         if (hasNewline) sb.push("\n");
         pos = hasNewline ? (lineEnd + 1) : text.length;
     }
@@ -522,32 +527,54 @@ function sqlComment(val) {
 function renderInline(text, ctx, loopVars) {
     if (!text) return "";
     TOKEN_PATTERN.lastIndex = 0;
-    // One pass over all three forms. A second pass could reinterpret dollars that came
+    // One pass over all token forms. A second pass could reinterpret dollars that came
     // from a rendered value rather than from the template.
     // Test groups by truthiness: paths are never empty, and some ES5 hosts (Jint 2) pass ""
     // rather than undefined for a group that did not take part in the match.
-    return text.replace(TOKEN_PATTERN, function (match, literalPath, commentPath, plainPath) {
+    return text.replace(TOKEN_PATTERN, function (match, literalPath, commentPath, plainPath, condition, whenTrue, whenFalse) {
         if (literalPath) return sqlLiteral(resolvePath(ctx, loopVars, literalPath));
         if (commentPath) return sqlComment(resolvePath(ctx, loopVars, commentPath));
-        var result = resolvePath(ctx, loopVars, plainPath);
-        return result !== null ? result : "";
+        if (plainPath) return resolvePath(ctx, loopVars, plainPath);
+        if (!condition.trim() || !whenTrue) {
+            throw new Error('Sisula: expected conditional token ${condition ? "text" : "other text"}$ (the else branch is optional).');
+        }
+        var literal = evalConditionInContext(condition, ctx, loopVars) ? whenTrue : whenFalse;
+        return literal ? unquoteString(literal) : "";
     });
 }
 
-function expandInlineForeach(text, ctx, loopVars) {
-    if (!text) return text;
-    RE_FOREACH_INLINE_EMBEDDED.lastIndex = 0;
-    return text.replace(RE_FOREACH_INLINE_EMBEDDED, function (match) {
-        var m = new RegExp(RE_FOREACH_INLINE_EMBEDDED.source, "i").exec(match);
-        if (!m) return match;
-        return renderInlineForeachMatch(m, ctx, loopVars);
-    });
+function renderContent(text, ctx, loopVars, omitBlank) {
+    if (text.indexOf("$/") < 0) return omitBlank && !text.trim() ? "" : renderInline(text, ctx, loopVars);
+    var syntax = directiveView(text);
+    var directives = new RegExp(INLINE_DIRECTIVE_SOURCE, "gi");
+    var output = [], pending = "", end = 0, m;
+    while ((m = directives.exec(syntax)) !== null) {
+        pending += text.substring(end, m.index);
+        if (m[1]) {
+            // A completed iteration is output, not more template source.
+            output.push(renderInline(pending, ctx, loopVars), renderInlineForeachMatch(m, text, ctx, loopVars));
+            pending = "";
+        } else {
+            var body = text.substr(m.index + m[5].length, m[6].length);
+            var parts = splitInlineIfBody(body);
+            var branch = evalConditionInContext(parts.condition, ctx, loopVars) ? parts.whenTrue : parts.whenFalse;
+            if (branch.indexOf("$/") >= 0) {
+                output.push(renderInline(pending, ctx, loopVars), renderContent(branch, ctx, loopVars, false));
+                pending = "";
+            } else pending += branch;
+        }
+        end = m.index + m[0].length;
+    }
+    pending += text.substring(end);
+    if (omitBlank && !output.length && !pending.trim()) return "";
+    output.push(renderInline(pending, ctx, loopVars));
+    return output.join("");
 }
 
-function renderInlineForeachMatch(match, ctx, loopVars) {
-    var varName = match[1];
-    var spec = match[2].trim();
-    var inlineBody = match[3];
+function renderInlineForeachMatch(match, text, ctx, loopVars) {
+    var varName = match[2];
+    var spec = match[3].trim();
+    var inlineBody = text.substr(match.index + match[1].length, match[4].length);
 
     var parsed = parseForeachSpec(spec);
     var items = prepareForeachItems(ctx, loopVars, parsed.path, parsed.whereExpr, parsed.orderPath, parsed.orderDesc, varName);
@@ -565,27 +592,9 @@ function renderInlineForeachMatch(match, ctx, loopVars) {
             last: idx === items.length - 1
         };
 
-        var iterationContent = inlineBody;
-        if (RE_IF_INLINE_EMBEDDED.test(iterationContent)) {
-            iterationContent = expandInlineIfs(iterationContent, ctx, childVars);
-        }
-        iterationContent = expandInlineForeach(iterationContent, ctx, childVars);
-        sb.push(renderInline(iterationContent, ctx, childVars));
+        sb.push(renderContent(inlineBody, ctx, childVars, false));
     }
     return sb.join("");
-}
-
-function expandInlineIfs(text, ctx, loopVars) {
-    if (!text) return text;
-    RE_IF_INLINE_EMBEDDED.lastIndex = 0;
-    return text.replace(RE_IF_INLINE_EMBEDDED, function (match) {
-        var m = new RegExp(RE_IF_INLINE_EMBEDDED.source, "i").exec(match);
-        if (!m) return match;
-        var parts = splitInlineIfBody(m[1]);
-        var condResult = evalConditionInContext(parts.condition, ctx, loopVars);
-        var branch = condResult ? parts.whenTrue : parts.whenFalse;
-        return branch || "";
-    });
 }
 
 function evalConditionOnItem(itemObj, varName, expr, loopVars) {
@@ -827,6 +836,10 @@ function splitArgs(argList) {
     return parts;
 }
 
+function unquoteString(literal) {
+    return literal.substring(1, literal.length - 1).replace(/""/g, '"');
+}
+
 function resolveOperand(token, itemObj, varName, loopVars) {
     if (!token || !token.trim()) return null;
     token = token.trim();
@@ -835,7 +848,7 @@ function resolveOperand(token, itemObj, varName, loopVars) {
             throw new Error("Sisula string literals must use double quotes (\"value\").");
         }
         if (token[0] === '"' && token[token.length - 1] === '"') {
-            return token.substring(1, token.length - 1).replace(/""/g, '"');
+            return unquoteString(token);
         }
     }
     if (token.toLowerCase() === "true") return true;
@@ -978,10 +991,11 @@ function splitInlineIfBody(body) {
 
 function splitInlineIfBranches(remainder) {
     if (!remainder) return { whenTrue: remainder || "", whenFalse: "" };
+    var syntax = directiveView(remainder);
     var depth = 0;
     var index = 0;
     while (index < remainder.length) {
-        var marker = remainder.indexOf("$/", index);
+        var marker = syntax.indexOf("$/", index);
         if (marker < 0) break;
         var keywordStart = marker + 2;
         while (keywordStart < remainder.length && isWhitespace(remainder[keywordStart])) keywordStart++;
