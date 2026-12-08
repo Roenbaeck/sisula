@@ -13,9 +13,11 @@ let deadline;
 
 // Each capture corresponds to a color. Unmatched text is always left verbatim.
 const bracedToken = /\$\{(?:[^{}"\r\n]|"[^"\r\n]*")*\}\$/;
+const pathSegment = /[\p{L}\p{Nd}_]+(?:\[[0-9]+\])?/u.source;
+const pathSource = pathSegment + '(?:\\.' + pathSegment + ')*(?:\\(\\))?';
 const scriptTokens = new RegExp(
     /(^[ \t]*\$-[^\n]*|\$-[^\n]*?-\$)|(\$\/[ \t]*(?:foreach|endfor|if|else|endif)\b)/.source +
-    '|(' + bracedToken.source + '|' + /\$'[\w.[\]()]+?'\$|\$\|[\w.[\]()]+?\|\$|\$[\w.[\]()]+\$/.source + ')', 'gmi');
+    '|(' + bracedToken.source + "|\\$'" + pathSource + "'\\$|\\$\\|" + pathSource + "\\|\\$|\\$" + pathSource + '\\$)', 'gmiu');
 const blockMarkers = new RegExp(bracedToken.source + '|' + /\/\*~|~\*\//.source, 'g');
 const jsonTokens = /("(?:\\.|[^"\\\n])*"(?=\s*:))|("(?:\\.|[^"\\\n])*")|(-?\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b|\b(?:true|false|null)\b)/gi;
 

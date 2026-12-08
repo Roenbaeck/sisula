@@ -1,5 +1,23 @@
 [
   {
+    "name": "Unicode property names work in plain, braced and escaped tokens",
+    "template": "$VAR.ÅÄÖ$|${VAR.ÅÄÖ}$|$'VAR.ÅÄÖ'$|$|VAR.ÅÄÖ|$",
+    "bindings": { "VAR": { "ÅÄÖ": "åäö" } },
+    "expected": "åäö|åäö|'åäö'|åäö"
+  },
+  {
+    "name": "Unicode letters and decimal digits in indexed paths and loop properties",
+    "template": "$/ foreach r in rows\n$名[0].𐐀$:$r.π٢$:$r.無$!\n$/ endfor",
+    "bindings": { "名": [{ "𐐀": "first" }], "rows": [{ "π٢": 2 }] },
+    "expected": "first:2:!\n"
+  },
+  {
+    "name": "Unicode punctuation is not a path character and does not consume the next token",
+    "template": "$bad—$ok$",
+    "bindings": { "bad—": "wrong", "ok": "right" },
+    "expected": "$bad—right"
+  },
+  {
     "name": "an array has no length",
     "template": "n=$list.length$.",
     "bindings": { "list": [ 1, 2, 3 ] },

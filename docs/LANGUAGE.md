@@ -5,7 +5,7 @@ This document describes the Sisula template language. The reference implementati
 Blocks and tokens
 - Template blocks are delimited by `/*~ ... ~*/`. Everything outside blocks is passed through unchanged. If a template has no `/*~ ... ~*/` delimiters, the entire template is treated as a Sisula script (tokens + line directives).
 - Tokens are written as `$path.to.value$` or `${path.to.value}$` and support bracket indexing (e.g. `source.parts[0].name`). Token values are resolved against the JSON bindings or loop variables.
-- Path segments may use Unicode letters (e.g. `$VARIABLES.ÅÄÖ$`); they are quoted appropriately in JSON queries.
+- Path segments may contain Unicode letters, decimal digits, and `_`. For example, with bindings `{"VAR":{"ÅÄÖ":"åäö"}}`, `$VAR.ÅÄÖ$` renders `åäö`. Names match the JSON keys exactly; letters are not case-folded or normalized.
 
 Escaping token forms
 - `$'path'$` renders the value as a **quoted SQL string literal**, including the surrounding quotes. Use it everywhere a value lands inside a literal:
