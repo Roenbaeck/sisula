@@ -53,7 +53,8 @@ natural keys, deletability, encryption, and the knot roles of two ties moved fro
 others. For bitemporal and concurrent reliance temporal there is a copy of each (`sqlserver-<name>-bi.xml`, `-crt.xml`, made by
 `tools/make-sqlserver-bi-crt-models.ps1`) and `sqlserver-tieflags-bi/-crt` with every tie idempotent and assertive. `sqlserver-triggers.xml`,
 `-bi.xml` and `-crt.xml` are written for the trigger tests below, and `sqlserver-keys.xml`, `-bi.xml` and `-crt.xml` (the routes of `keys`
-on `sqlserver-base`) for the natural key tests. `lint-sql.ps1` and `hosted-check.ps1` leave the SQL Server models out: they are about Snowflake SQL.
+on `sqlserver-base`) for the natural key tests. `lint-sql.ps1` leaves the SQL Server models out (it knows the SQL of the other databases), and
+`hosted-check.ps1` takes only the models whose metadata says Snowflake: the generator it runs is the one for Snowflake.
 
 Their golden files were the output of the **original sisulets**, run unmodified (apart from the defects the port corrected, listed in Anchor's
 handover) by `tools/golden.ps1`: the original engine under Jint, with `prompt()` answering its default. So the SQL Server templates were checked
