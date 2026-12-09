@@ -60,11 +60,13 @@
         sv(component).graphicsElement.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     }
     function closeOverlays() {
-        ['codePopover', 'contextMenu', 'urlPopover'].forEach(function (id) {
+        ['contextMenu', 'urlPopover'].forEach(function (id) {
             var e;
             while ((e = document.getElementById(id))) e.parentNode.removeChild(e);
         });
         Array.prototype.forEach.call(document.querySelectorAll('.modalBackground, #modalBackground'), function (e) { e.parentNode.removeChild(e); });
+        var code = document.getElementById('codeView');
+        if (code && code.open) code.close();
     }
 
     // --- loading and saving -------------------------------------------------------------------------------------------
@@ -810,31 +812,49 @@
         var mean = lengths.reduce(function (s, l) { return s + l; }, 0) / lengths.length;
         expect(mean < Math.max(width, height) / 2, 'the edges are ' + mean.toFixed(0) + ' long on average in a model that is ' + width.toFixed(0) + ' by ' + height.toFixed(0));
     });
-    test('code that is shown can be copied and downloaded as a file', async function () {
+    test('code that is shown can be copied and downloaded as a file, and is not edited there', async function () {
         await load(window.__MODELS['example.xml']);
         var written = [], saved = [], realBlob = Actions.downloadBlob;
+        var panelWasOpen = Outline.isOpen, panelView = Outline.view;
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: function (s) { written.push(s); return Promise.resolve(); } }, configurable: true });
         Actions.downloadBlob = function (blob, name) { saved.push({ blob: blob, name: name }); };
         try {
-            var kinds = [['generateXML', /\.xml$/, 'Download .xml', 'application/xml'], ['generateBindings', /\.json$/, 'Download .json', 'application/json'], ['generateSQL', /\.sql$/, 'Download .sql', 'text/plain']];
+            // what is generated, the name of its download, its media type, and a part of its language that is colored
+            var kinds = [['generateXML', /\.xml$/, 'Download .xml', 'application/xml', '.tk-tag'], ['generateBindings', /\.json$/, 'Download .json', 'application/json', '.tk-key'], ['generateSQL', /\.sql$/, 'Download .sql', 'text/plain', '.tk-kw']];
+            var dialog = document.getElementById('codeView'), code = document.getElementById('codeText');
             for (var i = 0; i < kinds.length; i++) {
                 closeOverlays(); written.length = 0; saved.length = 0;
                 Actions[kinds[i][0]]();
-                for (var w = 0; w < 80 && !document.querySelector('#codePopover .codebar'); w++) await sleep(50);
-                var bar = document.querySelector('#codePopover .codebar');
-                expect(bar, kinds[i][0] + ' has no buttons to copy and download');
-                var buttons = bar.querySelectorAll('button');
-                expect(buttons.length === 2 && buttons[0].textContent === 'Copy' && buttons[1].textContent === kinds[i][2], kinds[i][0] + ' has the buttons ' + Array.prototype.map.call(buttons, function (b) { return b.textContent; }).join(', '));
-                var shown = document.querySelector('#codePopover #content').textContent;
+                for (var w = 0; w < 80 && !(dialog.open && code.querySelector('pre')); w++) await sleep(50);
+                expect(dialog.open, kinds[i][0] + ' opened no dialog');
+                var copy = document.getElementById('codeCopy'), download = document.getElementById('codeDownload');
+                expect(copy.textContent === 'Copy' && !download.hidden && download.textContent === kinds[i][2], kinds[i][0] + ' has the buttons ' + copy.textContent + ', ' + download.textContent);
+                var shown = code.textContent;
                 expect(shown.length > 200, kinds[i][0] + ' shows nothing');
-                buttons[0].click(); await sleep(100);
+                expect(!code.isContentEditable && !dialog.querySelector('[contenteditable]') && !dialog.querySelector('textarea'), kinds[i][0] + ': what is shown can be edited, as if that changed the model');
+                expect(code.querySelectorAll(kinds[i][4]).length > 10, kinds[i][0] + ': the text is not in the colors of its language');
+                expect(document.getElementById('codeEdit').hidden === (kinds[i][0] !== 'generateXML'), kinds[i][0] + ': the way to the XML tab is ' + (document.getElementById('codeEdit').hidden ? 'missing' : 'shown'));
+                if (kinds[i][0] === 'generateXML') {
+                    // the XML is the model, as XML that reads back: an element on each line, and no text between them
+                    var doc = new DOMParser().parseFromString(shown, 'application/xml'), root = doc.documentElement;
+                    expect(!doc.querySelector('parsererror') && root.nodeName === 'schema' && doc.querySelectorAll('schema > anchor').length === ofType(NodeType.ANCHOR).length, 'the XML shown is not the model');
+                    expect(shown.split('\n').length > 50 && Array.prototype.every.call(root.childNodes, function (n) { return n.nodeType !== 3 || !n.nodeValue.trim(); }), 'the XML shown is not written one element to a line');
+                }
+                copy.click(); await sleep(100);
                 expect(written.length === 1 && written[0] === shown, kinds[i][0] + ': the copy is not what is shown');
-                buttons[1].click(); await sleep(100);
+                download.click(); await sleep(100);
                 expect(saved.length === 1 && kinds[i][1].test(saved[0].name) && saved[0].blob.type.indexOf(kinds[i][3]) === 0, kinds[i][0] + ': the download is ' + (saved[0] && saved[0].name + ' ' + saved[0].blob.type));
                 var text = await new Promise(function (resolve) { var r = new FileReader(); r.onload = function () { resolve(r.result); }; r.readAsText(saved[0].blob); });
                 expect(text === shown, kinds[i][0] + ': the file is not what is shown');
             }
-        } finally { delete navigator.clipboard; Actions.downloadBlob = realBlob; closeOverlays(); }
+            // the XML is edited in the XML tab of the panel, which the dialog of the XML leads to
+            Actions.generateXML(); await sleep(100);
+            document.getElementById('codeEdit').click(); await sleep(100);
+            expect(!dialog.open && Outline.isOpen && Outline.view === 'xml' && !document.getElementById('view-xml').hidden, 'the dialog did not lead to the XML tab');
+        } finally {
+            delete navigator.clipboard; Actions.downloadBlob = realBlob; closeOverlays();
+            Outline.showView(panelView); Outline.setOpen(panelWasOpen, true);
+        }
     });
 
     test('the documentation is a page that tells the model: every construct, its description, what it is tied to, and links that lead somewhere', async function () {
@@ -1389,7 +1409,7 @@
         record('sql.tables.sqlserver.uni', (sql.match(/CREATE TABLE/g) || []).length);
         Actions.generateXML();
         await sleep(500);
-        expect(document.getElementById('codePopover'), 'no XML popover');
+        expect(document.getElementById('codeView').open, 'the XML is not shown');
         closeOverlays();
         closeOverlays();
     });
@@ -1531,8 +1551,21 @@
         expect(!document.querySelector(selector), name + ' was not closed by Escape');
         closeOverlays();
     }
-    test('the SQL and XML dialog has a close button that shows, and Escape closes it', async function () {
-        await checkDialog('the XML dialog', function () { Actions.generateXML(); }, '#codePopover');
+    // The dialog of the code is a modal <dialog>: the browser closes it on Escape (a key event made by a script does not do that,
+    // so what is checked is that it is modal), and it closes with its button and with a click beside it.
+    test('the dialog of SQL, XML and JSON is modal, has a close button that shows, and closes with it and with a click beside it', async function () {
+        await load(window.__MODELS['example.xml']);
+        var dialog = document.getElementById('codeView');
+        Actions.generateXML(); await sleep(300);
+        expect(dialog.open && dialog.matches(':modal'), 'the XML dialog did not open as a modal dialog');
+        var button = dialog.querySelector('.close'), box = button.getBoundingClientRect(), icon = button.querySelector('svg');
+        expect(box.width >= 24 && box.height >= 24 && icon && icon.getBoundingClientRect().width > 10 && getComputedStyle(icon).stroke !== 'none', 'the close button is ' + Math.round(box.width) + 'x' + Math.round(box.height) + ', with ' + (icon ? 'an icon that does not show' : 'no icon'));
+        button.click();
+        expect(!dialog.open && !document.getElementById('codeText').firstChild, 'the close button did not close it, or the text was kept');
+        Actions.generateXML(); await sleep(300);
+        dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(!dialog.open, 'a click beside the dialog did not close it');
+        closeOverlays();
     });
     test('the page dialog (Help, About) has a close button that shows, and Escape closes it', async function () {
         await checkDialog('the About dialog', function () { Actions.openAbout(); }, '#urlPopover');
