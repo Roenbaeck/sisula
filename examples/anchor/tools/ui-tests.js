@@ -60,13 +60,11 @@
         sv(component).graphicsElement.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     }
     function closeOverlays() {
-        ['contextMenu', 'urlPopover'].forEach(function (id) {
-            var e;
-            while ((e = document.getElementById(id))) e.parentNode.removeChild(e);
-        });
+        var e;
+        while ((e = document.getElementById('contextMenu'))) e.parentNode.removeChild(e);
         Array.prototype.forEach.call(document.querySelectorAll('.modalBackground, #modalBackground'), function (e) { e.parentNode.removeChild(e); });
-        var code = document.getElementById('codeView');
-        if (code && code.open) code.close();
+        if (document.getElementById('codeView').open) CodeView.close();
+        if (document.getElementById('pageView').open) PageView.close();
     }
 
     // --- loading and saving -------------------------------------------------------------------------------------------
@@ -1461,19 +1459,17 @@
         function recorder(name) { return function () { calls.push(name + '(' + (name === 'Actions.selectNode' ? '<id>' : Array.prototype.map.call(arguments, show).join(', ')) + ')'); }; }
         // a few menu items call a function of Actions that only makes the calls the markup used to make itself (see Wiring.js);
         // it is left as it is, so that what is recorded for the item is those calls, as it was
-        var wrappers = ['chooseModelFile', 'saveSettingsInBrowser', 'saveModelToDisk', 'saveSVGToDisk', 'mailModel', 'resetView', 'openTutorials', 'openAbout'];
+        var wrappers = ['chooseModelFile', 'saveSettingsInBrowser', 'saveModelToDisk', 'saveSVGToDisk', 'mailModel', 'resetView'];
         function replaceAll(owner, ownerName) {
             Object.keys(owner).forEach(function (k) {
                 if (typeof owner[k] === 'function' && wrappers.indexOf(k) < 0) { restore.push([owner, k, owner[k]]); owner[k] = recorder(ownerName + '.' + k); }
             });
         }
         replaceAll(Actions, 'Actions'); replaceAll(Settings, 'Settings');
-        // three menu items used to call save() and URLPopover() from the markup; the page imports them now, where a test cannot
-        // reach them, so the functions that stand for them record what the markup used to call
+        // a menu item used to call save() from the markup; the page imports it now, where a test cannot reach it, so the function
+        // that stands for it records what the markup used to call (Help and About call PageView through Actions, recorded as such)
         var legacy = {
-            saveSettingsInBrowser: 'save(<object>, true)',
-            openTutorials: 'URLPopover("http://www.anchormodeling.com/?page_id=186")',
-            openAbout: 'URLPopover("about.html")'
+            saveSettingsInBrowser: 'save(<object>, true)'
         };
         Object.keys(legacy).forEach(function (k) {
             restore.push([Actions, k, Actions[k]]);
@@ -1528,31 +1524,9 @@
         expect(enter.defaultPrevented && space.defaultPrevented && !other.defaultPrevented, 'the keys were not handled as they should');
     });
 
-    // A dialog that cannot be closed traps the user: its close button has to be there to see (it is drawn from an image), and
-    // Escape has to close it too.
-    async function imageLoads(url) {
-        return new Promise(function (resolve) { var i = new Image(); i.onload = function () { resolve(i.naturalWidth > 0); }; i.onerror = function () { resolve(false); }; i.src = url; });
-    }
-    async function checkDialog(name, open, selector) {
-        await load(window.__MODELS['example.xml']);
-        open();
-        await sleep(600);
-        var dialog = document.querySelector(selector);
-        expect(dialog, name + ' did not open');
-        var button = dialog.querySelector('.closebutton');
-        expect(button, name + ' has no close button');
-        var style = getComputedStyle(button), box = button.getBoundingClientRect();
-        expect(style.display !== 'none' && box.width > 10 && box.height > 10, name + ': the close button is ' + Math.round(box.width) + 'x' + Math.round(box.height) + ', display ' + style.display);
-        var url = (style.backgroundImage.match(/url\("?([^")]+)"?\)/) || [])[1];
-        expect(url, name + ': the close button has no image');
-        expect(await imageLoads(url), name + ': the image of the close button (' + url.replace(/.*\//, '') + ') cannot be loaded');
-        press('Escape');
-        await sleep(100);
-        expect(!document.querySelector(selector), name + ' was not closed by Escape');
-        closeOverlays();
-    }
-    // The dialog of the code is a modal <dialog>: the browser closes it on Escape (a key event made by a script does not do that,
-    // so what is checked is that it is modal), and it closes with its button and with a click beside it.
+    // A dialog that cannot be closed traps the user. These are modal <dialog>s: the browser closes them on Escape (a key event made
+    // by a script does not do that, so what is checked is that they are modal), and they close with their button, which has to be
+    // there to see, and with a click beside them.
     test('the dialog of SQL, XML and JSON is modal, has a close button that shows, and closes with it and with a click beside it', async function () {
         await load(window.__MODELS['example.xml']);
         var dialog = document.getElementById('codeView');
@@ -1567,8 +1541,24 @@
         expect(!dialog.open, 'a click beside the dialog did not close it');
         closeOverlays();
     });
-    test('the page dialog (Help, About) has a close button that shows, and Escape closes it', async function () {
-        await checkDialog('the About dialog', function () { Actions.openAbout(); }, '#urlPopover');
+    test('About and the tutorials open in a modal dialog: About in the style of the modeler and with its version, the tutorials in a frame over https', async function () {
+        await load(window.__MODELS['example.xml']);
+        var dialog = document.getElementById('pageView'), text = document.getElementById('pageText'), frame = document.getElementById('pageFrame');
+        Actions.openAbout();
+        for (var w = 0; w < 80 && !text.querySelector('h3'); w++) await sleep(50);
+        expect(dialog.open && dialog.matches(':modal') && !text.hidden && frame.hidden, 'About did not open as a modal dialog with the page in it');
+        expect(text.querySelectorAll('h3').length >= 3 && text.textContent.indexOf('version ' + VERSION + ' ') >= 0, 'About does not say the version of the modeler, ' + VERSION);
+        expect(text.querySelectorAll('a[href]').length > 0 && Array.prototype.every.call(text.querySelectorAll('a[href]'), function (a) { return a.target === '_blank'; }), 'a link in About would leave the modeler');
+        expect(document.getElementById('pageOpenTab').hidden, 'About offers a tab of its own');
+        var button = dialog.querySelector('.close'), box = button.getBoundingClientRect(), icon = button.querySelector('svg');
+        expect(box.width >= 24 && box.height >= 24 && icon && icon.getBoundingClientRect().width > 10, 'the close button is ' + Math.round(box.width) + 'x' + Math.round(box.height));
+        button.click();
+        expect(!dialog.open && !text.firstChild, 'the close button did not close About, or its page was kept');
+        Actions.openTutorials(); await sleep(100);
+        expect(dialog.open && !frame.hidden && text.hidden && /^https:\/\//.test(frame.src) && !document.getElementById('pageOpenTab').hidden, 'the tutorials are not in a frame over https, with a tab of their own: ' + frame.src);
+        dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(!dialog.open && frame.src === 'about:blank', 'a click beside the dialog did not close it, or the page was kept');
+        closeOverlays();
     });
 
     // --- what is drawn for the constructs: the graph, the names, the miniature --------------------------------------------------
