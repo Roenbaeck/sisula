@@ -22,6 +22,7 @@ param(
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'directive.ps1')
 if (-not $Anchor) { $Anchor = Join-Path $PSScriptRoot '..\..\..\..\anchor' }
 if (-not $JintPath) { $JintPath = Join-Path $PSScriptRoot '..\..\..\lib\Jint.2.11.58.dll' }
 $Anchor = (Resolve-Path $Anchor).Path
@@ -44,7 +45,8 @@ $engine = New-Object Jint.Engine
 $engine.Execute("function ANCHOR_BINDINGS(MODEL_XML, TEMPORALIZATION) {`n$bindingsBody`n}") | Out-Null
 $engine.Execute("function SISULATE(TEMPLATE, BINDINGS) {`n$sisulateBody`n}") | Out-Null
 
-if (-not $Variant) { $Variant = Get-ChildItem (Join-Path $root 'models') -Filter *.xml | Sort-Object Name | ForEach-Object { $_.BaseName } | Where-Object { $_ -notmatch '^(sqlserver|postgresql|vertica)' } }   # the generator in Snowflake is for Snowflake models
+# the generator in Snowflake is for Snowflake models: the ones whose metadata says so (databaseTarget)
+if (-not $Variant) { $Variant = Get-ChildItem (Join-Path $root 'models') -Filter *.xml | Sort-Object Name | Where-Object { (Get-ModelDatabase $_.FullName) -eq 'Snowflake' } | ForEach-Object { $_.BaseName } }
 $Variant = @($Variant | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $failed = 0
 
