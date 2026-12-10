@@ -50,9 +50,16 @@
       - answers the modeler's alert and confirm dialogs (confirm answers yes, as a user accepting
         the model's settings would),
       - serves fetch() through XMLHttpRequest, since Chromium's fetch cannot read file:// URLs,
-      - after the page has initialised, calls Actions._applyLoadedModel, which is what opening a
-        file does, and then Actions.generateSQL, capturing the text the modeler would display, or
+      - keeps the page from opening the model it opens by itself when it starts (example.xml, in a
+        new profile), so that the model of the check is opened in a modeler that has opened nothing
+        else,
+      - once the page has started, calls Actions._applyLoadedModel, which is what opening a file
+        does, and then Actions.generateSQL, capturing the text the modeler would display, or
         serialises Model.toXML(false), exactly as saving does.
+    Before 2026-12-10 it waited a fixed 500 ms instead. example.xml, arriving asynchronously, then
+    sometimes came after the model of the check, while the SQL was being made, and replaced it: a
+    few models of a run of all of them failed, a different few each time, more of them on a busy
+    machine.
 #>
 [CmdletBinding()]
 param(
@@ -134,8 +141,26 @@ $harness = @'
         });
     };
     window.addEventListener('unhandledrejection', function (e) { report('ERROR ' + (e.reason && e.reason.stack || e.reason)); });
+    // The page opens a model by itself when it starts: init in app/init.js, which runs after this listener, loads
+    // example.xml (in a new profile) asynchronously. When it arrived after the model of the check had been opened, while
+    // the SQL was being made, it replaced that model, and the SQL was made partly of the one and partly of the other. So
+    // that load is left out, and the model of the check is opened in a modeler that has opened nothing else. It is applied
+    // once the page has read its table of features (Features.load, which -Features needs), or after 5 s if it cannot.
+    function whenStarted(run) {
+        var loadFromURL = Actions.loadFromURL;
+        Actions.loadFromURL = function (url) { if (url !== 'example.xml') return loadFromURL.apply(this, arguments); };
+        var waited = 0;
+        (function poll() {
+            if (Features.table || waited >= 5000) {
+                Actions.loadFromURL = loadFromURL;
+                return run();
+            }
+            waited += 50;
+            setTimeout(poll, 50);
+        })();
+    }
     window.addEventListener('load', function () {
-        setTimeout(function () {
+        whenStarted(function () {
             try {
                 Actions._applyLoadedModel(new DOMParser().parseFromString(MODEL, 'text/xml'), false);
                 if (MODE === 'features') {
@@ -236,7 +261,7 @@ $harness = @'
             } catch (e) {
                 report('ERROR ' + (e && e.stack || e));
             }
-        }, 500);
+        });
     });
 })();
 </script>
