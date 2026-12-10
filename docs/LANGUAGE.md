@@ -28,7 +28,16 @@ Tokens are resolved in a single pass, so a dollar that appears in a *rendered va
 Conditional tokens
 - `${condition ? "text"}$` emits the text if the condition is true, or nothing if it is false. `${condition ? "text" : "other text"}$` chooses between two texts. The condition is the same expression you would write after `$/ if`.
 - Write text directly in a template; **quote it when it is a literal in an expression**. The quotes are not emitted. Spaces inside them are preserved, `""` inside a literal produces one double quote, and token or directive markers inside a literal are just text.
-- A conditional token stays on one line. Both branches must be string literals, not paths or nested expressions. Use a regular `$/ if` when a branch is itself a template.
+- A branch is a string literal or a path. A path renders its value as the plain token `$path$` does (a path that is not there renders nothing), and the value is not read again as template text. A branch cannot be another expression or another conditional token: use `$/ if` and `$/ elif` for more than two choices, and when a branch is itself a template.
+- A conditional token stays on one line.
+
+  To choose between two names:
+
+        ${knot.hasChecksum ? knot.checksumColumnName : knot.valueColumnName}$
+
+  Or between a name and a text:
+
+        ${role.entity ? role.entity.name : "a knot"}$
 
   For a separator between columns:
 
@@ -69,8 +78,24 @@ Line guards
         "$anchor.metadataColumnName$" $schema.metadata.metadataType$,   $/ when schema.METADATA
 
   That is the same as a block `$/ if schema.METADATA` around the second line, in one line instead of three. An inline if alone on a line cannot do it: it leaves an empty line when its branch is empty.
-- A guard decides on one line of content: the rest of the line can hold tokens, conditional tokens and inline directives. A guard on a directive (`$/ if`, `$/ foreach`, `$/ else`, `$/ elif`, `$/ endif`, `$/ endfor`) is an error, and so is a guard without a condition.
+- A guard decides on one line of content: the rest of the line can hold tokens, conditional tokens and inline directives. It can also decide on `$/ use`, which renders a fragment only when the condition holds. A guard on any other directive (`$/ if`, `$/ foreach`, `$/ else`, `$/ elif`, `$/ endif`, `$/ endfor`, `$/ define`, `$/ enddefine`) is an error, and so is a guard without a condition.
 - The guard is the last thing on the line. Inline comments are removed before it is read, so one can follow it. Inside the literal of a conditional token, `$/ when` is text.
+
+Fragments
+- `$/ define <name>` ... `$/ enddefine` keeps the lines between them under the name, and renders nothing where it is written. `$/ use <name>`, alone on a line, renders those lines there, as if they were written there: with the loop variables, loop metadata and bindings that are in scope where `$/ use` is.
+
+        $/ define columns
+            "$anchor.identityColumnName$",
+            "$anchor.metadataColumnName$",   $/ when schema.METADATA
+        $/ enddefine
+        ...
+        SELECT
+        $/ use columns
+        FROM ...
+
+- A fragment belongs to the template it is defined in, in every block of it, and is defined when its `$/ define` is reached, so write the definitions at the top, outside loops and ifs. Using a fragment before its definition is an error. Defining a name again replaces the earlier definition from there on.
+- The lines of a fragment can hold anything a template can, also `$/ use` of another fragment, but not a definition. A fragment that uses itself, directly or through another, is an error, and so is a `$/ define` without its `$/ enddefine`.
+- A fragment is rendered as it is written: its lines keep their own indentation, whatever the indentation of `$/ use`.
 
 Comments
 - Line comments: start a line with `$-` (optionally indented) to remove it, newline and all, from the rendered output.
@@ -92,7 +117,7 @@ Expression language
 - Single-quoted literals are not supported (use double quotes exclusively).
 - Truthy checks on paths: null/empty/false/"0"/"null" and an empty array are falsey. Any other array or object is truthy.
 - A condition the renderer cannot parse, for example `x y z`, is an error. It is never silently treated as false.
-- Expressions are used by `$/ if`, `$/ elif`, line guards (`$/ when`), `foreach where`, and conditional tokens.
+- Expressions are used by `$/ if`, `$/ elif`, line guards (`$/ when`), `foreach where`, and the conditions of conditional tokens.
 
 JSON binding and resolution
 - Bindings are passed as a single JSON document: `sisulate(template, bindingsJson)`. Hosts wrap this as they see fit (`SISULATE` in Snowflake, `fn_sisulate` in SQL Server).

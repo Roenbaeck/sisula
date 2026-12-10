@@ -8,8 +8,11 @@ moves there when it is implemented.
 |---|---|
 | 1. A line guard, `$/ when` | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
 | 2. `$/ elif` | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
-| 3. Paths as the branches of a conditional token | proposed |
-| 4. Fragments: written once, used where they are needed | proposed |
+| 3. Paths as the branches of a conditional token | implemented in `core/sisula.js`, not in the C# renderer yet, not released; described in `LANGUAGE.md` |
+| 4. Fragments: written once, used where they are needed | step one (in a template) implemented in `core/sisula.js`, not in the C# renderer yet, not released; described in `LANGUAGE.md`. Step two (between templates) proposed |
+
+The plan (2026-12-10): implement 3 and 4 in the JavaScript, then bring the C# renderer to the same language (1.1.0, 1.1.1 and
+all four), release 1.2.0, take it into the Anchor Modeler and dw-framework, and then rewrite their templates with it.
 
 ## What was measured
 
@@ -105,8 +108,9 @@ pick a name:
 
 - A branch is a literal, as now, or a path; its value is rendered as a plain token renders it.
 - A value is still never read again as template text, so the single pass holds.
-- To decide: whether the escaping forms get conditional variants (`$'...'$`, `$|...|$`), and whether `a ? x : b ? y : z`
-  chains are allowed (with `$/ elif`, they may not be needed).
+- Decided when it was implemented: the escaping forms (`$'...'$`, `$|...|$`) get no conditional variants, and a branch
+  cannot be another conditional (`a ? x : b ? y : z`); `$/ if` and `$/ elif` do that. Either can be added if the templates
+  show a need.
 
 ## 4. Fragments
 
@@ -124,6 +128,12 @@ all of them:
 **Step one, in a template.** Only the engine changes. A fragment is defined before it is used, in the same template, and is
 rendered where `$/ use` is, as if its lines were written there. Up to about 15,000 lines of the Anchor Modeler's templates
 are such copies.
+
+As implemented: a fragment is known from its `$/ define` on, in every block of the template; defining a name again replaces it
+from there on; a line guard can decide on a `$/ use`; a fragment cannot hold a definition, and one that uses itself is an
+error. It takes no arguments. Tried on a copy of `SQL/Snowflake/uni/CreateAnchorPerspectives.sisula`: its 38-line list of
+returned columns (six copies) and 37-line list of selected columns (three copies) as two fragments took the template from
+834 lines to 583, and it still rendered byte-identical for all 13 unitemporal Snowflake models.
 
 **Step two, between templates.** Most of the repetition between templates is between the bitemporal and the concurrent-
 reliance-temporal version of a template (950 lines shared by one pair), and between the perspectives of anchors and of
@@ -160,7 +170,8 @@ generators (213 models) must stay byte-identical, through both renderers.
 
 **Before any of this:** the C# renderer does not implement 1.1.0 and 1.1.1 yet. On 2026-12-10, 11 of the 100 fixtures fail
 against it: conditional tokens, a path with Unicode letters and digits, and the playground's SELECT example. With the fixtures
-of the line guard and `$/ elif`, 13 of 125 fail: the same 11, and two of the new ones that use a conditional token.
+of the line guard and `$/ elif`, 13 of 125 fail: the same 11, and two of the new ones that use a conditional token. The 25
+fixtures of paths in branches and of fragments are for the C# to catch up with too.
 
 **Found on the way, in both renderers:** a loop over plain values (`"cs": ["a", "b"]`) is not handled alike. The JavaScript
 renders `$c$` as the value, the C# as an empty string, and neither compares the value in a condition (`$/ if c != "b"`). The
