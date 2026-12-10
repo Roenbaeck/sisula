@@ -18,6 +18,7 @@ Every model in `models/` is checked these ways:
 | Check | Compares | Needs |
 |---|---|---|
 | `tools\run-all.ps1` | Anchor's templates' output, per template and as a whole, with the golden files | PowerShell, an Anchor checkout |
+| `tools\check-template.ps1` | some templates rather than all: each one named (`-Template`), or each one changed since a commit (`-Since master`), for the models whose directive lists it, with its golden files, and with `-CSharp` through the C# renderer too. One template takes a minute or two, where `run-all.ps1` takes half an hour; a change to `Helpers.js`, a naming convention or a `derive.js` still needs `run-all.ps1` | PowerShell, an Anchor checkout |
 | `tools\csharp-check.ps1` | the same templates and bindings through the C# renderer that runs inside SQL Server | an Anchor checkout, `sisula-mssql`'s `FixtureRunner.exe` |
 | `tools\lint-sql.ps1` | the golden SQL, for defects that made generated Snowflake SQL invalid: nameless columns, a stray colon, missing or dangling commas, a table or function that is used but never created, a replaced function or view without `COPY GRANTS`, and constructs that Snowflake was found to reject. It cannot say that SQL is valid, only that these are absent | PowerShell |
 | `tools\regenerate-golden.ps1` | writes the golden files from the templates (`check.ps1 -Update`); they are approved output, so a change to a template shows in `git diff` and is read before it is committed | an Anchor checkout |
@@ -179,6 +180,7 @@ planted in the templates one at a time. Each was caught by at least one model, a
 
 ```
 powershell -File tools\run-all.ps1                      # the templates against the golden files
+powershell -File tools\check-template.ps1 -Since master -CSharp   # only the templates changed in the Anchor checkout
 powershell -File tools\check.ps1 -Variant base -Loose   # one model, ignoring blank lines and trailing spaces
 powershell -File tools\regenerate-golden.ps1            # after a change to a template: then read git diff
 powershell -File tools\browser-check.ps1                # the golden files against the modeler
