@@ -1,0 +1,152 @@
+[
+  {
+    "name": "elif: the first condition that holds decides",
+    "template": "$/ if a\nA\n$/ elif b\nB\n$/ elif c\nC\n$/ else\nD\n$/ endif\n",
+    "bindings": { "a": false, "b": true, "c": true },
+    "expected": "B\n"
+  },
+  {
+    "name": "elif: the if itself is tested first",
+    "template": "$/ if a\nA\n$/ elif b\nB\n$/ elif c\nC\n$/ else\nD\n$/ endif\n",
+    "bindings": { "a": true, "b": true, "c": true },
+    "expected": "A\n"
+  },
+  {
+    "name": "elif: else is rendered when no condition holds",
+    "template": "$/ if a\nA\n$/ elif b\nB\n$/ elif c\nC\n$/ else\nD\n$/ endif\n",
+    "bindings": { "a": false, "b": false, "c": false },
+    "expected": "D\n"
+  },
+  {
+    "name": "elif without else renders nothing when no condition holds",
+    "template": "$/ if a\nA\n$/ elif b\nB\n$/ endif\nend\n",
+    "bindings": { "a": false, "b": false },
+    "expected": "end\n"
+  },
+  {
+    "name": "an elif belongs to the if it is in, when ifs are nested",
+    "template": "$/ if a\n$/ if b\nAB\n$/ elif c\nAC\n$/ endif\n$/ elif d\nD\n$/ endif\n",
+    "bindings": { "a": true, "b": false, "c": true, "d": true },
+    "expected": "AC\n"
+  },
+  {
+    "name": "the elif of the outer if is reached past a nested if",
+    "template": "$/ if a\n$/ if b\nAB\n$/ elif c\nAC\n$/ endif\n$/ elif d\nD\n$/ endif\n",
+    "bindings": { "a": false, "b": true, "c": true, "d": true },
+    "expected": "D\n"
+  },
+  {
+    "name": "elif conditions use the loop variables",
+    "template": "$/ foreach x in xs\n$/ if x.n == 1\none\n$/ elif x.n == 2\ntwo\n$/ else\nmany\n$/ endif\n$/ endfor\n",
+    "bindings": { "xs": [ { "n": 1 }, { "n": 2 }, { "n": 3 } ] },
+    "expected": "one\ntwo\nmany\n"
+  },
+  {
+    "name": "elif after else is an error",
+    "template": "$/ if a\nA\n$/ else\nB\n$/ elif c\nC\n$/ endif\n",
+    "bindings": { "a": false, "c": true },
+    "error": "\"$/ elif\" after \"$/ else\""
+  },
+  {
+    "name": "an elif condition that cannot be parsed is an error when it is tested",
+    "template": "$/ if a\nA\n$/ elif x y z\nB\n$/ endif\n",
+    "bindings": { "a": false },
+    "error": "cannot parse condition"
+  },
+  {
+    "name": "inline elif: the first condition that holds decides, else when none does",
+    "template": "[$/ if a A$/ elif b B$/ else C$/ endif][$/ if c A$/ elif d B$/ else C$/ endif][$/ if e A$/ elif f B$/ else C$/ endif]",
+    "bindings": { "a": false, "b": true, "c": false, "d": false, "e": true, "f": true },
+    "expected": "[B][C][A]"
+  },
+  {
+    "name": "inline elif keeps the spaces as else does",
+    "template": "x $/ if a A $/ elif b B $/ endif y\nx $/ if a A $/ elif c C $/ endif y\n",
+    "bindings": { "a": false, "b": true, "c": false },
+    "expected": "x B y\nx y\n"
+  },
+  {
+    "name": "inline elif in an inline foreach",
+    "template": "$/ foreach c in cs $c.n$$/ if c.last() .$/ elif c.first() ;$/ else ,$/ endif$/ endfor\n",
+    "bindings": { "cs": [ { "n": "a" }, { "n": "b" }, { "n": "c" } ] },
+    "expected": "a;b,c.\n"
+  },
+  {
+    "name": "a line guard keeps its line, without the guard and the spaces before it, when the condition holds",
+    "template": "a\nb   $/ when x\nc\n",
+    "bindings": { "x": true },
+    "expected": "a\nb\nc\n"
+  },
+  {
+    "name": "a line guard leaves its line out, newline and all, when the condition does not hold",
+    "template": "a\nb   $/ when x\nc\n",
+    "bindings": { "x": false },
+    "expected": "a\nc\n"
+  },
+  {
+    "name": "a line guard on the last line, which has no newline",
+    "template": "a\nb $/ when x",
+    "bindings": { "x": false },
+    "expected": "a\n"
+  },
+  {
+    "name": "a line guard uses the loop variables",
+    "template": "$/ foreach c in cs\n    $c.name$ $c.type$,   $/ when c.shown\n$/ endfor\n",
+    "bindings": { "cs": [ { "name": "a", "type": "int", "shown": true }, { "name": "b", "type": "int", "shown": false }, { "name": "c", "type": "text", "shown": "true" } ] },
+    "expected": "    a int,\n    c text,\n"
+  },
+  {
+    "name": "a guarded line renders its tokens, conditional tokens and inline ifs",
+    "template": "    \"$c.name$\" $/ if c.knotted $c.knot$$/ else $c.type$$/ endif${not last ? \",\"}$   $/ when c.shown\n",
+    "bindings": { "c": { "name": "x", "knotted": false, "knot": "k", "type": "int", "shown": true }, "last": false },
+    "expected": "    \"x\" int,\n"
+  },
+  {
+    "name": "a guard in the literal of a conditional token is text",
+    "template": "${on ? \"x $/ when no\"}$ y\n",
+    "bindings": { "on": true },
+    "expected": "x $/ when no y\n"
+  },
+  {
+    "name": "a comment can follow a line guard",
+    "template": "a $/ when x $- why -$\nb\n",
+    "bindings": { "x": false },
+    "expected": "b\n"
+  },
+  {
+    "name": "a line guard takes and, or and not",
+    "template": "a $/ when not x and y or z\nb $/ when not x and y or not z\n",
+    "bindings": { "x": true, "y": true, "z": false },
+    "expected": "b\n"
+  },
+  {
+    "name": "line guards in a block of a template",
+    "template": "before\n/*~$/ foreach c in cs\n$c.n$ $/ when c.n != \"b\"\n$/ endfor\n~*/after\n",
+    "bindings": { "cs": [ { "n": "a" }, { "n": "b" }, { "n": "c" } ] },
+    "expected": "before\na\nc\nafter\n"
+  },
+  {
+    "name": "a line guard on an inline foreach",
+    "template": "$/ foreach c in cs $c.n$,$/ endfor $/ when show\nend\n",
+    "bindings": { "cs": [ { "n": "a" }, { "n": "b" } ], "show": true },
+    "expected": "a,b,\nend\n"
+  },
+  {
+    "name": "a line guard on a directive is an error",
+    "template": "$/ if a $/ when b\nA\n$/ endif\n",
+    "bindings": { "a": true, "b": true },
+    "error": "not on a directive"
+  },
+  {
+    "name": "a line guard needs a condition",
+    "template": "a $/ when\n",
+    "bindings": { },
+    "error": "needs a condition"
+  },
+  {
+    "name": "a line guard condition that cannot be parsed is an error",
+    "template": "a $/ when x y z\n",
+    "bindings": { },
+    "error": "cannot parse condition"
+  }
+]

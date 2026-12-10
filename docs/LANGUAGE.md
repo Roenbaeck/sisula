@@ -47,9 +47,30 @@ Line directives
   - Optional `order by` supports numeric-aware sorting and an optional `desc` flag.
     - Inline form: `$/ foreach <var> in <path> <content> $/ endfor` — repeats `<content>` for each item (content is evaluated with the loop variable in scope and supports inline-if tokens).
 - If:
-    - Block form: `$/ if <condition>` ... `[ $/ else ... ]` ... `$/ endif` — optional `$/ else` renders an alternate branch when the condition is false.
-    - Single-line form (inline-if): `$/ if <cond> <when-true> $/ else <when-false> $/ endif` — optional `$/ else` controls the false branch; omit it to render nothing on false. The inline content respects the indentation where the directive appears.
+    - Block form: `$/ if <condition>` ... `[ $/ elif <condition> ... ]` ... `[ $/ else ... ]` ... `$/ endif` — the conditions are tested in order and the first that holds decides which branch is rendered; the optional `$/ else` is rendered when none holds. There can be any number of `$/ elif`, and `$/ elif` after `$/ else` is an error.
+    - Single-line form (inline-if): `$/ if <cond> <when-true> $/ elif <cond> <when-true> $/ else <when-false> $/ endif` — the optional `$/ elif` and `$/ else` work as in the block form; without `$/ else` nothing is rendered when no condition holds. The inline content respects the indentation where the directive appears.
         - Inline-if directives can also appear inside a content line to add or remove inline fragments (useful for trailing commas or comments that depend on metadata). An inline if cannot contain another inline if; use block ifs for nested choices.
+
+        For a choice between three lines:
+
+            $/ if role.entity
+            'no row in $role.entity.name$',
+            $/ elif role.knot.isEquivalent
+            'no row in $role.knot.identityName$',
+            $/ else
+            'no row in $role.knot.name$',
+            $/ endif
+
+Line guards
+- `<line> $/ when <condition>` at the end of a line of content keeps the line when the condition holds, and leaves it out, newline and all, when it does not. The condition is the expression of `$/ if`, with the loop variables in scope.
+- The guard and the spaces before it are not part of the line, so guards can be aligned:
+
+        "$anchor.identityColumnName$" $anchor.identity$,
+        "$anchor.metadataColumnName$" $schema.metadata.metadataType$,   $/ when schema.METADATA
+
+  That is the same as a block `$/ if schema.METADATA` around the second line, in one line instead of three. An inline if alone on a line cannot do it: it leaves an empty line when its branch is empty.
+- A guard decides on one line of content: the rest of the line can hold tokens, conditional tokens and inline directives. A guard on a directive (`$/ if`, `$/ foreach`, `$/ else`, `$/ elif`, `$/ endif`, `$/ endfor`) is an error, and so is a guard without a condition.
+- The guard is the last thing on the line. Inline comments are removed before it is read, so one can follow it. Inside the literal of a conditional token, `$/ when` is text.
 
 Comments
 - Line comments: start a line with `$-` (optionally indented) to remove it, newline and all, from the rendered output.
@@ -71,7 +92,7 @@ Expression language
 - Single-quoted literals are not supported (use double quotes exclusively).
 - Truthy checks on paths: null/empty/false/"0"/"null" and an empty array are falsey. Any other array or object is truthy.
 - A condition the renderer cannot parse, for example `x y z`, is an error. It is never silently treated as false.
-- Expressions are used by `$/ if`, `foreach where`, and conditional tokens.
+- Expressions are used by `$/ if`, `$/ elif`, line guards (`$/ when`), `foreach where`, and conditional tokens.
 
 JSON binding and resolution
 - Bindings are passed as a single JSON document: `sisulate(template, bindingsJson)`. Hosts wrap this as they see fit (`SISULATE` in Snowflake, `fn_sisulate` in SQL Server).
@@ -187,7 +208,8 @@ Small templates often rely on precise spacing when embedding inline directives. 
     - The inline-if parser avoids splitting the condition at whitespace that is adjacent to logical operators (`and`/`or`) or binary operators (`==`, `=`, `!=`, `>=` etc.). This prevents accidental branch splitting for expressions like `c.type == "varchar" or c.type == "char"`.
 
 - Whitespace after `$/ endif` is swallowed, and so is the whitespace between an inline condition and its first branch. Put spaces that belong to the output inside a branch: `$/ if x $x.count$ $/ else 0 $/ endif items`.
-- In `$/ if c A $/ else B$/ endif` the true branch keeps the space before `$/ else`, and the false branch keeps anything before `$/ endif`.
+- In `$/ if c A $/ else B$/ endif` the true branch keeps the space before `$/ else`, and the false branch keeps anything before `$/ endif`. `$/ elif` follows the same rules: a branch keeps the space before the `$/ elif` that ends it, and the whitespace between an `$/ elif` condition and its branch is swallowed.
+- A line guard takes the spaces before it with it: `x,   $/ when c` renders `x,` when `c` holds.
 - A line that holds only an inline if renders as an empty line when the chosen branch is empty. Use a block if to leave out a whole line.
 - To end a line with a space that an editor might trim, write it before an empty inline comment: `x $--$` renders as `x ` followed by the newline.
 - A line that holds a complete inline `if` or `foreach` never opens a block, so it is safe inside the body of a block `if` or `foreach`.
