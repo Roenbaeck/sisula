@@ -59,7 +59,10 @@ newline and all, when it does not:
 **Why at the end.** Lists of columns read as lists, with the condition beside the line it decides on. A guard at the start
 would push the columns out of line.
 
-**What it saves.** About 8,600 lines of the Anchor Modeler's templates, and most of the block ifs.
+**What it saves.** Tried on a copy of the Anchor Modeler's templates (anchor `d62b407`): a script rewrote all 4,287 block ifs
+around one line as guarded lines, which took the templates from 69,483 lines to 60,909 (12 % fewer). The base model of every
+database and temporalization (21 models) still rendered byte-identical to its golden files, through both renderers (379
+renderings through the C#).
 
 ## 2. `$/ elif`
 
