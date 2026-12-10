@@ -16,7 +16,7 @@ const bracedToken = /\$\{(?:[^{}"\r\n]|"[^"\r\n]*")*\}\$/;
 const pathSegment = /[\p{L}\p{Nd}_]+(?:\[[0-9]+\])?/u.source;
 const pathSource = pathSegment + '(?:\\.' + pathSegment + ')*(?:\\(\\))?';
 const scriptTokens = new RegExp(
-    /(^[ \t]*\$-[^\n]*|\$-[^\n]*?-\$)|(\$\/[ \t]*(?:foreach|endfor|if|else|endif)\b)/.source +
+    /(^[ \t]*\$-[^\n]*|\$-[^\n]*?-\$)|(\$\/[ \t]*(?:foreach|endfor|if|elif|else|endif|when|define|enddefine|use)\b)/.source +
     '|(' + bracedToken.source + "|\\$'" + pathSource + "'\\$|\\$\\|" + pathSource + "\\|\\$|\\$" + pathSource + '\\$)', 'gmiu');
 const blockMarkers = new RegExp(bracedToken.source + '|' + /\/\*~|~\*\//.source, 'g');
 const jsonTokens = /("(?:\\.|[^"\\\n])*"(?=\s*:))|("(?:\\.|[^"\\\n])*")|(-?\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b|\b(?:true|false|null)\b)/gi;

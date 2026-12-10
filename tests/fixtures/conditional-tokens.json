@@ -36,8 +36,8 @@
     "expected": "${enabled ? \"on\" : \"off\"} | true | on"
   },
   {
-    "name": "an unquoted branch is an error even on the unselected side",
-    "template": "${enabled ? \"yes\" : name}$",
+    "name": "a branch that is neither a quoted text nor a path is an error even on the unselected side",
+    "template": "${enabled ? \"yes\" : no name}$",
     "bindings": { "enabled": true },
     "error": "conditional token"
   },
@@ -52,5 +52,53 @@
     "template": "${x y z ? \"unexpected\"}$",
     "bindings": {},
     "error": "cannot parse condition"
+  },
+  {
+    "name": "a branch can be a path",
+    "template": "${hasChecksum ? checksum : value}$|${noChecksum ? checksum : value}$",
+    "bindings": { "hasChecksum": true, "noChecksum": false, "checksum": "PE_Checksum", "value": "PE_Value" },
+    "expected": "PE_Checksum|PE_Value"
+  },
+  {
+    "name": "a path and a quoted text can be the two branches",
+    "template": "[${entity ? entity.name : \"a knot\"}$][${knot ? knot.name : \"none\"}$][${entity ? \"an entity\" : knot.name}$]",
+    "bindings": { "entity": { "name": "PE_Person" } },
+    "expected": "[PE_Person][none][an entity]"
+  },
+  {
+    "name": "paths in branches use the loop variables and their metadata",
+    "template": "$/ foreach c in cs ${c.first() ? c.name : c.index()}$;$/ endfor",
+    "bindings": { "cs": [ { "name": "a" }, { "name": "b" }, { "name": "c" } ] },
+    "expected": "a;1;2;"
+  },
+  {
+    "name": "an indexed path is a branch",
+    "template": "${on ? cols[1].name}$",
+    "bindings": { "on": true, "cols": [ { "name": "a" }, { "name": "b" } ] },
+    "expected": "b"
+  },
+  {
+    "name": "the value of a path in a branch is not read again as template text",
+    "template": "${on ? payload}$",
+    "bindings": { "on": true, "x": "no", "payload": "$x$ ${on ? \"y\"}$" },
+    "expected": "$x$ ${on ? \"y\"}$"
+  },
+  {
+    "name": "a path in a branch that is not there renders nothing",
+    "template": "[${on ? missing.name : \"x\"}$]",
+    "bindings": { "on": true },
+    "expected": "[]"
+  },
+  {
+    "name": "a branch that is another conditional expression is an error",
+    "template": "${a ? b ? \"x\" : \"y\"}$",
+    "bindings": { "a": true, "b": true },
+    "error": "conditional token"
+  },
+  {
+    "name": "a branch in single quotes is an error",
+    "template": "${a ? 'x'}$",
+    "bindings": { "a": true },
+    "error": "conditional token"
   }
 ]

@@ -1,0 +1,104 @@
+[
+  {
+    "name": "a fragment is rendered where it is used, not where it is defined",
+    "template": "A\n$/ define f\nX\n$/ enddefine\nB\n$/ use f\n$/ use f\n",
+    "bindings": { },
+    "expected": "A\nB\nX\nX\n"
+  },
+  {
+    "name": "a fragment uses the variables that are in scope where it is used",
+    "template": "$/ define column\n    $c.name$${not c.last() ? \",\"}$\n$/ enddefine\nSELECT\n$/ foreach c in cs\n$/ use column\n$/ endfor\nFROM t\n",
+    "bindings": { "cs": [ { "name": "a" }, { "name": "b" } ] },
+    "expected": "SELECT\n    a,\n    b\nFROM t\n"
+  },
+  {
+    "name": "the same fragment in two loops over different items",
+    "template": "$/ define item\n[$x.n$]\n$/ enddefine\n$/ foreach x in left\n$/ use item\n$/ endfor\n$/ foreach x in right\n$/ use item\n$/ endfor\n",
+    "bindings": { "left": [ { "n": 1 } ], "right": [ { "n": 2 }, { "n": 3 } ] },
+    "expected": "[1]\n[2]\n[3]\n"
+  },
+  {
+    "name": "a fragment holds directives, line guards and the use of another fragment",
+    "template": "$/ define meta\n    m,   $/ when meta\n$/ enddefine\n$/ define columns\n    id,\n$/ use meta\n$/ if wide\n    extra,\n$/ endif\n    name\n$/ enddefine\n$/ use columns\n",
+    "bindings": { "meta": true, "wide": false },
+    "expected": "    id,\n    m,\n    name\n"
+  },
+  {
+    "name": "a fragment defined in one block of a template is used in another",
+    "template": "<</*~$/ define f\n[$x$]\n$/ enddefine\n~*/mid\n/*~$/ use f\n$/ use f\n~*/>>",
+    "bindings": { "x": 1 },
+    "expected": "<<mid\n[1]\n[1]\n>>"
+  },
+  {
+    "name": "a line guard decides on the use of a fragment",
+    "template": "$/ define f\nX\n$/ enddefine\n$/ use f   $/ when a\n$/ use f   $/ when b\nend\n",
+    "bindings": { "a": true, "b": false },
+    "expected": "X\nend\n"
+  },
+  {
+    "name": "a definition of a name replaces the earlier one from there on",
+    "template": "$/ define f\n1\n$/ enddefine\n$/ use f\n$/ define f\n2\n$/ enddefine\n$/ use f\n",
+    "bindings": { },
+    "expected": "1\n2\n"
+  },
+  {
+    "name": "a fragment keeps the indentation of its own lines, not that of the use",
+    "template": "$/ define f\n  X\n$/ enddefine\n    $/ use f\n",
+    "bindings": { },
+    "expected": "  X\n"
+  },
+  {
+    "name": "a fragment used before it is defined is an error",
+    "template": "$/ use f\n$/ define f\nX\n$/ enddefine\n",
+    "bindings": { },
+    "error": "unknown fragment \"f\""
+  },
+  {
+    "name": "a fragment that uses itself is an error",
+    "template": "$/ define f\nX\n$/ use f\n$/ enddefine\n$/ use f\n",
+    "bindings": { },
+    "error": "the fragment \"f\" uses itself"
+  },
+  {
+    "name": "fragments that use each other are an error",
+    "template": "$/ define f\n$/ use g\n$/ enddefine\n$/ define g\n$/ use f\n$/ enddefine\n$/ use f\n",
+    "bindings": { },
+    "error": "uses itself"
+  },
+  {
+    "name": "a definition inside a fragment is an error",
+    "template": "$/ define f\n$/ define g\nX\n$/ enddefine\n$/ enddefine\n",
+    "bindings": { },
+    "error": "defined inside the fragment \"f\""
+  },
+  {
+    "name": "a definition without its end is an error",
+    "template": "$/ define f\nX\n",
+    "bindings": { },
+    "error": "has no \"$/ enddefine\""
+  },
+  {
+    "name": "an end of a definition without its start is an error",
+    "template": "X\n$/ enddefine\n",
+    "bindings": { },
+    "error": "\"$/ enddefine\" without \"$/ define\""
+  },
+  {
+    "name": "a definition needs one name",
+    "template": "$/ define\nX\n$/ enddefine\n",
+    "bindings": { },
+    "error": "expected \"$/ define <name>\""
+  },
+  {
+    "name": "a use needs one name",
+    "template": "$/ define f\nX\n$/ enddefine\n$/ use f g\n",
+    "bindings": { },
+    "error": "expected \"$/ use <name>\""
+  },
+  {
+    "name": "a line guard on a definition is an error",
+    "template": "$/ define f $/ when a\nX\n$/ enddefine\n",
+    "bindings": { "a": true },
+    "error": "not on a directive"
+  }
+]
