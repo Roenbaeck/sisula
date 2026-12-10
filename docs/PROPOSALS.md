@@ -8,8 +8,8 @@ moves there when it is implemented.
 |---|---|
 | 1. A line guard, `$/ when` | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
 | 2. `$/ elif` | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
-| 3. Paths as the branches of a conditional token | implemented in `core/sisula.js`, not in the C# renderer yet, not released; described in `LANGUAGE.md` |
-| 4. Fragments: written once, used where they are needed | step one (in a template) implemented in `core/sisula.js`, not in the C# renderer yet, not released; described in `LANGUAGE.md`. Step two (between templates) proposed |
+| 3. Paths as the branches of a conditional token | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
+| 4. Fragments: written once, used where they are needed | step one (in a template) implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md`. Step two (between templates) proposed |
 
 The plan (2026-12-10): implement 3 and 4 in the JavaScript, then bring the C# renderer to the same language (1.1.0, 1.1.1 and
 all four), release 1.2.0, take it into the Anchor Modeler and dw-framework, and then rewrite their templates with it.
@@ -168,12 +168,13 @@ Jint and in Snowflake) and the C# renderer in `sisula-mssql`, which runs inside 
 Rewriting templates to use a new feature is then a refactoring with a safety net: the golden files of the Anchor Modeler's
 generators (213 models) must stay byte-identical, through both renderers.
 
-**Before any of this:** the C# renderer does not implement 1.1.0 and 1.1.1 yet. On 2026-12-10, 11 of the 100 fixtures fail
-against it: conditional tokens, a path with Unicode letters and digits, and the playground's SELECT example. With the fixtures
-of the line guard and `$/ elif`, 13 of 125 fail: the same 11, and two of the new ones that use a conditional token. The 25
-fixtures of paths in branches and of fragments are for the C# to catch up with too.
+**The C# renderer caught up** (sisula-mssql, branch `language-elif-when`). It had not implemented 1.1.0 and 1.1.1: on
+2026-12-10, 11 of the 100 fixtures failed against it (conditional tokens, a path with Unicode letters and digits, and the
+playground's SELECT example). Its rendering of scripts and lines was ported from `core/sisula.js` as it is now (the directive
+view, `RenderContent`, the line guard, `$/ elif`, fragments), and it takes the characters of a path from there
+(`scripts/update-path-characters.ps1`). All 150 fixtures pass against both renderers.
 
-**Found on the way, in both renderers:** a loop over plain values (`"cs": ["a", "b"]`) is not handled alike. The JavaScript
-renders `$c$` as the value, the C# as an empty string, and neither compares the value in a condition (`$/ if c != "b"`). The
-templates loop over objects, so nothing depends on it; the fixtures avoid it. To decide: what a loop variable that is a plain
-value means in a token and in a condition.
+**Found on the way:** a loop over plain values (`"cs": ["a", "b"]`) was not handled alike: the JavaScript rendered `$c$` as
+the value, the C# as an empty string. The C# now renders the value too, which two fixtures of 1.1.0 expect. Neither renderer
+compares such a value in a condition (`$/ if c != "b"`). The templates loop over objects, so nothing depends on it. To
+decide: what a loop variable that is a plain value means in a condition.
