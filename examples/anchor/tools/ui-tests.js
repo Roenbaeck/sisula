@@ -960,6 +960,39 @@
         expect(saved.length === 1 && /\.svg$/.test(saved[0].name) && saved[0].blob.type.indexOf('image/svg+xml') === 0, 'the SVG was not saved as a file');
         expect(!document.querySelector('#generate [data-action*="creenshot"]'), 'the SVG screenshot is still in the Generate menu');
     });
+    test('an exported picture says when it was made and by which version, below the model, and the documentation\'s picture does not', async function () {
+        // the caption, where the picture shows it: rendered in the page, in the drawing's own units
+        function caption(source) {
+            var holder = document.createElement('div');
+            holder.style.cssText = 'position:absolute;left:-10000px;top:0';
+            holder.innerHTML = source;
+            document.body.appendChild(holder);
+            try {
+                var svg = holder.querySelector('svg'), texts = svg.querySelectorAll(':scope > text'), last = texts[texts.length - 1];
+                var vb = svg.getAttribute('viewBox').split(' ').map(Number);
+                return last && /^Made with the Anchor Modeler /.test(last.textContent) ? { text: last.textContent, box: last.getBBox(), vb: vb, style: last.getAttribute('style') || '' } : { vb: vb };
+            } finally { document.body.removeChild(holder); }
+        }
+        await load(window.__MODELS['example.xml']);
+        await sleep(800);
+        var svg = caption(Actions.modelSVG(1, true).source), model = SVGLayer.nodes.getBBox();
+        expect(svg.text, 'the SVG has no caption');
+        var today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+        expect(svg.text === 'Made with the Anchor Modeler ' + VERSION + ' on ' + today, 'the caption is "' + svg.text + '"');
+        expect(svg.box.x >= svg.vb[0] && svg.box.x + svg.box.width <= svg.vb[0] + svg.vb[2] && svg.box.y + svg.box.height <= svg.vb[1] + svg.vb[3], 'the caption is not inside the picture');
+        expect(svg.box.y > model.y + model.height, 'the caption is not below the model');
+        expect(/fill:/.test(svg.style) && /font-size:/.test(svg.style), 'the caption has no colour or size of its own: ' + svg.style);
+        // without the caption, as for the documentation, there is none
+        expect(!caption(Actions.modelSVG(1).source).text, 'a picture without a caption has one');
+        var doc = new DOMParser().parseFromString(Documentation.html(), 'text/html').querySelector('figure svg');
+        expect(doc && doc.textContent.indexOf('Made with the Anchor Modeler') < 0, 'the documentation\'s picture has a caption');
+        // a model narrower than the caption gives a picture that is wide enough for it
+        await load('<schema>' + placedAnchor('AA', 100, '') + '</schema>'); finishDrawing();
+        var narrow = caption(Actions.modelSVG(1, true).source);
+        expect(narrow.text && narrow.box.x >= narrow.vb[0] && narrow.box.x + narrow.box.width <= narrow.vb[0] + narrow.vb[2], 'the caption does not fit the picture of one anchor: ' + JSON.stringify(narrow.vb) + ' ' + (narrow.box && narrow.box.x));
+        var anchor = SVGLayer.nodes.getBBox();
+        expect(narrow.vb[0] < anchor.x && narrow.vb[0] + narrow.vb[2] > anchor.x + anchor.width, 'the picture of one anchor does not hold it');
+    });
     test('models are kept in the browser under names, listed, opened and removed', async function () {
         await load(window.__MODELS['example.xml']);
         var key = ModelStore.key, kept = window.localStorage.getItem(key);
