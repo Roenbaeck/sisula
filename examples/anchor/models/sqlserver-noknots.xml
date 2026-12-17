@@ -1,0 +1,66 @@
+<schema format="1.0.11" date="2026-09-25" time="12:50:25">
+<metadata changingRange="datetime2" encapsulation="dbo" identity="int" metadataPrefix="Metadata" metadataType="int" metadataUsage="true" changingSuffix="ChangedAt" identitySuffix="ID" positIdentity="int" positGenerator="true" positingRange="datetime2" positingSuffix="PositedAt" positorRange="tinyint" positorSuffix="Positor" reliabilityRange="decimal(5,2)" reliabilitySuffix="Reliability" defaultReliability="1" deleteReliability="0" assertionSuffix="Assertion" partitioning="false" entityIntegrity="true" restatability="true" idempotency="false" assertiveness="true" naming="improved" positSuffix="Posit" annexSuffix="Annex" chronon="datetime2" now="sysdatetime()" dummySuffix="Dummy" versionSuffix="Version" statementTypeSuffix="StatementType" checksumSuffix="Checksum" businessViews="true" decisiveness="true" equivalence="false" equivalentSuffix="EQ" equivalentRange="tinyint" databaseTarget="SQLServer" temporalization="uni" deletability="false" deletablePrefix="Deletable" deletionSuffix="Deleted" privacy="Ignore" checksum="false" triggers="true" knotAliases="false" naturalKeyAttributes="true"/>
+<description>
+A model without knots: anchors, a nexus with anchor roles, a historized tie with identifiers, a static tie without
+identifiers and a static tie with a nexus role, none of them knotted. Until 2026-12-17 such a model could not be
+generated: the bindings asked the knots of the model whether a role was a knot role, and a model without knots has none
+to ask (SQL/Helpers.js, "knot is undefined").
+</description>
+<anchor mnemonic="LE" descriptor="Lecturer" identity="int">
+<metadata capsule="dbo" generator="true"/>
+<attribute mnemonic="NAM" descriptor="Name" dataRange="nvarchar(42)">
+<metadata privacy="Ignore" capsule="dbo" idempotent="false" deletable="false"/>
+<layout x="747.98" y="268.65" fixed="false"/>
+</attribute>
+<attribute mnemonic="TIT" descriptor="Title" timeRange="datetime2" dataRange="nvarchar(42)">
+<metadata privacy="Ignore" capsule="dbo" restatable="true" idempotent="false" deletable="false"/>
+<layout x="590.02" y="182.35" fixed="false"/>
+</attribute>
+<layout x="669.00" y="225.50" fixed="false"/>
+</anchor>
+<anchor mnemonic="RO" descriptor="Room" identity="int">
+<metadata capsule="dbo" generator="true"/>
+<attribute mnemonic="NAM" descriptor="Name" dataRange="nvarchar(42)">
+<metadata privacy="Ignore" capsule="dbo" idempotent="false" deletable="false"/>
+<layout x="453.98" y="562.65" fixed="false"/>
+</attribute>
+<layout x="375.00" y="519.50" fixed="false"/>
+</anchor>
+<anchor mnemonic="TS" descriptor="TimeSlot" identity="int">
+<metadata capsule="dbo" generator="true"/>
+<attribute mnemonic="NAM" descriptor="Name" dataRange="nvarchar(42)">
+<metadata privacy="Ignore" capsule="dbo" idempotent="false" deletable="false"/>
+<layout x="159.98" y="268.65" fixed="false"/>
+</attribute>
+<layout x="81.00" y="225.50" fixed="false"/>
+</anchor>
+<nexus mnemonic="LC" descriptor="Lecture" identity="int">
+<metadata capsule="dbo" generator="true"/>
+<attribute mnemonic="NOT" descriptor="Note" dataRange="nvarchar(42)">
+<metadata privacy="Ignore" capsule="dbo" idempotent="false" deletable="false"/>
+<layout x="453.98" y="-25.35" fixed="false"/>
+</attribute>
+<role role="givenBy" type="LE" identifier="false"/>
+<role role="heldIn" type="RO" identifier="false"/>
+<layout x="375.00" y="-68.50" fixed="false"/>
+</nexus>
+<tie timeRange="datetime2">
+<role role="teaches" type="LE" identifier="false"/>
+<role role="in" type="RO" identifier="true"/>
+<role role="at" type="TS" identifier="true"/>
+<metadata capsule="dbo" restatable="true" deletable="false" idempotent="false"/>
+<layout x="435.00" y="323.50" fixed="false"/>
+</tie>
+<tie>
+<role role="mentors" type="LE" identifier="false"/>
+<role role="mentoredBy" type="LE" identifier="false"/>
+<metadata capsule="dbo" deletable="false" idempotent="false"/>
+<layout x="624.80" y="266.07" fixed="false"/>
+</tie>
+<tie>
+<role role="about" type="LC" identifier="true"/>
+<role role="at" type="TS" identifier="false"/>
+<metadata capsule="dbo" deletable="false" idempotent="false"/>
+<layout x="233.13" y="18.72" fixed="false"/>
+</tie>
+</schema>
