@@ -32,7 +32,7 @@ shows the same shapes, in proportion.
 | Blocks that occur more than once in the same template | 45 % of the lines are in a five-line block that occurs again in the same file | fragments |
 | Blocks that occur in another template of the same database | 57 % to 72 % of the lines, by database, are in an eight-line block found in another template | fragments shared between templates |
 | A block `$/ if` / `$/ else` that chooses between two lines that differ in a name | 739 | a choice between paths |
-| A `derive.js` entry that only picks one of two names (`uniqueColumnName`, `comparedColumnName`) | in every database | a choice between paths |
+| A `derive.js` entry that only picks one of two names (`uniqueColumnName`, `comparedColumnName`; removed 2026-12-17) | in every database | a choice between paths |
 | `$/ else` followed straight by a nested `$/ if` | 90 | `$/ elif` |
 
 The condition `schema.METADATA` alone opens 1,621 block ifs, nearly all around one line: the metadata column of a table, a
@@ -112,6 +112,11 @@ pick a name:
 - Decided when it was implemented: the escaping forms (`$'...'$`, `$|...|$`) get no conditional variants, and a branch
   cannot be another conditional (`a ? x : b ? y : z`); `$/ if` and `$/ elif` do that. Either can be added if the templates
   show a need.
+
+On 2026-12-17 the Anchor Modeler's `derive.js` entries that only picked a name were removed: `uniqueColumnName` and
+`comparedColumnName` in six databases, and SQL Server's `equivalentKnotColumnName`. Their 91 uses in 15 templates are
+conditional tokens now, so the choice is read where the name is used. StarRocks's `derive.js` still makes the choice once,
+for itself, to name the column of a knot's unique key.
 
 ## 4. Fragments
 
