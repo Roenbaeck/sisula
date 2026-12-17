@@ -6,13 +6,14 @@ moves there when it is implemented.
 
 | Proposal | Status |
 |---|---|
-| 1. A line guard, `$/ when` | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
-| 2. `$/ elif` | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
-| 3. Paths as the branches of a conditional token | implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md` |
-| 4. Fragments: written once, used where they are needed | step one (in a template) implemented in both renderers, not released (branch `language-elif-when`); described in `LANGUAGE.md`. Step two (between templates) proposed |
+| 1. A line guard, `$/ when` | released in 1.2.0, in both renderers; described in `LANGUAGE.md` |
+| 2. `$/ elif` | released in 1.2.0, in both renderers; described in `LANGUAGE.md` |
+| 3. Paths as the branches of a conditional token | released in 1.2.0, in both renderers; described in `LANGUAGE.md` |
+| 4. Fragments: written once, used where they are needed | step one (in a template) released in 1.2.0, in both renderers; described in `LANGUAGE.md`. Step two (between templates) on hold, see below |
 
-The plan (2026-12-10): implement 3 and 4 in the JavaScript, then bring the C# renderer to the same language (1.1.0, 1.1.1 and
-all four), release 1.2.0, take it into the Anchor Modeler and dw-framework, and then rewrite their templates with it.
+The plan of 2026-12-10 is done: 3 and 4 were implemented in the JavaScript, the C# renderer was brought to the same language
+(1.1.0, 1.1.1 and all four), 1.2.0 was released and taken into the Anchor Modeler and dw-framework, and their templates were
+rewritten with it (the Anchor Modeler's from 69,483 lines to 59,085, with the same output).
 
 ## What was measured
 
@@ -31,7 +32,7 @@ shows the same shapes, in proportion.
 | Blocks that occur more than once in the same template | 45 % of the lines are in a five-line block that occurs again in the same file | fragments |
 | Blocks that occur in another template of the same database | 57 % to 72 % of the lines, by database, are in an eight-line block found in another template | fragments shared between templates |
 | A block `$/ if` / `$/ else` that chooses between two lines that differ in a name | 739 | a choice between paths |
-| A `derive.js` entry that only picks one of two names (`uniqueColumnName`, `comparedColumnName`) | in every database | a choice between paths |
+| A `derive.js` entry that only picks one of two names (`uniqueColumnName`, `comparedColumnName`; removed 2026-12-17) | in every database | a choice between paths |
 | `$/ else` followed straight by a nested `$/ if` | 90 | `$/ elif` |
 
 The condition `schema.METADATA` alone opens 1,621 block ifs, nearly all around one line: the metadata column of a table, a
@@ -112,6 +113,11 @@ pick a name:
   cannot be another conditional (`a ? x : b ? y : z`); `$/ if` and `$/ elif` do that. Either can be added if the templates
   show a need.
 
+On 2026-12-17 the Anchor Modeler's `derive.js` entries that only picked a name were removed: `uniqueColumnName` and
+`comparedColumnName` in six databases, and SQL Server's `equivalentKnotColumnName`. Their 91 uses in 15 templates are
+conditional tokens now, so the choice is read where the name is used. StarRocks's `derive.js` still makes the choice once,
+for itself, to name the column of a knot's unique key.
+
 ## 4. Fragments
 
 **What it replaces.** The same block written two or three times in a template. In `SQL/Snowflake/uni/CreateAnchorPerspectives.sisula`
@@ -141,6 +147,29 @@ nexuses. Sharing a fragment between templates needs every host to give the engin
 portable generators, the generator in Snowflake (its template table) and SQL Server. The perspectives of nexuses would also
 need the fragment to take an argument, such as `$/ use columns with entity = nexus`. This is the larger change, and is for
 after step one.
+
+**Step two is on hold (2026-12-17),** for what it would cost the reader. The proposal stays, and the fragments of step one
+are what it would build on.
+
+- A template could no longer be read from top to bottom. Today a template shows all the SQL it generates, and the definition
+  of a fragment is in the same file. With shared fragments part of the SQL is in another file, and following a difference in
+  a golden file back to its source means finding which shared file wrote the line.
+- A fragment is rendered with the variables in scope where it is used. A shared one depends on every template that uses it
+  naming its loop variables alike, and neither file says so: renaming `attribute` in one template changes what a shared
+  fragment means there. The golden files would catch it, but the templates would not show it.
+- The perspectives of anchors and of nexuses differ in about 40 % of their lines (the nexus ones add about 200 lines and
+  drop about 100 of about 470) and name their loop variable differently. Sharing between them needs arguments, and a
+  fragment that reads `$entity.capsule$` is a step further from the model than one that reads `$anchor.capsule$`.
+- `check-template.ps1 -Since` checks the templates whose files changed. A change to a shared file changes the output of
+  templates whose files did not change, so the tool would have to know which templates use which file.
+
+**An alternative for the bitemporal and concurrent-reliance-temporal pairs,** measured on 17 pairs of Snowflake, SQL Server
+and PostgreSQL: in 11 of them, 91 to 99 % of the bitemporal template is unchanged in the concurrent-reliance-temporal one,
+which adds the parts of the positor (attributes, ties, anchor triggers, integrity checks). One template for both, with a
+guard on the temporalization for the lines of the positor and a conditional token where a line differs, keeps everything in
+one file and shows the difference where it is; both directives list the same file. The other pairs differ too much for it:
+the tie perspectives keep 58 to 67 % of the bitemporal lines, the anchor perspectives 77 to 85 %, and SQL Server's tie
+triggers 41 %. Not tried yet.
 
 ## Not proposed
 
