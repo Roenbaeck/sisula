@@ -141,7 +141,7 @@
     "wiring.item.file.Save model to local file...":  "Actions.saveToDisk(\u003cstring\u003e, \"xml\")",
     "wiring.item.file.Save PNG to local file...":  "Actions.savePNG()",
     "wiring.item.file.Save settings in browser cache...":  "save(\u003cobject\u003e, true)",
-    "wiring.item.file.Save SVG to local file...":  "Actions.modelSVG() ; Actions.notify(\u003cstring\u003e)",
+    "wiring.item.file.Save SVG to local file...":  "Actions.modelSVG(1, true) ; Actions.notify(\u003cstring\u003e)",
     "wiring.item.file.Send model by email...":  "Actions.createEmail(\u003cstring\u003e)",
     "wiring.item.file.Share model link...":  "Actions.shareModel()",
     "wiring.item.generate.HTML documentation":  "Actions.generateHTML()",
