@@ -1,0 +1,69 @@
+<schema format="1.0.13" date="2026-12-18" time="12:00:00">
+<metadata changingRange="datetime" encapsulation="public" identity="int" metadataPrefix="Metadata" metadataType="int" metadataUsage="true" changingSuffix="ChangedAt" identitySuffix="ID" positIdentity="int" positGenerator="true" positingRange="datetime" positingSuffix="PositedAt" positorRange="tinyint" positorSuffix="Positor" reliabilityRange="decimal(5,2)" reliabilitySuffix="Reliability" defaultReliability="1" deleteReliability="0" assertionSuffix="Assertion" partitioning="false" entityIntegrity="true" restatability="true" idempotency="false" assertiveness="true" naming="improved" positSuffix="Posit" annexSuffix="Annex" chronon="timestamp_ntz(9)" now="sysdate()" dummySuffix="Dummy" versionSuffix="Version" statementTypeSuffix="StatementType" checksumSuffix="Checksum" businessViews="true" decisiveness="true" equivalence="false" equivalentSuffix="EQ" equivalentRange="tinyint" databaseTarget="Snowflake" temporalization="uni" deletability="false" deletablePrefix="Deletable" deletionSuffix="Deleted" privacy="Ignore" checksum="false" triggers="true" knotAliases="false" naturalKeyAttributes="true"/>
+<description>
+The model without knots, with constraints on its ties (docs/CONSTRAINTS.md): the timetable has a second key, and the
+mentoring tie a constraint of a form that a later version may know. The generated code does not check them, and says so
+in a comment at its end (SQL/Constraints.sisula).
+</description>
+<anchor mnemonic="LE" descriptor="Lecturer" identity="int">
+<metadata capsule="public" generator="true"/>
+<attribute mnemonic="NAM" descriptor="Name" dataRange="varchar(42)">
+<metadata privacy="Ignore" capsule="public" idempotent="false" deletable="false"/>
+<layout x="747.98" y="268.65" fixed="false"/>
+</attribute>
+<attribute mnemonic="TIT" descriptor="Title" timeRange="datetime" dataRange="varchar(42)">
+<metadata privacy="Ignore" capsule="public" restatable="true" idempotent="false" deletable="false"/>
+<layout x="590.02" y="182.35" fixed="false"/>
+</attribute>
+<layout x="669.00" y="225.50" fixed="false"/>
+</anchor>
+<anchor mnemonic="RO" descriptor="Room" identity="int">
+<metadata capsule="public" generator="true"/>
+<attribute mnemonic="NAM" descriptor="Name" dataRange="varchar(42)">
+<metadata privacy="Ignore" capsule="public" idempotent="false" deletable="false"/>
+<layout x="453.98" y="562.65" fixed="false"/>
+</attribute>
+<layout x="375.00" y="519.50" fixed="false"/>
+</anchor>
+<anchor mnemonic="TS" descriptor="TimeSlot" identity="int">
+<metadata capsule="public" generator="true"/>
+<attribute mnemonic="NAM" descriptor="Name" dataRange="varchar(42)">
+<metadata privacy="Ignore" capsule="public" idempotent="false" deletable="false"/>
+<layout x="159.98" y="268.65" fixed="false"/>
+</attribute>
+<layout x="81.00" y="225.50" fixed="false"/>
+</anchor>
+<nexus mnemonic="LC" descriptor="Lecture" identity="int">
+<metadata capsule="public" generator="true"/>
+<attribute mnemonic="NOT" descriptor="Note" dataRange="varchar(42)">
+<metadata privacy="Ignore" capsule="public" idempotent="false" deletable="false"/>
+<layout x="453.98" y="-25.35" fixed="false"/>
+</attribute>
+<role role="givenBy" type="LE" identifier="false"/>
+<role role="heldIn" type="RO" identifier="false"/>
+<layout x="375.00" y="-68.50" fixed="false"/>
+</nexus>
+<tie timeRange="datetime">
+<role role="teaches" type="LE" identifier="false"/>
+<role role="in" type="RO" identifier="true"/>
+<role role="at" type="TS" identifier="true"/>
+<constraint rule="{({teaches, at}, 1, *), (in, 1, 1)}">
+<description>A lecturer is in one room in a time slot.</description>
+</constraint>
+<metadata capsule="public" restatable="true" deletable="false" idempotent="false"/>
+<layout x="435.00" y="323.50" fixed="false"/>
+</tie>
+<tie>
+<role role="mentors" type="LE" identifier="false"/>
+<role role="mentoredBy" type="LE" identifier="false"/>
+<constraint rule="irreflexive (mentors, mentoredBy)"/>
+<metadata capsule="public" deletable="false" idempotent="false"/>
+<layout x="624.80" y="266.07" fixed="false"/>
+</tie>
+<tie>
+<role role="about" type="LC" identifier="true"/>
+<role role="at" type="TS" identifier="false"/>
+<metadata capsule="public" deletable="false" idempotent="false"/>
+<layout x="233.13" y="18.72" fixed="false"/>
+</tie>
+</schema>

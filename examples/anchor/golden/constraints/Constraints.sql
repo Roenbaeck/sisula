@@ -1,0 +1,10 @@
+-- CONSTRAINTS THAT ARE NOT CHECKED -----------------------------------------------------------------------------------
+--
+-- These constraints of ties (docs/CONSTRAINTS.md) are not checked by this code.
+--
+-- LE_teaches_RO_in_TS_at
+--     {({teaches, at}, 1, *), (in, 1, 1)}
+--
+-- LE_mentors_LE_mentoredBy
+--     irreflexive (mentors, mentoredBy)
+--

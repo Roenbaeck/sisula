@@ -759,6 +759,193 @@
         Outline.setOpen(false, true);
         EventHandler.clearSelection();
     });
+
+    // --- constraints of ties (docs/CONSTRAINTS.md) ----------------------------------------------------------------------------
+    // The example's tie of an event (its identifier), the program that is its content and the stage that is its location can say
+    // that the content and the location are a key too: no two events play the same program on the same stage.
+    var EVENT_KEY = '{({content, location}, 1, *), (of, 1, 1)}';
+    function withConstraints(constraints, nexusRule) {
+        var xml = window.__MODELS['example.xml'], last = /(<role role="of" type="EV" identifier="true">[\s\S]*?<\/role>)/;
+        expect(last.test(xml), 'the example has no role EV of');
+        xml = xml.replace(last, '$1' + constraints.map(function (c) {
+            var rule = (typeof c === 'string' ? c : c[0]).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+            return '\n        <constraint rule="' + rule + '">' + (typeof c === 'string' ? '' : '<description>' + c[1] + '</description>') + '</constraint>';
+        }).join(''));
+        if (nexusRule) xml = xml.replace('</nexus>', '<constraint rule="' + nexusRule + '"/></nexus>');
+        return xml;
+    }
+    function tieWith(role) { return ofType(NodeType.TIE).filter(function (t) { return t.roles().some(function (r) { return r.role === role; }); })[0]; }
+    function roleOf(tie, name) { return tie.roles().filter(function (r) { return r.role === name; })[0]; }
+    function rulesOf(tie) { return tie.constraints.map(function (c) { return c.rule; }).join(' ; '); }
+    function badgeOf(tie) { var b = sv(tie).badgeElement; return b && sv(tie).graphicsElement.contains(b) ? b.textContent : null; }
+    function labelLines() {
+        var label = document.querySelector('#graph text.constraintLabel');
+        return label ? Array.prototype.map.call(label.querySelectorAll('tspan'), function (s) { return s.textContent; }) : null;
+    }
+
+    test('a tie keeps its constraints as they are written, with their descriptions, and the number of them is on the tie', async function () {
+        await load(withConstraints([[EVENT_KEY, 'No two events play the same program on the same stage.'], 'distinct (content, location)']));
+        var tie = tieWith('location');
+        expect(rulesOf(tie) === EVENT_KEY + ' ; distinct (content, location)', 'the constraints were not read: ' + rulesOf(tie));
+        expect(tie.constraints[0].description === 'No two events play the same program on the same stage.' && /stage/.test(tie.constraints[0].description) &&
+            !/same program/.test(tie.description || ''), 'the description of the constraint was not read as its own');
+        var saved = xmlOf();
+        expect((saved.match(/<constraint /g) || []).length === 2, 'the saved model does not have the two constraints');
+        // (the model as it is saved, since the canonical form sorts the constraints)
+        await load(new XMLSerializer().serializeToString(Model.toXML(false)));
+        expect(xmlOf() === saved, 'the constraints changed on a round trip');
+        tie = tieWith('location');
+        expect(badgeOf(tie) === '2', 'the number on the tie is ' + badgeOf(tie));
+        expect(ofType(NodeType.TIE).filter(function (t) { return t !== tie; }).every(function (t) { return badgeOf(t) === null; }), 'a tie without constraints has a number');
+        // the badge is on the upper right of the diamond, and in an exported picture
+        var at = sv(tie).badgeElement.getAttribute('transform');
+        expect(at === 'translate(12,-12)', 'the number is at ' + at);
+        var exported = Actions.modelSVG().source;
+        expect(/class="badge"/.test(exported) && />2<\/text>/.test(exported), 'the exported picture has no number on the tie');
+        // the documentation says what they say, with the rule and the description
+        var page = new DOMParser().parseFromString(Documentation.html(), 'text/html'), text = page.body.textContent.replace(/\s+/g, ' ');
+        var told = Array.prototype.filter.call(page.querySelectorAll('h4'), function (h) { return h.textContent === 'Constraints'; }).length;
+        expect(told === 1 && text.indexOf('Each combination of PR content and ST location occurs with exactly one EV of.') >= 0 &&
+            text.indexOf(EVENT_KEY) >= 0 && text.indexOf('No two events play the same program') >= 0, 'the documentation does not tell the constraints');
+        expect(/It has a form, "distinct", that this version does not know/.test(text), 'the documentation does not say that a form is not known');
+        record('constraints.drawn', badgeOf(tie) + ' on ' + tie + ': ' + rulesOf(tie));
+    });
+
+    test('pointing at the number on a tie says what its constraints say, and a click on it selects the tie', async function () {
+        var tie = tieWith('location'), badge = sv(tie).badgeElement;
+        EventHandler.clearSelection(); hover(tie);
+        badge.firstChild.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        var lines = labelLines();
+        expect(lines && lines[0] === '1. Each combination of PR content and ST location occurs with exactly one EV of.', 'the label says ' + (lines && lines.join(' / ')));
+        expect(lines[1] === '2. distinct (content, location)' && /^It has a form, "distinct"/.test(lines[2]), 'the label does not tell the form it does not know: ' + lines.join(' / '));
+        record('constraints.pointed', lines.join(' / '));
+        badge.firstChild.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: sv(tie).useElement }));
+        expect(labelLines() === null, 'leaving the number did not take the label away');
+        badge.firstChild.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(EventHandler.selectedComponents.length === 1 && EventHandler.selectedComponents[0] === tie, 'a click on the number did not select the tie');
+        // the properties then have a field for each constraint and one for a new one
+        Outline.setOpen(true, true); await sleep(300);
+        var fields = document.querySelectorAll('#panelProperties .constraintList input.rule');
+        expect(fields.length === 3 && fields[0].value === EVENT_KEY && fields[2].value === '', 'the properties have ' + fields.length + ' fields');
+        Outline.setOpen(false, true);
+        EventHandler.clearInteraction(); EventHandler.clearSelection();
+    });
+
+    test('roles of a tie are made a key with u and with the operation, and what would say nothing more is not offered', async function () {
+        await load(window.__MODELS['example.xml']);
+        var tie = tieWith('location'), content = roleOf(tie, 'content'), location = roleOf(tie, 'location'), of = roleOf(tie, 'of');
+        var partners = tieWith('partner'), part = roleOf(tieWith('got'), 'part');
+        function select(roles) { EventHandler.clearSelection(); roles.forEach(function (r) { EventHandler.addComponentToSelection(r); }); return EventHandler.selectedComponents.slice(); }
+        function offered(roles) { return Operations.supportedFor(select(roles)).some(function (o) { return o[0] === 'makeTieKey'; }); }
+        expect(tie.constraints.length === 0 && badgeOf(tie) === null, 'the example has constraints');
+        expect(offered([content, location]) && Operations.allows('makeTieKey', select([content, location])), 'two roles that are not identifiers are not offered as a key');
+        // the keys act on what the pointer is on, with the selection
+        Model.recordState();
+        var version = Model.version;
+        hover(content); press('u'); await sleep(200); EventHandler.clearInteraction();
+        expect(rulesOf(tie) === EVENT_KEY && badgeOf(tie) === '1', 'u did not write the key: ' + rulesOf(tie));
+        expect(Model.version === version + 1 && EventHandler.selectedComponents.length === 0, 'the key was not recorded, or the selection is left');
+        var refused = [
+            [[content, location], 'the same roles again'],
+            [[of], 'the identifiers'],
+            [[content, of], 'roles with the identifiers'],
+            [[content, location, of], 'all the roles'],
+            [[content, part], 'roles of two ties'],
+            [[roleOf(partners, 'partner')], 'a role of a tie without identifiers, which is one to one'],
+            [[content, ofType(NodeType.ANCHOR)[0]], 'a role and an anchor']
+        ].filter(function (c) { return offered(c[0]) || Operations.allows('makeTieKey', select(c[0])); });
+        expect(refused.length === 0, 'these are offered as a key: ' + refused.map(function (c) { return c[1]; }).join(', '));
+        record('constraints.refusals', [tie.keyRefusal([content, location]), tie.keyRefusal([of]), tie.keyRefusal([content, location, of]),
+            partners.keyRefusal([roleOf(partners, 'partner')])].join(' | '));
+        // one role is a key too, from the operation, and then the first key says nothing more
+        expect(offered([content]), 'one role that is not an identifier is not offered as a key');
+        Model.makeTieKey(EventHandler.selectedComponents.slice()); await sleep(200);
+        var read = tie.readConstraints();
+        expect(tie.constraints.length === 2 && tie.constraints[1].rule === '{(content, 1, *), ({location, of}, 1, 1)}' && badgeOf(tie) === '2', 'the second key is ' + rulesOf(tie));
+        expect(read[0].hints.some(function (h) { return /^says nothing more than the identifiers and the other constraints/.test(h); }), 'the first key is not said to say nothing more: ' + read[0].hints.join(' | '));
+        record('constraints.redundant', read[0].hints.join(' | '));
+        // and undo takes them away
+        await stepTo(version, false); await sleep(200);
+        tie = tieWith('location');
+        expect(tie.constraints.length === 0 && badgeOf(tie) === null, 'undo did not take the keys away: ' + rulesOf(tie));
+        EventHandler.clearSelection();
+    });
+
+    test('the constraints of a tie are fields in its properties, with what each says, and pointing at one lights its roles', async function () {
+        await load(withConstraints([EVENT_KEY]));
+        var tie = tieWith('location'), content = roleOf(tie, 'content'), location = roleOf(tie, 'location'), of = roleOf(tie, 'of');
+        Outline.setOpen(true, true);
+        EventHandler.clearSelection(); EventHandler.addComponentToSelection(tie); await sleep(300);
+        function rows() { return Array.prototype.slice.call(document.querySelectorAll('#panelProperties .constraintList .constraintRow')); }
+        function notes() { return rows().map(function (r) { return (r.note.classList.contains('bad') ? '! ' : '') + r.note.textContent; }); }
+        function write(row, rule) { row.input.value = rule; row.input.dispatchEvent(new Event('change', { bubbles: true })); }
+        function lit() { return [content, location, of].filter(function (r) { return sv(r).pathElement.classList.contains('constraintLit'); }).map(function (r) { return r.role; }).join(); }
+        expect(rows().length === 2 && notes()[0] === 'Each combination of PR content and ST location occurs with exactly one EV of.' && notes()[1] === '', 'the fields say ' + notes().join(' / '));
+        Model.recordState();
+        var version = Model.version;
+        // a rule in the empty field is a new constraint, and there is a new empty field
+        write(rows()[1], '{(content, 1, *), (location, 1, 2)}'); await sleep(150);
+        expect(tie.constraints.length === 2 && rows().length === 3 && badgeOf(tie) === '2' && Model.version === version + 1, 'the new rule did not make a constraint: ' + rulesOf(tie));
+        expect(notes()[1] === 'Each PR content occurs with at most 2 ST location.', 'the new constraint says ' + notes()[1]);
+        // a rule that is wrong is kept, and says what is wrong with it
+        write(rows()[1], '{(content, 1, *), (stage, 1, 1)}'); await sleep(150);
+        expect(tie.constraints[1].rule === '{(content, 1, *), (stage, 1, 1)}' && notes()[1] === '! It has a role that is not in the tie: stage.', 'the wrong rule says ' + notes()[1]);
+        record('constraints.form', notes().join(' / '));
+        // pointing at a constraint lights the lines of its roles, and leaving the list puts them out
+        rows()[0].dispatchEvent(new MouseEvent('mouseenter'));
+        expect(lit() === 'content,location,of', 'pointing at the key lit ' + lit());
+        rows()[0].parentNode.dispatchEvent(new MouseEvent('mouseleave'));
+        expect(lit() === '', 'leaving the list left ' + lit() + ' lit');
+        // an emptied field removes its constraint, and the description of the other stays with it
+        tie.constraints[1].description = 'kept';
+        write(rows()[0], ''); await sleep(150);
+        expect(tie.constraints.length === 1 && tie.constraints[0].description === 'kept' && rows().length === 2 && badgeOf(tie) === '1', 'emptying a field left ' + rulesOf(tie));
+        // a role that is renamed is renamed in the rules
+        write(rows()[0], EVENT_KEY); await sleep(150);
+        Editables.roleEdit.setMember({ value: 'venue' }, location);
+        expect(rulesOf(tie) === '{({content, venue}, 1, *), (of, 1, 1)}', 'the rule did not follow the role: ' + rulesOf(tie));
+        // where another role of the tie has the name too, only the role of the type that the rule gives is renamed
+        var shared = window.__MODELS['example.xml'].replace('<role role="currently" type="ONG"', '<role role="with" type="ONG"')
+            .replace(/(<role role="with" type="ONG" identifier="false">[\s\S]*?<\/role>)/, '$1<constraint rule="{(AC with, 1, *), (ONG with, 1, 1)}"/>');
+        await load(shared);
+        var partners = tieWith('partner'), acWith = partners.roles().filter(function (r) { return partners.roleLabel(r) === 'AC with'; })[0];
+        Editables.roleEdit.setMember({ value: 'beside' }, acWith);
+        expect(rulesOf(partners) === '{(AC beside, 1, *), (ONG with, 1, 1)}', 'renaming a shared name changed the rule to ' + rulesOf(partners));        Outline.setOpen(false, true);
+        EventHandler.clearSelection();
+    });
+
+    test('ModelCheck says what is wrong with a constraint and when one says nothing more, and the problems panel shows it', async function () {
+        // the key twice, a role that is not in the tie, a least of 0, a rule that is not the notation, and one on a nexus
+        var bad = withConstraints([EVENT_KEY, EVENT_KEY, '{(content, 1, *), (stage, 1, 1)}', '{(content, 0, *), (location, 1, 3)}', '{(content, 1, 1)'],
+            '{(a, 1, *), (b, 1, 1)}');
+        var root = new DOMParser().parseFromString(bad, 'application/xml').documentElement;
+        var problems = ModelCheck.problems(root).filter(function (p) { return /constraint/.test(p); }), hints = ModelCheck.hints(root);
+        [/constraint 3 has a role that is not in the tie: stage/, /constraint 5 is not the notation at its end/, /a nexus has no constraints/].forEach(function (pattern) {
+            expect(problems.some(function (p) { return pattern.test(p); }), 'no problem ' + pattern + ' in: ' + problems.join(' | '));
+        });
+        [/constraint 2 says nothing more than the identifiers and the other constraints/, /constraint 4 has a least of 0/].forEach(function (pattern) {
+            expect(hints.some(function (h) { return pattern.test(h); }), 'no hint ' + pattern + ' in: ' + hints.join(' | '));
+        });
+        record('constraints.problems', problems.join(' | '));
+        record('constraints.hints', hints.join(' | '));
+        // a model whose constraints are right has none of them
+        var good = new DOMParser().parseFromString(withConstraints([EVENT_KEY]), 'application/xml').documentElement;
+        var said = ModelCheck.problems(good).filter(function (p) { return /constraint/.test(p); }).concat(ModelCheck.hints(good));
+        expect(said.length === 0, 'a good constraint is a problem or a hint: ' + said.join(' | '));
+        // the panel lists them, and a line selects the tie
+        await load(bad);
+        Outline.setOpen(true, true);
+        document.getElementById('tab-problems').click(); await sleep(300);
+        Problems.update(); await sleep(100);
+        var lines = Array.prototype.filter.call(document.querySelectorAll('#problemList button.problem'), function (b) { return /constraint \d/.test(b.textContent); });
+        var line = lines.filter(function (b) { return /not in the tie: stage/.test(b.textContent); })[0];
+        expect(line && lines.some(function (b) { return /says nothing more/.test(b.textContent); }), 'the panel does not list the constraints: ' + lines.map(function (b) { return b.textContent; }).join(' | '));
+        EventHandler.clearSelection();
+        line.click(); await sleep(300);
+        expect(EventHandler.selectedComponents.length === 1 && EventHandler.selectedComponents[0] === tieWith('location'), 'the line did not select the tie');
+        Outline.setOpen(false, true);
+        EventHandler.clearSelection();
+    });
     test('new things are put by what they are tied to: what was there keeps its place', async function () {
         var parse = function () { return new DOMParser().parseFromString(window.__MODELS['example.xml'], 'application/xml'); };
         var doc = parse(), constructs = Placement.constructs(doc), centre = { x: 600, y: 400 };
